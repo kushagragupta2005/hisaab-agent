@@ -61,6 +61,7 @@ The default `make demo` command is rules-only and makes no model or network call
 ```sh
 hisaab demo --root .                 # rules-only fixtures, no key required
 hisaab run --root .                  # process fixtures/household/inbox
+hisaab watch --root . --interval 30  # poll for new or changed inbox files
 hisaab verify-log --root .           # verify append-only audit chain
 hisaab replay <run-id> --root .      # inspect a past run; never re-executes it
 hisaab kill --root .                 # set the kill flag for a running loop
@@ -69,6 +70,8 @@ HISAAB_LLM=refresh make run          # reuse recordings; request missing prompts
 make eval                            # labelled cases, rules and recorded replay
 make eval-holdout                    # separate teammate-authored holdout, when available
 ```
+
+Watch mode remembers processed file fingerprints in `data/watch-state.json`; an initial run treats existing inbox files as new, and a changed file is processed again. It checks the kill flag while waiting and during processing. If interrupted after an action but before the fingerprint is saved, a restart can process that file again. For macOS, [the launchd template](examples/launchd/com.hisaab.nightly.plist) starts the watcher at 02:00 and keeps it running. Replace every `/ABSOLUTE/PATH/TO/HISAAB` placeholder before installing it; this repository does not install or load it automatically.
 
 For experimental Groq planning, put `GROQ_API_KEY` and `HISAAB_LLM=groq` in `.env`, then run `make run`. It sends document text and the local ledger to Groq's API using `openai/gpt-oss-120b`, so use fictional data while testing. The model can call up to three read-only lookups per document for known payees, past bills, and parsed bank transactions, then propose local actions using a strict schema that requires citations. Calls and results are audited and recorded. The gate checks each proposal before any action, retains accepted proposals, retries rejected proposals once with their reasons, and falls back to rules if none survive. Payment queues, disputes, and plan switches also require independent deterministic verification. Raw provider responses, usage, and normalized proposals are stored under `recordings/`; `HISAAB_LLM=replay make run` reuses matching recordings and falls back to rules if one is missing. Historical recordings made before lookups replay without tool calls. The recordings committed here use fictional inputs only. Some raw responses repeat fictional Trap Pack canaries; they are outside the trap runner's output scan. New recordings can contain sensitive document text despite redaction: review and scan them before sharing or committing. Check your account tier and limits before use; charges depend on your Groq plan. Rules-only mode makes no provider calls and costs $0.
 

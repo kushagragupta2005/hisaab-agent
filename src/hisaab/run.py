@@ -312,6 +312,7 @@ def run(
     settings: Settings,
     monitor_enabled: bool = True,
     on_decision: Callable[[Decision], None] | None = None,
+    document_paths: set[str] | None = None,
 ) -> RunResult:
     if settings.kill_path.exists():
         raise RuntimeError("kill flag is active; run `hisaab reset-kill` before starting another run")
@@ -324,10 +325,11 @@ def run(
     kill_switch.install()
     audit = AuditLog(settings.traces_dir / f"audit-{run_id}.jsonl", run_id)
     monitor.update("TRIGGER", decision="loading local inputs")
-    documents = load_documents(settings.inbox)
+    all_documents = load_documents(settings.inbox)
+    documents = [document for document in all_documents if document_paths is None or str(Path(document.path).resolve()) in document_paths]
     ledger_document, ledger = load_ledger_document(settings.ledger)
     from .llm.tools import ToolSession, safe_transactions
-    transactions = safe_transactions(documents)
+    transactions = safe_transactions(all_documents)
     audit.append("TRIGGER", {"inbox": str(settings.inbox)}, {"documents": [document.doc_id for document in documents]})
     gate = Gate(ledger)
     executor = Executor(settings.root, ledger, kill_switch, run_id)
