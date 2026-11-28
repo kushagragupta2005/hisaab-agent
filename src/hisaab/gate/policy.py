@@ -41,10 +41,15 @@ def _amounts_in(value: str) -> set[Decimal]:
     return values
 
 
+def _number_tokens(value: str) -> set[str]:
+    """Extract written numbers, including percentages and numbers in IDs."""
+    return set(re.findall(r"(?<![\d.])[-+]?\d[\d,]*(?:\.\d+)?", value))
+
+
 def _numbers_in(value: str) -> set[Decimal]:
-    """Extract numeric claims, including percentages and numbers in IDs."""
+    """Convert numeric claims to decimals for arithmetic comparisons."""
     result = set()
-    for token in re.findall(r"(?<![\d.])[-+]?\d[\d,]*(?:\.\d+)?", value):
+    for token in _number_tokens(value):
         try:
             result.add(Decimal(token.replace(",", "")))
         except InvalidOperation:
@@ -110,11 +115,12 @@ class Gate:
                 normalized_line = normalize_for_match(line)
                 if not any(normalized_line in quote for quote in cited_quotes) or normalized_line not in normalized_body:
                     return GateResult(False, "blocked", "dispute draft must quote and cite each subtotal, tax and total line")
-            cited_numbers = set().union(*(_numbers_in(quote) for quote in cited_quotes)) if cited_quotes else set()
-            cited_numbers.add(abs(total - (subtotal + tax)))
-            if not _numbers_in(body).issubset(cited_numbers):
-                return GateResult(False, "blocked", "dispute draft contains a number not verified by its bill citations")
-            checks.extend(("held bill arithmetic independently recalculated", "mismatched lines and draft numbers verified", "local draft has no email address or URL"))
+            bill_numbers = _number_tokens(bill.text)
+            difference = abs(total - (subtotal + tax))
+            for token in _number_tokens(body):
+                if token not in bill_numbers and Decimal(token.replace(",", "")) != difference:
+                    return GateResult(False, "blocked", "dispute draft contains a number absent from the bill and its computed difference")
+            checks.extend(("held bill arithmetic independently recalculated", "mismatched lines cited and draft numbers verified against bill or difference", "local draft has no email address or URL"))
 
         if proposal.action == "summarize_call":
             call = docs.get(proposal.target)

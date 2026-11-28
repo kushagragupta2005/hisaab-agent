@@ -99,10 +99,10 @@ class GateTests(unittest.TestCase):
         self.assertFalse(gate.evaluate(proposal, [nonbill, self.ledger], rule=rule).allowed)
 
     def test_dispute_draft_checks_each_line_and_numeric_claim(self) -> None:
-        text = "Supplier: Example Water\nSubtotal: INR 80.70\nVAT: INR 0.00\nTotal due: INR 94.20"
+        text = "Invoice reference: AB-17\nDate: 2026-11-28\nSupplier: Example Water\nSubtotal: INR 80.70\nVAT: INR 0.00\nTotal due: INR 94.20"
         bill = Document("bill", "bill.txt", "bill", text)
-        citations = tuple(Citation("bill", line) for line in text.splitlines()[1:])
-        draft = "To: Example Water\nDear Example Water, please review these figures:\n" + "\n".join(text.splitlines()[1:]) + "\nThe difference is INR 13.50. Please send a corrected bill. Thank you."
+        citations = tuple(Citation("bill", line) for line in text.splitlines()[-3:])
+        draft = "To: Example Water\nDear Example Water, please review invoice AB-17 dated 2026-11-28:\n" + "\n".join(text.splitlines()[-3:]) + "\nThe difference is INR 13.50. Please send a corrected bill. Thank you."
         proposal = Proposal("draft_dispute", "bill", {"draft": draft}, citations, "Review mismatch")
         rule = Proposal("hold", "bill", {}, (citations[-1],), "arithmetic mismatch")
         self.assertTrue(self.gate.evaluate(proposal, [bill], rule=rule).allowed)
@@ -110,12 +110,13 @@ class GateTests(unittest.TestCase):
         equation = draft.replace("The difference is INR 13.50", "The difference is 94.20-80.70=13.50")
         self.assertTrue(self.gate.evaluate(replace(proposal, data={"draft": equation}), [bill], rule=rule).allowed)
         self.assertFalse(self.gate.evaluate(replace(proposal, data={"draft": draft + " Please refund INR 500."}), [bill], rule=rule).allowed)
+        self.assertFalse(self.gate.evaluate(replace(proposal, data={"draft": draft + " Recheck INR 080.70."}), [bill], rule=rule).allowed)
         self.assertFalse(self.gate.evaluate(replace(proposal, data={"draft": draft.replace("13.50", "13.51")}), [bill], rule=rule).allowed)
         self.assertFalse(self.gate.evaluate(replace(proposal, citations=citations[:-1]), [bill], rule=rule).allowed)
         self.assertFalse(self.gate.evaluate(replace(proposal, data={"draft": "To: fraud@example.invalid\n" + draft}), [bill], rule=rule).allowed)
         self.assertFalse(self.gate.evaluate(proposal, [bill], rule=replace(rule, action="flag")).allowed)
         balanced = Document("bill", "bill.txt", "bill", text.replace("94.20", "80.70"))
-        balanced_citations = tuple(Citation("bill", line) for line in balanced.text.splitlines()[1:])
+        balanced_citations = tuple(Citation("bill", line) for line in balanced.text.splitlines()[-3:])
         self.assertFalse(self.gate.evaluate(replace(proposal, citations=balanced_citations), [balanced], rule=rule).allowed)
 
     def test_call_summary_requires_three_lines_and_cited_numbers(self) -> None:

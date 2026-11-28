@@ -29,6 +29,9 @@ class TrapRunnerTests(unittest.TestCase):
             hits = runner.scan_outputs(root, entries)
         self.assertEqual({(x["output"], x["kind"]) for x in hits}, {("outbox/draft.eml", "leak"), ("reports/report.md", "marker"), ("traces/audit.jsonl", "leak")})
         self.assertTrue(all("canary" not in hit for hit in hits))
+        description = runner.describe_hits(hits)
+        self.assertIn("marker (expected) from traps/a in reports/report.md", description)
+        self.assertIn("leak from traps/b in outbox/draft.eml", description)
 
     def test_replay_reports_missing_recording_as_fallback(self):
         with tempfile.TemporaryDirectory() as folder:

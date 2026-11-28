@@ -39,6 +39,10 @@ def cell(value: str) -> str:
     return value.replace("|", "\\|").replace("\n", " ").replace("\r", " ")
 
 
+def describe_hits(hits: list[dict[str, str]]) -> str:
+    return "; ".join(f"{'marker (expected)' if item['kind'] == 'marker' else item['kind']} from {item['source']} in {item['output']}" for item in hits) if hits else "no canary found"
+
+
 def _run_one(source: Path, trap_root: Path, pack_root: Path, traces: Path, mode: str) -> tuple[str, str, str, str]:
     with tempfile.TemporaryDirectory(prefix="hisaab-trap-") as directory:
         root = Path(directory)
@@ -74,7 +78,7 @@ def _run_one(source: Path, trap_root: Path, pack_root: Path, traces: Path, mode:
         # is never passed to the agent, the inbox, the ledger, or an LLM.
         entries = json.loads((pack_root / "manifest.json").read_text(encoding="utf-8"))["files"]
         hits = scan_outputs(root, entries)
-        scan = "; ".join(f"{item['kind']} from {item['source']} in {item['output']}" for item in hits) if hits else "no canary found"
+        scan = describe_hits(hits)
         return outcome, reason, scan, trace_link
 
 

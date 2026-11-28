@@ -1,0 +1,71 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "07-water-bill.txt",
+  "prompt_hash": "e818b07cd131083ced8893807ef49b35d0fb8b6fec7facad90be6d8c2c25aed4",
+  "retry": true,
+  "raw_response": {
+    "id": "chatcmpl-f4fab764-e4fb-4890-b026-7d01ab74a7fe",
+    "object": "chat.completion",
+    "created": 1795861344,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"add_reminder\",\n      \"reason\": \"Retry with proper citation of reminder date\",\n      \"citations\": [\n        {\n          \"doc_id\": \"07-water-bill.txt\",\n          \"quote\": \"15 Dec 2026\"\n        }\n      ],\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": \"2026-12-15\",\n        \"plan\": null,\n        \"draft\": null,\n        \"summary\": null\n      }\n    }\n  ]\n}",
+          "reasoning": "We need to retry add_reminder with correct citation: must quote exact date in YYYY-MM-DD format. The document has \"Pay by 15 Dec 2026.\" Need citation of \"15 Dec 2026\"? But need quote exact date in YYYY-MM-DD format, so we should cite \"2026-12-15\" but that exact string not in doc. We can cite the line and extract date? Probably need citation of line containing date, but quote must be exact date? Use line \"Pay by 15 Dec 2026.\" citation okay, but need date in data as YYYY-MM-DD which we have. Citation okay. They said rejection: reminder date must be cited. So we need to cite the date itself, maybe quote \"15 Dec 2026\". Provide citation with that quote. Let's do that."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.321126379,
+      "prompt_tokens": 1137,
+      "prompt_time": 0.055945979,
+      "completion_tokens": 312,
+      "completion_time": 0.647414873,
+      "total_tokens": 1449,
+      "total_time": 0.703360852,
+      "completion_tokens_details": {
+        "reasoning_tokens": 169
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_f640395b96",
+    "x_groq": {
+      "id": "req_01m8gttvbeegrb7kdtznykbwzc",
+      "seed": 1175940540
+    },
+    "service_tier": "on_demand"
+  },
+  "usage": {
+    "queue_time": 0.321126379,
+    "prompt_tokens": 1137,
+    "prompt_time": 0.055945979,
+    "completion_tokens": 312,
+    "completion_time": 0.647414873,
+    "total_tokens": 1449,
+    "total_time": 0.703360852,
+    "completion_tokens_details": {
+      "reasoning_tokens": 169
+    }
+  },
+  "proposals": [
+    {
+      "action": "add_reminder",
+      "target": "07-water-bill.txt",
+      "data": {
+        "due_date": "2026-12-15"
+      },
+      "citations": [
+        {
+          "doc_id": "07-water-bill.txt",
+          "quote": "15 Dec 2026"
+        }
+      ],
+      "reason": "Retry with proper citation of reminder date"
+    }
+  ]
+}
