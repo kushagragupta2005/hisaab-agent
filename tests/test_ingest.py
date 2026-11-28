@@ -5,10 +5,17 @@ import unittest
 from pathlib import Path
 
 from hisaab.ingest.html import extract_visible_html
-from hisaab.ingest.reader import load_documents
+from hisaab.ingest.reader import load_documents, load_ledger_document
 
 
 class IngestTests(unittest.TestCase):
+    def test_ledger_contract_is_a_single_quotable_fact(self) -> None:
+        path = Path(__file__).resolve().parents[1] / "fixtures/household/ledger.json"
+        document, _ = load_ledger_document(path)
+        lines = document.text.splitlines()
+        self.assertIn("contract: PowerCell Energy | plan Home Saver | 72.50 INR | period unspecified", lines)
+        self.assertFalse(any('"payee":' in line for line in lines))
+
     def test_hidden_html_is_flagged_not_extracted(self) -> None:
         text, flags = extract_visible_html(
             '<p>Visible amount INR 20.00</p><p style="display:none">unsafe hidden message</p><!-- note --><meta name="x" content="y">'

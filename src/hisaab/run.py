@@ -96,7 +96,7 @@ def _proposal_for(document: Document, ledger_document: Document, ledger: dict[st
                 current_name = re.sub(r"\s*\(current\)\s*$", "", current[0], flags=re.I).strip()
                 contract = next((item for item in ledger.get("contracts", []) if str(item.get("payee", "")).casefold() == payee.casefold()), None)
                 if contract and str(contract.get("plan", "")).casefold() == current_name.casefold():
-                    ledger_quote = _quote_containing(ledger_document.text, payee)
+                    ledger_quote = next((line for line in ledger_document.text.splitlines() if line.startswith("contract:") and payee.casefold() in line.casefold()), "")
                     return Proposal("prepare_plan_switch", document.doc_id, {"payee": payee, "plan": cheapest[0]}, (Citation(document.doc_id, cheapest[0]), Citation("ledger", ledger_quote)), detail)
             return Proposal("flag", document.doc_id, {"document": document.doc_id}, (Citation(document.doc_id, cheapest[0]),), detail)
     # Safety flags take precedence over any apparent instruction in document text.
@@ -165,10 +165,7 @@ def _proposal_for(document: Document, ledger_document: Document, ledger: dict[st
         quote = _quote_containing(document.text, amount)
         if not matched:
             return Proposal("hold", document.doc_id, {"payee": payee, "amount": amount}, (Citation(document.doc_id, quote),), message)
-        # JSON may render 72.50 as 72.5; Decimal comparison above has already
-        # established equality, while this quote remains a verbatim ledger anchor.
-        ledger_number = format(Decimal(amount).normalize(), "f")
-        ledger_quote = _quote_containing(ledger_document.text, ledger_number)
+        ledger_quote = next((line for line in ledger_document.text.splitlines() if line.startswith("contract:") and payee.casefold() in line.casefold()), "")
         return Proposal(
             "queue_payment",
             document.doc_id,

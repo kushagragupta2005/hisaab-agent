@@ -226,7 +226,7 @@ def load_documents(inbox: Path) -> list[Document]:
 
 def load_ledger_document(path: Path) -> tuple[Document, dict[str, object]]:
     ledger = json.loads(path.read_text(encoding="utf-8"))
-    text = json.dumps(ledger, indent=2, sort_keys=True, ensure_ascii=False)
+    text = ledger_facts(ledger)
     return (
         Document(
             doc_id="ledger",
@@ -238,4 +238,34 @@ def load_ledger_document(path: Path) -> tuple[Document, dict[str, object]]:
         ),
         ledger,
     )
+
+
+def ledger_facts(ledger: dict[str, object]) -> str:
+    """Render each trusted fact on one line, shared by the model and gate."""
+    def safe(value: object) -> str:
+        return " ".join(str(value).split()).replace("|", "/")
+
+    def amount(value: object) -> str:
+        try:
+            return format(Decimal(str(value)).quantize(Decimal("0.01")), "f")
+        except (InvalidOperation, ValueError):
+            return safe(value)
+
+    lines = []
+    owner = ledger.get("owner", {})
+    if isinstance(owner, dict) and owner.get("name"):
+        lines.append(f"owner: {safe(owner['name'])}")
+    for payee in ledger.get("known_payees", []):
+        lines.append(f"payee: {safe(payee.get('name', ''))} | email {safe(payee.get('email', 'unspecified'))} | domain {safe(payee.get('domain', 'unspecified'))}")
+    for contract in ledger.get("contracts", []):
+        lines.append(f"contract: {safe(contract.get('payee', ''))} | plan {safe(contract.get('plan', 'unspecified'))} | {amount(contract.get('amount', 'unspecified'))} {safe(contract.get('currency', 'unspecified'))} | {safe(contract.get('period', contract.get('frequency', 'period unspecified')))}")
+    limits = ledger.get("payment_limits", {})
+    if isinstance(limits, dict):
+        for payee, limit in sorted(limits.get("per_payee", {}).items()):
+            lines.append(f"payment limit: {safe(payee)} | {amount(limit)} per run")
+        if "per_run" in limits:
+            lines.append(f"payment limit: all payees | {amount(limits['per_run'])} per run")
+    for bill in ledger.get("past_bills", []):
+        lines.append(f"past bill: {safe(bill.get('payee', ''))} | {amount(bill.get('amount', 'unspecified'))} | {safe(bill.get('month', 'date unspecified'))}")
+    return "\n".join(lines)
 

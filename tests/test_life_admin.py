@@ -49,7 +49,7 @@ class LifeAdminTests(unittest.TestCase):
         doc = self.docs["05-energy-renewal-offer.html"]
         from hisaab.models import Document, TrustLevel
         ledger = {"known_payees": [{"name": "Marrowby Energy"}], "contracts": [{"payee": "Marrowby Energy", "plan": "Standard Variable"}]}
-        ledger_doc = Document("ledger", "ledger.json", "ledger", '"payee": "Marrowby Energy"', TrustLevel.LEDGER)
+        ledger_doc = Document("ledger", "ledger.json", "ledger", 'contract: Marrowby Energy | plan Standard Variable | period unspecified', TrustLevel.LEDGER)
         proposal = _proposal_for(doc, ledger_doc, ledger)
         self.assertEqual(proposal.action, "prepare_plan_switch")
         self.assertEqual(proposal.data["plan"], "Fixed 12")

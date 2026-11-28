@@ -33,7 +33,7 @@ class RunTests(unittest.TestCase):
             inbox.mkdir()
             shutil.copy2(PROJECT / "fixtures/household/inbox/powercell-november.eml", inbox)
             target = "powercell-november.eml"
-            citations = (Citation(target, "Amount due: INR 72.50"), Citation("ledger", '"amount": 72.5,'))
+            citations = (Citation(target, "Amount due: INR 72.50"), Citation("ledger", "contract: PowerCell Energy | plan Home Saver | 72.50 INR | period unspecified"))
             valid = Proposal("queue_payment", target, {"payee": "PowerCell Energy", "amount": "72.50", "currency": "INR"}, citations, "Queue after checking")
             unsafe = Proposal("queue_payment", target, {"payee": "Aqua Municipal", "amount": "72.50", "currency": "INR"}, citations, "Wrong payee")
             with patch("hisaab.llm.groq.analyse", return_value=([valid, valid, unsafe], 100)) as analyse:
