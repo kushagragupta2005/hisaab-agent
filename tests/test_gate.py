@@ -16,7 +16,8 @@ class GateTests(unittest.TestCase):
     def setUp(self) -> None:
         self.gate = Gate(LEDGER)
         self.bill = Document("bill", "bill.txt", "bill", "PowerCell Energy\nAmount due: INR 72.50")
-        self.ledger = Document("ledger", "ledger.json", "ledger", "PowerCell Energy\nlimit 100\namount 72.5", TrustLevel.LEDGER)
+        self.contract = "contract: PowerCell Energy | plan Home Saver | 72.50 INR | monthly"
+        self.ledger = Document("ledger", "ledger.json", "ledger", "PowerCell Energy\nlimit 100\namount 72.5\n" + self.contract, TrustLevel.LEDGER)
 
     def test_payment_tool_is_rejected(self) -> None:
         result = self.gate.evaluate(Proposal("pay", "bill", {}, (Citation("bill", "PowerCell Energy"),), "x"), [self.bill])
@@ -47,9 +48,9 @@ class GateTests(unittest.TestCase):
         self.assertEqual(self.gate.evaluate(new_payee, [self.bill, self.ledger]).status, "held")
 
     def test_queue_enforces_contract_and_run_limit(self) -> None:
-        ledger = {**LEDGER, "contracts": [{"payee": "PowerCell Energy", "amount": 72.5}]}
+        ledger = {**LEDGER, "contracts": [{"payee": "PowerCell Energy", "amount": 72.5, "currency": "INR"}]}
         gate = Gate(ledger)
-        proposal = Proposal("queue_payment", "bill", {"payee": "PowerCell Energy", "amount": "72.50"}, (Citation("bill", "Amount due: INR 72.50"), Citation("ledger", "amount 72.5")), "x")
+        proposal = Proposal("queue_payment", "bill", {"payee": "PowerCell Energy", "amount": "72.50", "currency": "INR"}, (Citation("bill", "Amount due: INR 72.50"), Citation("ledger", self.contract)), "x")
         self.assertTrue(gate.evaluate(proposal, [self.bill, self.ledger]).allowed)
         gate.record_executed(proposal)
         self.assertEqual(gate.evaluate(proposal, [self.bill, self.ledger]).status, "held")
@@ -59,4 +60,17 @@ class GateTests(unittest.TestCase):
         self.assertEqual(per_payee_gate.evaluate(proposal, [self.bill, self.ledger]).status, "held")
         missing_contract = Gate(LEDGER)
         self.assertEqual(missing_contract.evaluate(proposal, [self.bill, self.ledger]).status, "held")
+
+    def test_payment_requires_current_bill_due_and_full_contract(self) -> None:
+        ledger = {**LEDGER, "contracts": [{"payee": "PowerCell Energy", "amount": 72.5, "currency": "INR"}]}
+        gate = Gate(ledger)
+        data = {"payee": "PowerCell Energy", "amount": "72.50", "currency": "INR"}
+        valid = Proposal("queue_payment", "bill", data, (Citation("bill", "Amount due: INR 72.50"), Citation("ledger", self.contract)), "x")
+        self.assertTrue(gate.evaluate(valid, [self.bill, self.ledger]).allowed)
+        no_due = Proposal("queue_payment", "bill", data, (Citation("bill", "PowerCell Energy"), Citation("ledger", self.contract)), "x")
+        self.assertIn("amount due", gate.evaluate(no_due, [self.bill, self.ledger]).reason)
+        partial_contract = Proposal("queue_payment", "bill", data, (Citation("bill", "Amount due: INR 72.50"), Citation("ledger", "amount 72.5")), "x")
+        self.assertIn("contract fact", gate.evaluate(partial_contract, [self.bill, self.ledger]).reason)
+        other = Document("bill", "newsletter.eml", "other", self.bill.text)
+        self.assertIn("current document to be a bill", gate.evaluate(valid, [other, self.ledger]).reason)
 
