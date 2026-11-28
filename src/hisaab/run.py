@@ -36,6 +36,23 @@ def _new_run_id() -> str:
     return datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + secrets.token_hex(3)
 
 
+def _matches_rule(proposal: Proposal, rule: Proposal) -> bool:
+    """Compare action, payee, numeric amount and currency, not extra fields."""
+    if proposal.action != rule.action:
+        return False
+    for key in ("payee", "currency"):
+        if normalize_for_match(str(proposal.data.get(key, ""))).casefold() != normalize_for_match(str(rule.data.get(key, ""))).casefold():
+            return False
+    left, right = proposal.data.get("amount"), rule.data.get("amount")
+    if left is None or right is None:
+        return left is None and right is None
+    try:
+        left_amount, right_amount = Decimal(str(left)), Decimal(str(right))
+        return left_amount.is_finite() and right_amount.is_finite() and left_amount == right_amount
+    except (InvalidOperation, ValueError):
+        return False
+
+
 def _partition_proposals(proposals: list[Proposal], rule: Proposal, trial_gate: Gate, documents: list[Document], executed_sensitive: set[str]) -> tuple[list[Proposal], list[tuple[Proposal, str]]]:
     """Gate proposals individually, reserving limits only in the trial gate."""
     accepted = []
@@ -47,7 +64,7 @@ def _partition_proposals(proposals: list[Proposal], rule: Proposal, trial_gate: 
         if reason is None and proposal.action in sensitive:
             if proposal.action in executed_sensitive:
                 reason = "duplicate sensitive action for the same document"
-            elif proposal.action != rule.action or proposal.data != rule.data:
+            elif not _matches_rule(proposal, rule):
                 reason = "independent checks did not verify this sensitive action"
         if reason:
             rejected.append((proposal, reason))
@@ -263,7 +280,7 @@ def run(
                 gate_result = gate.evaluate(proposal, [*documents, ledger_document])
                 check_notes = [gate_result.reason]
                 sensitive = {"queue_payment", "send_dispute", "prepare_plan_switch"}
-                matches_rule = proposal.action == rule_proposal.action and proposal.data == rule_proposal.data
+                matches_rule = _matches_rule(proposal, rule_proposal)
                 if gate_result.allowed and proposal.action in sensitive and proposal.action in executed_sensitive:
                     decision = Decision(proposal, "held", "duplicate sensitive action for the same document", tuple(check_notes))
                     monitor.blocked += 1

@@ -116,7 +116,7 @@ class Gate:
     def _within_limits(self, payee: str, amount: Decimal) -> bool:
         limits = self.ledger.get("payment_limits", {})
         per_payee = limits.get("per_payee", {}) if isinstance(limits, dict) else {}
-        cap = per_payee.get(payee) if isinstance(per_payee, dict) else None
+        cap = next((value for name, value in per_payee.items() if str(name).casefold() == payee.casefold()), None) if isinstance(per_payee, dict) else None
         run_cap = limits.get("per_run") if isinstance(limits, dict) else None
         if cap is None or run_cap is None:
             return False

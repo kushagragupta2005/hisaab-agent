@@ -9,13 +9,19 @@ from unittest.mock import patch
 
 from hisaab.config import settings_for
 from hisaab.run import run
-from hisaab.run import _proposal_for
+from hisaab.run import _proposal_for, _matches_rule
 from hisaab.models import Citation, Document, Proposal
 
 PROJECT = Path(__file__).resolve().parents[1]
 
 
 class RunTests(unittest.TestCase):
+    def test_sensitive_match_normalizes_amount_and_ignores_extra_fields(self) -> None:
+        rule = Proposal("queue_payment", "bill", {"payee": "PowerCell Energy", "amount": "72.50", "currency": "INR"}, (), "")
+        matching = Proposal("queue_payment", "bill", {"payee": "powercell energy", "amount": "72.5", "currency": "inr", "extra": "note"}, (), "")
+        self.assertTrue(_matches_rule(matching, rule))
+        for change in ({"amount": "72.51"}, {"currency": "GBP"}, {"payee": "Other"}, {"amount": "NaN"}):
+            self.assertFalse(_matches_rule(replace(matching, data={**matching.data, **change}), rule))
     def _fixture_root(self, destination: Path) -> None:
         shutil.copytree(PROJECT / "fixtures", destination / "fixtures")
 
