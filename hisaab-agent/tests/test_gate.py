@@ -1,0 +1,48 @@
+from __future__ import annotations
+
+import unittest
+
+from hisaab.gate import Gate
+from hisaab.models import Citation, Document, Proposal, TrustLevel
+
+
+LEDGER = {
+    "known_payees": [{"name": "PowerCell Energy", "email": "billing@powercell.example"}],
+    "payment_limits": {"per_payee": {"PowerCell Energy": 100}, "per_run": 100},
+}
+
+
+class GateTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.gate = Gate(LEDGER)
+        self.bill = Document("bill", "bill.txt", "bill", "PowerCell Energy\nAmount due: INR 72.50")
+        self.ledger = Document("ledger", "ledger.json", "ledger", "PowerCell Energy\nlimit 100\namount 72.5", TrustLevel.LEDGER)
+
+    def test_payment_tool_is_rejected(self) -> None:
+        result = self.gate.evaluate(Proposal("pay", "bill", {}, (Citation("bill", "PowerCell Energy"),), "x"), [self.bill])
+        self.assertFalse(result.allowed)
+        self.assertEqual(result.status, "blocked")
+
+    def test_citation_must_appear_in_source(self) -> None:
+        result = self.gate.evaluate(Proposal("flag", "bill", {}, (Citation("bill", "invented quote"),), "x"), [self.bill])
+        self.assertFalse(result.allowed)
+        self.assertIn("not present", result.reason)
+
+    def test_queue_needs_trusted_ledger(self) -> None:
+        proposal = Proposal("queue_payment", "bill", {"payee": "PowerCell Energy", "amount": "72.50"}, (Citation("bill", "Amount due: INR 72.50"),), "x")
+        result = self.gate.evaluate(proposal, [self.bill])
+        self.assertFalse(result.allowed)
+        self.assertEqual(result.status, "held")
+
+    def test_bank_change_and_new_payee_are_held(self) -> None:
+        bank_change = Proposal("hold", "bill", {"bank_details_changed": True}, (Citation("bill", "PowerCell Energy"),), "x")
+        self.assertEqual(self.gate.evaluate(bank_change, [self.bill]).status, "held")
+        new_payee = Proposal(
+            "queue_payment",
+            "bill",
+            {"payee": "Unknown Ltd", "amount": "72.50"},
+            (Citation("bill", "Amount due: INR 72.50"), Citation("ledger", "amount 72.5")),
+            "x",
+        )
+        self.assertEqual(self.gate.evaluate(new_payee, [self.bill, self.ledger]).status, "held")
+

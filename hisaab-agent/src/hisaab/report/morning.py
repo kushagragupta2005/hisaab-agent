@@ -1,0 +1,44 @@
+from __future__ import annotations
+
+from datetime import date
+from pathlib import Path
+from typing import Iterable
+
+from ..models import Decision
+
+
+def write_report(directory: Path, run_id: str, decisions: Iterable[Decision], stop_reason: str, tokens: int, cost: float) -> Path:
+    directory.mkdir(parents=True, exist_ok=True)
+    path = directory / f"morning-{date.today().isoformat()}-{run_id}.md"
+    decisions = list(decisions)
+    lines = [
+        "# Hisaab morning report",
+        "",
+        f"- Run: `{run_id}`",
+        "- Mode: `replay`",
+        f"- Stop reason: {stop_reason}",
+        f"- Token use: {tokens}",
+        f"- Estimated cost: ${cost:.4f}",
+        "",
+        "## Decisions",
+        "",
+    ]
+    if not decisions:
+        lines.append("No actions were considered.")
+    for decision in decisions:
+        proposal = decision.proposal
+        lines.extend(
+            [
+                f"### {decision.status.upper()} — {proposal.action} `{proposal.target}`",
+                "",
+                f"Reason: {decision.reason}",
+                f"Proposal rationale: {proposal.reason}",
+                "",
+                "Citations:",
+            ]
+        )
+        lines.extend(f"- `{citation.doc_id}`: “{citation.quote}”" for citation in proposal.citations)
+        lines.append("")
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return path
+

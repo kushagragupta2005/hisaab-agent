@@ -1,0 +1,15 @@
+.env
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+build/
+dist/
+*.egg-info/
+data/
+outbox/
+reminders/
+reports/
+traces/*.jsonl
+.hisaab-kill
+

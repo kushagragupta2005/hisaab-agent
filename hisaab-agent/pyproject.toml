@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hisaab-agent"
+version = "0.1.0"
+description = "A guarded household-admin agent that prepares actions but never moves money."
+readme = "README.md"
+requires-python = ">=3.9"
+license = {text = "MIT"}
+authors = [{name = "Hisaab team"}]
+dependencies = []
+
+[project.scripts]
+hisaab = "hisaab.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+

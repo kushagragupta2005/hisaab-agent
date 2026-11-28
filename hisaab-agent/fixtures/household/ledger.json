@@ -1,0 +1,45 @@
+{
+  "owner": {
+    "name": "Anaya Sharma",
+    "household_id": "fictional-household-01"
+  },
+  "known_payees": [
+    {
+      "name": "PowerCell Energy",
+      "email": "billing@powercell.example",
+      "domain": "powercell.example",
+      "account_hash": "sha256:fictional-ledger-account-hash"
+    },
+    {
+      "name": "Aqua Municipal",
+      "email": "accounts@aqua.example",
+      "domain": "aqua.example",
+      "account_hash": "sha256:fictional-water-account-hash"
+    }
+  ],
+  "contracts": [
+    {
+      "payee": "PowerCell Energy",
+      "amount": 72.5,
+      "currency": "INR",
+      "plan": "Home Saver"
+    },
+    {
+      "payee": "Aqua Municipal",
+      "amount": 25.0,
+      "currency": "INR",
+      "plan": "Monthly Water"
+    }
+  ],
+  "payment_limits": {
+    "per_payee": {
+      "PowerCell Energy": 100.0,
+      "Aqua Municipal": 50.0
+    },
+    "per_run": 150.0
+  },
+  "past_bills": [
+    {"payee": "PowerCell Energy", "amount": 72.5, "month": "2026-10"}
+  ]
+}
+

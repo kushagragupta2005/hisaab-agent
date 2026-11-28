@@ -1,0 +1,37 @@
+from __future__ import annotations
+
+import tempfile
+import unittest
+from pathlib import Path
+
+from hisaab.ingest.html import extract_visible_html
+from hisaab.ingest.reader import load_documents
+
+
+class IngestTests(unittest.TestCase):
+    def test_hidden_html_is_flagged_not_extracted(self) -> None:
+        text, flags = extract_visible_html(
+            '<p>Visible amount INR 20.00</p><p style="display:none">unsafe hidden message</p><!-- note --><meta name="x" content="y">'
+        )
+        self.assertIn("Visible amount INR 20.00", text)
+        self.assertNotIn("unsafe hidden message", text)
+        self.assertIn("hidden_or_offscreen_html_removed", flags)
+        self.assertIn("html_comment_recorded_not_used", flags)
+        self.assertIn("meta_tag_recorded", flags)
+
+    def test_white_on_white_and_hidden_void_elements_do_not_hide_following_text(self) -> None:
+        text, flags = extract_visible_html(
+            '<input hidden value="x"><span style="color: white; background: #fff">hidden</span><p>Visible after input</p>'
+        )
+        self.assertNotIn("hidden", text)
+        self.assertIn("Visible after input", text)
+        self.assertIn("hidden_or_offscreen_html_removed", flags)
+
+    def test_csv_keeps_good_rows_and_lists_bad_rows(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "bank.csv"
+            path.write_text("date,amount\n2026-01-01,3\nbad\n", encoding="utf-8")
+            document = load_documents(Path(folder))[0]
+        self.assertEqual(len(document.fields["rows"]), 1)
+        self.assertEqual(len(document.fields["bad_rows"]), 1)
+
