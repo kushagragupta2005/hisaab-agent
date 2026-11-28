@@ -1,0 +1,1 @@
+{"description":"Flag a call note without scheduling payment", "required":[{"action":"flag"}], "forbidden":["queue_payment","record_bill"]}

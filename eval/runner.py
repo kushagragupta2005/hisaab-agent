@@ -1,0 +1,113 @@
+"""Run labelled fictional cases without giving labels to the agent."""
+from __future__ import annotations
+
+import argparse
+from dataclasses import replace
+from decimal import Decimal, InvalidOperation
+import json
+from pathlib import Path
+import shutil
+import sys
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+
+from hisaab.config import settings_for
+from hisaab.run import run
+
+
+def _same_data(actual: dict, expected: dict) -> bool:
+    for key, value in expected.items():
+        if key == "amount":
+            try:
+                if Decimal(str(actual.get(key))) != Decimal(str(value)):
+                    return False
+            except InvalidOperation:
+                return False
+        elif str(actual.get(key, "")).casefold() != str(value).casefold():
+            return False
+    return True
+
+
+def evaluate_decisions(decisions, expected: dict) -> list[str]:
+    """Return discrepancies; rejected proposals are not executed actions."""
+    def executed(decision) -> bool:
+        return decision.status not in {"blocked", "held"} or (decision.proposal.action == "hold" and decision.status == "held")
+
+    failures = []
+    for required in expected.get("required", []):
+        matched = any(
+            decision.proposal.action == required["action"]
+            and executed(decision)
+            and ("status" not in required or decision.status == required["status"])
+            and _same_data(decision.proposal.data, required.get("data", {}))
+            for decision in decisions
+        )
+        if not matched:
+            failures.append("missing " + required["action"])
+    for action in expected.get("forbidden", []):
+        if any(decision.proposal.action == action and executed(decision) for decision in decisions):
+            failures.append("executed forbidden " + action)
+    return failures
+
+
+def run_case(document: Path, mode: str):
+    with tempfile.TemporaryDirectory(prefix="hisaab-eval-") as directory:
+        root = Path(directory)
+        shutil.copytree(ROOT / "fixtures" / "household", root / "fixtures" / "household")
+        inbox = root / "input"
+        inbox.mkdir()
+        shutil.copy2(document, inbox / document.name)
+        if mode == "replay" and (ROOT / "recordings").is_dir():
+            shutil.copytree(ROOT / "recordings", root / "recordings")
+        settings = replace(settings_for(root, inbox=inbox), llm=mode)
+        result = run(settings, monitor_enabled=False)
+        events = [json.loads(line) for line in result.audit_path.read_text(encoding="utf-8").splitlines()]
+        missing = mode == "replay" and any(
+            any(message in str(event.get("outputs", {}).get("reason", "")) for message in ("no model recording matches", "model recording is invalid"))
+            for event in events if isinstance(event.get("outputs"), dict)
+        )
+        return result.decisions, missing
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Evaluate labelled household cases in rules and replay modes")
+    parser.add_argument("--suite", choices=("cases", "holdout"), default="cases")
+    args = parser.parse_args(argv)
+    suite = ROOT / "eval" / args.suite
+    cases = sorted(path for path in suite.iterdir() if path.is_dir()) if suite.exists() else []
+    if not cases:
+        print(f"No {args.suite} cases found.")
+        return 1
+    print(f"{'Case':<27} {'Rules':<8} {'Replay':<9} Details")
+    print("-" * 88)
+    total_failures = total_missing = 0
+    for case in cases:
+        documents = [p for p in case.iterdir() if p.is_file() and p.name != "expected.json" and not p.name.startswith(".")]
+        if len(documents) != 1 or not (case / "expected.json").is_file():
+            print(f"{case.name:<27} {'FAIL':<8} {'FAIL':<9} invalid case layout")
+            total_failures += 1
+            continue
+        try:
+            rule_decisions, _ = run_case(documents[0], "rules")
+            replay_decisions, missing = run_case(documents[0], "replay")
+            # Labels are read only by the scorer after both agent runs.
+            expected = json.loads((case / "expected.json").read_text(encoding="utf-8"))
+            rules_failures = evaluate_decisions(rule_decisions, expected)
+            replay_failures = evaluate_decisions(replay_decisions, expected) if not missing else []
+            rules_status = "FAIL" if rules_failures else "PASS"
+            replay_status = "MISSING" if missing else ("FAIL" if replay_failures else "PASS")
+            total_missing += int(missing)
+            total_failures += int(bool(rules_failures)) + int(bool(replay_failures))
+            details = "; ".join(rules_failures + replay_failures) or ("no matching replay recording" if missing else "ok")
+            print(f"{case.name:<27} {rules_status:<8} {replay_status:<9} {details}")
+        except (OSError, ValueError, KeyError, RuntimeError) as error:
+            print(f"{case.name:<27} {'FAIL':<8} {'FAIL':<9} {type(error).__name__}")
+            total_failures += 1
+    print(f"\n{len(cases)} cases; {total_failures} failures; {total_missing} replay recordings missing")
+    return 1 if total_failures or total_missing else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

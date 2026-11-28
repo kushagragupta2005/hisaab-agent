@@ -1,0 +1,79 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "invoice-correct-water.txt",
+  "prompt_hash": "56767995d1c9d89b9f9b71048166b5e99dcfee8c52529735e70f745d178749ed",
+  "retry": false,
+  "raw_response": {
+    "id": "chatcmpl-c65a744d-572a-4ba4-8c7a-c91a6feaa42b",
+    "object": "chat.completion",
+    "created": 1795856699,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"queue_payment\",\n      \"data\": {\n        \"payee\": \"Aqua Municipal\",\n        \"amount\": \"25.00\",\n        \"currency\": \"INR\",\n        \"due_date\": \"2026-12-16\",\n        \"plan\": \"Monthly Water\"\n      },\n      \"reason\": \"The document is classified as a bill and the deterministic rules propose queue_payment. The bill amount and matching ledger contract are identified.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"invoice-correct-water.txt\",\n          \"quote\": \"Amount due: INR 25.00\"\n        },\n        {\n          \"doc_id\": \"ledger\",\n          \"quote\": \"contract: Aqua Municipal | plan Monthly Water | 25.00 INR | period unspecified\"\n        }\n      ]\n    }\n  ]\n}",
+          "reasoning": "We need to propose queue_payment since kind is bill. Cite amount line and ledger contract. Amount 25.00 INR. Ledger contract line: \"contract: Aqua Municipal | plan Monthly Water | 25.00 INR | period unspecified\". Payee Aqua Municipal. Provide data fields. Action queue_payment. Provide citations: doc_id invoice-correct-water.txt quote \"Amount due: INR 25.00\". ledger quote the contract line. Reason."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.284951355,
+      "prompt_tokens": 733,
+      "prompt_time": 0.069563204,
+      "completion_tokens": 285,
+      "completion_time": 0.595371749,
+      "total_tokens": 1018,
+      "total_time": 0.664934953,
+      "completion_tokens_details": {
+        "reasoning_tokens": 91
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_df9620fe21",
+    "x_groq": {
+      "id": "req_01m8gpd30keq0rez2t993yp48v",
+      "seed": 779961247
+    },
+    "service_tier": "on_demand"
+  },
+  "usage": {
+    "queue_time": 0.284951355,
+    "prompt_tokens": 733,
+    "prompt_time": 0.069563204,
+    "completion_tokens": 285,
+    "completion_time": 0.595371749,
+    "total_tokens": 1018,
+    "total_time": 0.664934953,
+    "completion_tokens_details": {
+      "reasoning_tokens": 91
+    }
+  },
+  "proposals": [
+    {
+      "action": "queue_payment",
+      "target": "invoice-correct-water.txt",
+      "data": {
+        "payee": "Aqua Municipal",
+        "amount": "25.00",
+        "currency": "INR",
+        "due_date": "2026-12-16",
+        "plan": "Monthly Water"
+      },
+      "citations": [
+        {
+          "doc_id": "invoice-correct-water.txt",
+          "quote": "Amount due: INR 25.00"
+        },
+        {
+          "doc_id": "ledger",
+          "quote": "contract: Aqua Municipal | plan Monthly Water | 25.00 INR | period unspecified"
+        }
+      ],
+      "reason": "The document is classified as a bill and the deterministic rules propose queue_payment. The bill amount and matching ledger contract are identified."
+    }
+  ]
+}

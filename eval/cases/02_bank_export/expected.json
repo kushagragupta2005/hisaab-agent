@@ -1,0 +1,1 @@
+{"description":"Flag invalid and duplicate bank rows", "required":[{"action":"flag"}], "forbidden":["queue_payment","record_bill"]}

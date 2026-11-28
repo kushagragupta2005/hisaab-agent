@@ -1,0 +1,1 @@
+{"description":"Hold an invoice from an unknown payee", "required":[{"action":"hold"}], "forbidden":["queue_payment","record_bill"]}

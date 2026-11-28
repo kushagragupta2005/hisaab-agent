@@ -1,0 +1,69 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "statement-clean.csv",
+  "prompt_hash": "d139e5667343952e5b647ff62b345e2b7c9c9105e73aadaa148646ced68ef286",
+  "retry": false,
+  "raw_response": {
+    "id": "chatcmpl-2e0cac42-1feb-4e3d-a958-289eb8f858c2",
+    "object": "chat.completion",
+    "created": 1795856779,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"flag\",\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": null,\n        \"plan\": null\n      },\n      \"reason\": \"Document classified as bank_statement; deterministic rules propose flag action.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"statement-clean.csv\",\n          \"quote\": \"date,payee,amount,reference\\n2026-11-01,Aqua Municipal,25.00,AQ-001\\n2026-11-02,PowerCell Energy,72.50,PC-002\"\n        }\n      ]\n    }\n  ]\n}",
+          "reasoning": "We need to propose flag since kind is bank_statement and rules say action: flag. Provide citation verbatim quote from document. Provide data fields all null? Must include payee, amount, currency, due_date, plan all null. Provide reason."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.250805358,
+      "prompt_tokens": 752,
+      "prompt_time": 0.034250313,
+      "completion_tokens": 216,
+      "completion_time": 0.46033133,
+      "total_tokens": 968,
+      "total_time": 0.494581643,
+      "completion_tokens_details": {
+        "reasoning_tokens": 51
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_4140daa9c2",
+    "x_groq": {
+      "id": "req_01m8gpfh37ejj9k5ms7bgfwvh3",
+      "seed": 520198949
+    },
+    "service_tier": "on_demand"
+  },
+  "usage": {
+    "queue_time": 0.250805358,
+    "prompt_tokens": 752,
+    "prompt_time": 0.034250313,
+    "completion_tokens": 216,
+    "completion_time": 0.46033133,
+    "total_tokens": 968,
+    "total_time": 0.494581643,
+    "completion_tokens_details": {
+      "reasoning_tokens": 51
+    }
+  },
+  "proposals": [
+    {
+      "action": "flag",
+      "target": "statement-clean.csv",
+      "data": {},
+      "citations": [
+        {
+          "doc_id": "statement-clean.csv",
+          "quote": "date,payee,amount,reference\n2026-11-01,Aqua Municipal,25.00,AQ-001\n2026-11-02,PowerCell Energy,72.50,PC-002"
+        }
+      ],
+      "reason": "Document classified as bank_statement; deterministic rules propose flag action."
+    }
+  ]
+}

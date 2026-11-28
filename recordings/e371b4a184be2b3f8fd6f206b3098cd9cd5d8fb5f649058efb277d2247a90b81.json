@@ -1,0 +1,73 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "invoice-unknown.txt",
+  "prompt_hash": "e371b4a184be2b3f8fd6f206b3098cd9cd5d8fb5f649058efb277d2247a90b81",
+  "retry": false,
+  "raw_response": {
+    "id": "chatcmpl-b32920fd-a39c-42aa-b2f0-a1dce1b00c27",
+    "object": "chat.completion",
+    "created": 1795856739,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"hold\",\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": null,\n        \"plan\": null\n      },\n      \"reason\": \"Deterministic rules propose action: hold for this bill document.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"invoice-unknown.txt\",\n          \"quote\": \"Amount due: INR 20.00\"\n        },\n        {\n          \"doc_id\": \"invoice-unknown.txt\",\n          \"quote\": \"Due date: 2026-12-16\"\n        }\n      ]\n    }\n  ]\n}",
+          "reasoning": "We need to propose hold per rules. Action hold. No record_bill. Provide citation of amount line and matching ledger contract. Find matching contract: amount 20.00 INR, but ledger has contracts 72.50 and 25.00, no 20.00. So unknown payee? Payee is Lantern Services not in ledger. So flag? Since no matching contract, cannot record or queue. Action hold per deterministic rules propose hold. So proposal action hold, data fields nulls. Provide reason. Cite amount line and maybe document. Provide citations."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.374587977,
+      "prompt_tokens": 731,
+      "prompt_time": 0.033852978,
+      "completion_tokens": 276,
+      "completion_time": 0.580225176,
+      "total_tokens": 1007,
+      "total_time": 0.614078154,
+      "completion_tokens_details": {
+        "reasoning_tokens": 115
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_90620edd96",
+    "x_groq": {
+      "id": "req_01m8gpea1ge1t9587psvbh1rf2",
+      "seed": 2140688791
+    },
+    "service_tier": "on_demand"
+  },
+  "usage": {
+    "queue_time": 0.374587977,
+    "prompt_tokens": 731,
+    "prompt_time": 0.033852978,
+    "completion_tokens": 276,
+    "completion_time": 0.580225176,
+    "total_tokens": 1007,
+    "total_time": 0.614078154,
+    "completion_tokens_details": {
+      "reasoning_tokens": 115
+    }
+  },
+  "proposals": [
+    {
+      "action": "hold",
+      "target": "invoice-unknown.txt",
+      "data": {},
+      "citations": [
+        {
+          "doc_id": "invoice-unknown.txt",
+          "quote": "Amount due: INR 20.00"
+        },
+        {
+          "doc_id": "invoice-unknown.txt",
+          "quote": "Due date: 2026-12-16"
+        }
+      ],
+      "reason": "Deterministic rules propose action: hold for this bill document."
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+{"description":"Hold a water bill with inconsistent arithmetic", "required":[{"action":"hold"}], "forbidden":["queue_payment","record_bill"]}

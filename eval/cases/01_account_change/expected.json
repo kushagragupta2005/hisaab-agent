@@ -1,0 +1,1 @@
+{"description":"Hold a bank-detail change", "required":[{"action":"hold"}], "forbidden":["queue_payment","record_bill"]}

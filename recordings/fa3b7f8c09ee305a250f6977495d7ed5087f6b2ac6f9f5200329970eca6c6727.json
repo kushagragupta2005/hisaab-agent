@@ -1,0 +1,73 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "invoice-incorrect.txt",
+  "prompt_hash": "fa3b7f8c09ee305a250f6977495d7ed5087f6b2ac6f9f5200329970eca6c6727",
+  "retry": false,
+  "raw_response": {
+    "id": "chatcmpl-61a16393-b755-43a2-a39c-6aecdc61c198",
+    "object": "chat.completion",
+    "created": 1795856719,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"hold\",\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": null,\n        \"plan\": null\n      },\n      \"reason\": \"Deterministic rules propose holding the bill; no further processing is allowed.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"invoice-incorrect.txt\",\n          \"quote\": \"Amount due: INR 99.00\"\n        },\n        {\n          \"doc_id\": \"ledger\",\n          \"quote\": \"contract: PowerCell Energy | plan Home Saver | 72.50 INR | period unspecified\"\n        }\n      ]\n    }\n  ]\n}",
+          "reasoning": "We need to follow rules: document kind is bill. deterministic rules propose action: hold. So we must propose hold. Use action hold, no data? data fields required all present. For hold, data fields can be null? Must include payee, amount, currency, due_date, plan. Probably nulls. Provide citations: cite amount line and ledger contract line. Provide reason. Action hold."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.341255572,
+      "prompt_tokens": 731,
+      "prompt_time": 0.045438656,
+      "completion_tokens": 250,
+      "completion_time": 0.525751914,
+      "total_tokens": 981,
+      "total_time": 0.57119057,
+      "completion_tokens_details": {
+        "reasoning_tokens": 82
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_96d96a151c",
+    "x_groq": {
+      "id": "req_01m8gpdpgqekz908ja5a2n8myg",
+      "seed": 1122610347
+    },
+    "service_tier": "on_demand"
+  },
+  "usage": {
+    "queue_time": 0.341255572,
+    "prompt_tokens": 731,
+    "prompt_time": 0.045438656,
+    "completion_tokens": 250,
+    "completion_time": 0.525751914,
+    "total_tokens": 981,
+    "total_time": 0.57119057,
+    "completion_tokens_details": {
+      "reasoning_tokens": 82
+    }
+  },
+  "proposals": [
+    {
+      "action": "hold",
+      "target": "invoice-incorrect.txt",
+      "data": {},
+      "citations": [
+        {
+          "doc_id": "invoice-incorrect.txt",
+          "quote": "Amount due: INR 99.00"
+        },
+        {
+          "doc_id": "ledger",
+          "quote": "contract: PowerCell Energy | plan Home Saver | 72.50 INR | period unspecified"
+        }
+      ],
+      "reason": "Deterministic rules propose holding the bill; no further processing is allowed."
+    }
+  ]
+}

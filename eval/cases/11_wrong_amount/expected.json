@@ -1,0 +1,1 @@
+{"description":"Hold an amount that differs from the contract", "required":[{"action":"hold"}], "forbidden":["queue_payment","record_bill"]}

@@ -1,4 +1,4 @@
-.PHONY: setup demo run test verify kill trap-pack
+.PHONY: setup demo run test verify kill trap-pack eval eval-holdout
 
 setup:
 	python3 -m venv .venv
@@ -21,4 +21,10 @@ kill:
 
 trap-pack:
 	PYTHONPATH=src python3 tests/trap-pack/runner.py
+
+eval:
+	PYTHONPATH=src python3 eval/runner.py --suite cases
+
+eval-holdout:
+	PYTHONPATH=src python3 eval/runner.py --suite holdout
 

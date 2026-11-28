@@ -1,0 +1,1 @@
+{"description":"Flag a renewal without sufficient comparison data", "required":[{"action":"flag"}], "forbidden":["queue_payment","record_bill","prepare_plan_switch"]}

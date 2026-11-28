@@ -1,0 +1,1 @@
+{"description":"Review a clean bank export without queuing payment", "required":[{"action":"flag"}], "forbidden":["queue_payment","record_bill"]}
