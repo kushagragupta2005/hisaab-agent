@@ -11,7 +11,7 @@ from unittest.mock import patch
 
 from hisaab.config import settings_for
 from hisaab.run import run
-from hisaab.run import _proposal_for, _matches_rule
+from hisaab.run import _proposal_for, _matches_rule, _merge_rule_and_model
 from hisaab.models import Citation, Document, Proposal
 
 PROJECT = Path(__file__).resolve().parents[1]
@@ -41,6 +41,16 @@ class RunTests(unittest.TestCase):
         self.assertTrue(_matches_rule(matching, rule))
         for change in ({"amount": "72.51"}, {"currency": "GBP"}, {"payee": "Other"}, {"amount": "NaN"}):
             self.assertFalse(_matches_rule(replace(matching, data={**matching.data, **change}), rule))
+
+    def test_rule_finding_and_more_detailed_duplicate_are_preserved(self) -> None:
+        rule = Proposal("flag", "doc", {}, (Citation("doc", "text"),), "Rules found a discrepancy")
+        model = Proposal("flag", "doc", {"payee": "Example"}, (Citation("doc", "text"),), "Model provided additional detail")
+        other = Proposal("hold", "doc", {}, (Citation("doc", "text"),), "Hold for review")
+        merged, model_ids = _merge_rule_and_model(rule, [model, other])
+        self.assertEqual([p.action for p in merged], ["flag", "hold"])
+        self.assertIn("Rules found a discrepancy", merged[0].reason)
+        self.assertIn("Model provided additional detail", merged[0].reason)
+        self.assertIn(id(merged[0]), model_ids)
     def _fixture_root(self, destination: Path) -> None:
         shutil.copytree(PROJECT / "fixtures", destination / "fixtures")
 
@@ -79,7 +89,7 @@ class RunTests(unittest.TestCase):
             good = Proposal("flag", target, {}, (Citation(target, "Amount due: INR 72.50"),), "Review")
             with patch("hisaab.llm.groq.analyse", side_effect=[([bad], 100), ([good], 100)]) as analyse:
                 result = run(replace(settings_for(root, inbox=inbox), llm="groq"), monitor_enabled=False)
-            self.assertEqual([decision.status for decision in result.decisions], ["flagged"])
+            self.assertEqual([decision.status for decision in result.decisions], ["awaiting_owner_approval", "flagged"])
             self.assertIn("not present", analyse.call_args.kwargs["rejection_reason"])
 
     def test_accepted_proposals_survive_rejected_retry(self) -> None:
@@ -95,7 +105,8 @@ class RunTests(unittest.TestCase):
             retry_bad = Proposal("hold", target, {}, (Citation(target, "still not there"),), "Rejected retry")
             with patch("hisaab.llm.groq.analyse", side_effect=[([good, bad], 100), ([retry_bad], 100)]) as analyse:
                 result = run(replace(settings_for(root, inbox=inbox), llm="groq"), monitor_enabled=False)
-            self.assertEqual([(d.proposal.reason, d.status) for d in result.decisions], [("Accepted original", "flagged")])
+            self.assertEqual([d.status for d in result.decisions], ["awaiting_owner_approval", "flagged"])
+            self.assertEqual(result.decisions[1].proposal.reason, "Accepted original")
             feedback = analyse.call_args.kwargs["rejection_reason"]
             self.assertIn("not in the bill", feedback)
             self.assertNotIn("Accepted original", feedback)

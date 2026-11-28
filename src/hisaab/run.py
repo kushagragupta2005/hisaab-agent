@@ -6,7 +6,7 @@ import hashlib
 import re
 import time
 from copy import deepcopy
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
@@ -75,6 +75,28 @@ def _partition_proposals(proposals: list[Proposal], rule: Proposal, trial_gate: 
                 executed_sensitive.add(proposal.action)
             trial_gate.record_executed(proposal)
     return accepted, rejected
+
+
+def _merge_rule_and_model(rule: Proposal, model_proposals: list[Proposal]) -> tuple[list[Proposal], set[int]]:
+    """Keep one proposal per action/document while preserving the rule finding."""
+    selected: dict[tuple[str, str], tuple[Proposal, bool, tuple[int, int, int]]] = {}
+
+    def score(item: Proposal) -> tuple[int, int, int]:
+        populated = sum(value is not None and value != "" for value in item.data.values())
+        return populated, len(item.citations), len(item.reason.strip())
+
+    selected[(rule.target, rule.action)] = (rule, False, score(rule))
+    for model in model_proposals:
+        key = (model.target, model.action)
+        current = selected.get(key)
+        model_score = score(model)
+        if current is None:
+            selected[key] = (model, True, model_score)
+        elif model_score > current[2]:
+            if key == (rule.target, rule.action) and rule.reason != model.reason:
+                model = replace(model, reason=f"Rules finding: {rule.reason} Model finding: {model.reason}")
+            selected[key] = (model, True, model_score)
+    return [item[0] for item in selected.values()], {id(item[0]) for item in selected.values() if item[1]}
 
 
 def _quote_containing(text: str, needle: str) -> str:
@@ -273,8 +295,7 @@ def run(
                                 raise
                             audit.append("PLAN", {"document": document.doc_id, "attempt": 2}, {"fallback": "rules" if not accepted else "retained_accepted", "reason": str(error)})
                     if accepted:
-                        proposals = ([rule_proposal] if rule_proposal.action == "hold" else []) + accepted
-                        model_proposal_ids = {id(proposal) for proposal in accepted}
+                        proposals, model_proposal_ids = _merge_rule_and_model(rule_proposal, accepted)
                     else:
                         audit.append("PLAN", {"document": document.doc_id}, {"fallback": "rules", "reason": "no model proposals survived the gate"})
                 except RuntimeError as error:
