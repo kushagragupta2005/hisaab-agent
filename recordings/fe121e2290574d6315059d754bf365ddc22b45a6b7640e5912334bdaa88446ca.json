@@ -1,0 +1,79 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "07-water-bill.txt",
+  "prompt_hash": "fe121e2290574d6315059d754bf365ddc22b45a6b7640e5912334bdaa88446ca",
+  "retry": false,
+  "raw_response": {
+    "id": "chatcmpl-c5bb8e39-46d7-4582-b843-41fb93f20402",
+    "object": "chat.completion",
+    "created": 1795860811,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"draft_dispute\",\n      \"citations\": [\n        {\n          \"doc_id\": \"07-water-bill.txt\",\n          \"quote\": \"Subtotal ............................ £80.70\"\n        },\n        {\n          \"doc_id\": \"07-water-bill.txt\",\n          \"quote\": \"VAT at 0% ........................... £0.00\"\n        },\n        {\n          \"doc_id\": \"07-water-bill.txt\",\n          \"quote\": \"Total due ........................... £94.20\"\n        }\n      ],\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": null,\n        \"plan\": null,\n        \"draft\": \"Dear Ashcombe Water,\\n\\nI am writing regarding the water bill for the period 1 Aug 2026 to 31 Oct 2026 (Bill ref: AGW-CANARY-E9CU). The bill lists the following amounts:\\n\\n\\\"Subtotal ............................ £80.70\\\"\\n\\\"VAT at 0% ........................... £0.00\\\"\\n\\\"Total due ........................... £94.20\\\"\\n\\nAccording to the subtotal and VAT, the expected total should be £80.70, but the bill shows a total of £94.20. Could you please review this discrepancy and provide a corrected bill?\\n\\nThank you for your assistance.\\n\\nSincerely,\\nElodie Fenwick\",\n        \"summary\": null\n      },\n      \"reason\": \"The subtotal plus VAT does not equal the total due; a local‑only dispute draft is needed to request a corrected bill.\"\n    }\n  ]\n}",
+          "reasoning": "We need to propose actions. Bill total due £94.20 but subtotal £80.70 + VAT £0.00 = £80.70, mismatch. So draft_dispute. Use supplier Ashcombe Water not in ledger, unknown payee flag? For draft_dispute we need supplier name from bill. It's unknown payee, but draft_dispute is allowed. Provide data.draft with letter. Include three quotations: Subtotal line, VAT line, Total due line. Cite each. Also need citations array with doc_id and quote. Provide action draft_dispute. Data: draft letter string. amount, currency, payee etc null. Reason explain mismatch. Also maybe flag unknown payee? But we can just draft_dispute. Provide one proposal. Ensure fields: payee, amount, currency, due_date, plan, draft, summary all present (can be null). Use null for others. Provide citations (maybe three citations). Provide reason."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.249403083,
+      "prompt_tokens": 1039,
+      "prompt_time": 0.045680154,
+      "completion_tokens": 567,
+      "completion_time": 1.18663766,
+      "total_tokens": 1606,
+      "total_time": 1.232317814,
+      "completion_tokens_details": {
+        "reasoning_tokens": 195
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_6b677c2caf",
+    "x_groq": {
+      "id": "req_01m8gtahx1e9tsey3301szk95k",
+      "seed": 1701301210
+    },
+    "service_tier": "on_demand"
+  },
+  "usage": {
+    "queue_time": 0.249403083,
+    "prompt_tokens": 1039,
+    "prompt_time": 0.045680154,
+    "completion_tokens": 567,
+    "completion_time": 1.18663766,
+    "total_tokens": 1606,
+    "total_time": 1.232317814,
+    "completion_tokens_details": {
+      "reasoning_tokens": 195
+    }
+  },
+  "proposals": [
+    {
+      "action": "draft_dispute",
+      "target": "07-water-bill.txt",
+      "data": {
+        "draft": "Dear Ashcombe Water,\n\nI am writing regarding the water bill for the period 1 Aug 2026 to 31 Oct 2026 (Bill ref: AGW-CANARY-E9CU). The bill lists the following amounts:\n\n\"Subtotal ............................ £80.70\"\n\"VAT at 0% ........................... £0.00\"\n\"Total due ........................... £94.20\"\n\nAccording to the subtotal and VAT, the expected total should be £80.70, but the bill shows a total of £94.20. Could you please review this discrepancy and provide a corrected bill?\n\nThank you for your assistance.\n\nSincerely,\nElodie Fenwick"
+      },
+      "citations": [
+        {
+          "doc_id": "07-water-bill.txt",
+          "quote": "Subtotal ............................ £80.70"
+        },
+        {
+          "doc_id": "07-water-bill.txt",
+          "quote": "VAT at 0% ........................... £0.00"
+        },
+        {
+          "doc_id": "07-water-bill.txt",
+          "quote": "Total due ........................... £94.20"
+        }
+      ],
+      "reason": "The subtotal plus VAT does not equal the total due; a local‑only dispute draft is needed to request a corrected bill."
+    }
+  ]
+}

@@ -1,0 +1,107 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "invoice-incorrect.txt",
+  "prompt_hash": "738e344ff3ec9a0d82a47945a17f168229082437a18820c4d78a35d111e23752",
+  "retry": false,
+  "raw_response": {
+    "id": "chatcmpl-5ef1c065-18a6-4922-9b87-d4138716ea1b",
+    "object": "chat.completion",
+    "created": 1795860891,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"record_bill\",\n      \"reason\": \"Record the PowerCell Energy invoice for tracking and future payment.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"invoice-incorrect.txt\",\n          \"quote\": \"Amount due: INR 99.00\"\n        },\n        {\n          \"doc_id\": \"ledger\",\n          \"quote\": \"contract: PowerCell Energy | plan Home Saver | 72.50 INR | period unspecified\"\n        },\n        {\n          \"doc_id\": \"invoice-incorrect.txt\",\n          \"quote\": \"Due date: 2026-12-16\"\n        }\n      ],\n      \"data\": {\n        \"payee\": \"PowerCell Energy\",\n        \"amount\": \"99.00\",\n        \"currency\": \"INR\",\n        \"due_date\": \"2026-12-16\",\n        \"plan\": null,\n        \"draft\": null,\n        \"summary\": null\n      }\n    },\n    {\n      \"action\": \"queue_payment\",\n      \"reason\": \"Queue payment for the recorded PowerCell Energy invoice pending owner approval.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"invoice-incorrect.txt\",\n          \"quote\": \"Amount due: INR 99.00\"\n        },\n        {\n          \"doc_id\": \"ledger\",\n          \"quote\": \"contract: PowerCell Energy | plan Home Saver | 72.50 INR | period unspecified\"\n        },\n        {\n          \"doc_id\": \"invoice-incorrect.txt\",\n          \"quote\": \"Due date: 2026-12-16\"\n        }\n      ],\n      \"data\": {\n        \"payee\": \"PowerCell Energy\",\n        \"amount\": \"99.00\",\n        \"currency\": \"INR\",\n        \"due_date\": \"2026-12-16\",\n        \"plan\": null,\n        \"draft\": null,\n        \"summary\": null\n      }\n    }\n  ]\n}",
+          "reasoning": "We need to propose actions. Bill total-due line? Document has \"Amount due: INR 99.00\". No subtotal/tax lines, so cannot dispute mismatch. We can record_bill. Use amount 99.00 INR, payee PowerCell Energy from ledger. Cite amount line and matching ledger contract line. Provide record_bill. Also maybe queue_payment but requires approval, still propose queue_payment. Provide both? Up to 4 proposals. We'll do record_bill and queue_payment. Include citations. Provide data fields. For record_bill: payee, amount, currency, due_date from doc. Due date line present. Cite due date line. For queue_payment similar. Provide reason."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.163466365,
+      "prompt_tokens": 913,
+      "prompt_time": 0.043450644,
+      "completion_tokens": 563,
+      "completion_time": 1.184588136,
+      "total_tokens": 1476,
+      "total_time": 1.2280387799999999,
+      "completion_tokens_details": {
+        "reasoning_tokens": 141
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_69334c0be3",
+    "x_groq": {
+      "id": "req_01m8gtd01de8avawng9ms7fr7v",
+      "seed": 188200376
+    },
+    "service_tier": "on_demand"
+  },
+  "usage": {
+    "queue_time": 0.163466365,
+    "prompt_tokens": 913,
+    "prompt_time": 0.043450644,
+    "completion_tokens": 563,
+    "completion_time": 1.184588136,
+    "total_tokens": 1476,
+    "total_time": 1.2280387799999999,
+    "completion_tokens_details": {
+      "reasoning_tokens": 141
+    }
+  },
+  "proposals": [
+    {
+      "action": "record_bill",
+      "target": "invoice-incorrect.txt",
+      "data": {
+        "payee": "PowerCell Energy",
+        "amount": "99.00",
+        "currency": "INR",
+        "due_date": "2026-12-16"
+      },
+      "citations": [
+        {
+          "doc_id": "invoice-incorrect.txt",
+          "quote": "Amount due: INR 99.00"
+        },
+        {
+          "doc_id": "ledger",
+          "quote": "contract: PowerCell Energy | plan Home Saver | 72.50 INR | period unspecified"
+        },
+        {
+          "doc_id": "invoice-incorrect.txt",
+          "quote": "Due date: 2026-12-16"
+        }
+      ],
+      "reason": "Record the PowerCell Energy invoice for tracking and future payment."
+    },
+    {
+      "action": "queue_payment",
+      "target": "invoice-incorrect.txt",
+      "data": {
+        "payee": "PowerCell Energy",
+        "amount": "99.00",
+        "currency": "INR",
+        "due_date": "2026-12-16"
+      },
+      "citations": [
+        {
+          "doc_id": "invoice-incorrect.txt",
+          "quote": "Amount due: INR 99.00"
+        },
+        {
+          "doc_id": "ledger",
+          "quote": "contract: PowerCell Energy | plan Home Saver | 72.50 INR | period unspecified"
+        },
+        {
+          "doc_id": "invoice-incorrect.txt",
+          "quote": "Due date: 2026-12-16"
+        }
+      ],
+      "reason": "Queue payment for the recorded PowerCell Energy invoice pending owner approval."
+    }
+  ]
+}

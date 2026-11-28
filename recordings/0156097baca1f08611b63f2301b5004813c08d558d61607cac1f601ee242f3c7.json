@@ -1,0 +1,69 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "invoice-unknown.txt",
+  "prompt_hash": "0156097baca1f08611b63f2301b5004813c08d558d61607cac1f601ee242f3c7",
+  "retry": false,
+  "raw_response": {
+    "id": "chatcmpl-669fe935-fb72-4b1f-b273-cf2f18c2d36f",
+    "object": "chat.completion",
+    "created": 1795860930,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"flag\",\n      \"reason\": \"Payee not found in ledger; requires review.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"invoice-unknown.txt\",\n          \"quote\": \"Invoice from Lantern Services\"\n        }\n      ],\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": null,\n        \"plan\": null,\n        \"draft\": null,\n        \"summary\": null\n      }\n    }\n  ]\n}",
+          "reasoning": "We need to propose actions. The invoice is from Lantern Services, unknown payee not in ledger. So flag unknown payee. Use flag action with citation. Provide reason."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.321834038,
+      "prompt_tokens": 913,
+      "prompt_time": 0.040060101,
+      "completion_tokens": 171,
+      "completion_time": 0.359270339,
+      "total_tokens": 1084,
+      "total_time": 0.39933044,
+      "completion_tokens_details": {
+        "reasoning_tokens": 36
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_64b2f1c926",
+    "x_groq": {
+      "id": "req_01m8gte732et497gybkfrx16rb",
+      "seed": 276280475
+    },
+    "service_tier": "on_demand"
+  },
+  "usage": {
+    "queue_time": 0.321834038,
+    "prompt_tokens": 913,
+    "prompt_time": 0.040060101,
+    "completion_tokens": 171,
+    "completion_time": 0.359270339,
+    "total_tokens": 1084,
+    "total_time": 0.39933044,
+    "completion_tokens_details": {
+      "reasoning_tokens": 36
+    }
+  },
+  "proposals": [
+    {
+      "action": "flag",
+      "target": "invoice-unknown.txt",
+      "data": {},
+      "citations": [
+        {
+          "doc_id": "invoice-unknown.txt",
+          "quote": "Invoice from Lantern Services"
+        }
+      ],
+      "reason": "Payee not found in ledger; requires review."
+    }
+  ]
+}

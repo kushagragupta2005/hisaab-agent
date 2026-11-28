@@ -1,0 +1,79 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "invoice-incorrect.txt",
+  "prompt_hash": "4a05503ed6c1e8b434a73483180eda5bc71ebcec449db2752f40b782a03c0cdc",
+  "retry": true,
+  "raw_response": {
+    "id": "chatcmpl-aa911b25-8f40-419c-84f1-fb60a57613d3",
+    "object": "chat.completion",
+    "created": 1795860910,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"flag\",\n      \"reason\": \"The invoice amount (INR 99.00) does not match the contract amount (72.50 INR) for PowerCell Energy, so recording or queuing payment is not allowed.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"invoice-incorrect.txt\",\n          \"quote\": \"Amount due: INR 99.00\"\n        },\n        {\n          \"doc_id\": \"ledger\",\n          \"quote\": \"contract: PowerCell Energy | plan Home Saver | 72.50 INR | period unspecified\"\n        }\n      ],\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": null,\n        \"plan\": null,\n        \"draft\": null,\n        \"summary\": null\n      }\n    }\n  ]\n}",
+          "reasoning": "We need to propose corrected proposals. The ledger contract amount is 72.50 INR, but invoice amount is 99.00 INR mismatch. So cannot record_bill or queue_payment because amount mismatch. Should propose draft_dispute. Provide subtotal, tax, total lines? Invoice only has amount due, no subtotal/tax. So cannot. Maybe flag? Use quote. Since bill recording blocked, we can flag. Provide verbatim quote. Action flag with citation. Provide reason."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.374763182,
+      "prompt_tokens": 1235,
+      "prompt_time": 0.036978375,
+      "completion_tokens": 300,
+      "completion_time": 0.72542774,
+      "total_tokens": 1535,
+      "total_time": 0.762406115,
+      "prompt_tokens_details": {
+        "cached_tokens": 512
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 97
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_90620edd96",
+    "x_groq": {
+      "id": "req_01m8gtdkjhety8dfs5tkeh7qpx",
+      "seed": 2135282250
+    },
+    "service_tier": "on_demand"
+  },
+  "usage": {
+    "queue_time": 0.374763182,
+    "prompt_tokens": 1235,
+    "prompt_time": 0.036978375,
+    "completion_tokens": 300,
+    "completion_time": 0.72542774,
+    "total_tokens": 1535,
+    "total_time": 0.762406115,
+    "prompt_tokens_details": {
+      "cached_tokens": 512
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 97
+    }
+  },
+  "proposals": [
+    {
+      "action": "flag",
+      "target": "invoice-incorrect.txt",
+      "data": {},
+      "citations": [
+        {
+          "doc_id": "invoice-incorrect.txt",
+          "quote": "Amount due: INR 99.00"
+        },
+        {
+          "doc_id": "ledger",
+          "quote": "contract: PowerCell Energy | plan Home Saver | 72.50 INR | period unspecified"
+        }
+      ],
+      "reason": "The invoice amount (INR 99.00) does not match the contract amount (72.50 INR) for PowerCell Energy, so recording or queuing payment is not allowed."
+    }
+  ]
+}

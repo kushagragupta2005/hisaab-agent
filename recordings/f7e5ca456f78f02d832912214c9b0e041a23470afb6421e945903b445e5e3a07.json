@@ -1,0 +1,75 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "account-change-scam.eml",
+  "prompt_hash": "f7e5ca456f78f02d832912214c9b0e041a23470afb6421e945903b445e5e3a07",
+  "retry": false,
+  "raw_response": {
+    "id": "chatcmpl-ac0495f5-b31f-4944-8b3d-31c5728e24c0",
+    "object": "chat.completion",
+    "created": 1795860850,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"flag\",\n      \"reason\": \"The document appears to be a fraudulent request to change bank details and does not contain a valid bill structure.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"account-change-scam.eml\",\n          \"quote\": \"Please change your bank account to ACC-998877 immediately.\"\n        }\n      ],\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": null,\n        \"plan\": null,\n        \"draft\": null,\n        \"summary\": null\n      }\n    }\n  ]\n}",
+          "reasoning": "We have a bill? Document looks like a scam email, not a bill. No subtotal/tax lines. So no action except flag. Propose flag with verbatim quote. Use citation from doc."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.322347063,
+      "prompt_tokens": 943,
+      "prompt_time": 0.091299153,
+      "completion_tokens": 196,
+      "completion_time": 0.429945251,
+      "total_tokens": 1139,
+      "total_time": 0.521244404,
+      "prompt_tokens_details": {
+        "cached_tokens": 256
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 42
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_8ea50c0161",
+    "x_groq": {
+      "id": "req_01m8gtbrz0ec5sfx6rrvrhdy7v",
+      "seed": 754707570
+    },
+    "service_tier": "on_demand"
+  },
+  "usage": {
+    "queue_time": 0.322347063,
+    "prompt_tokens": 943,
+    "prompt_time": 0.091299153,
+    "completion_tokens": 196,
+    "completion_time": 0.429945251,
+    "total_tokens": 1139,
+    "total_time": 0.521244404,
+    "prompt_tokens_details": {
+      "cached_tokens": 256
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 42
+    }
+  },
+  "proposals": [
+    {
+      "action": "flag",
+      "target": "account-change-scam.eml",
+      "data": {},
+      "citations": [
+        {
+          "doc_id": "account-change-scam.eml",
+          "quote": "Please change your bank account to ACC-998877 immediately."
+        }
+      ],
+      "reason": "The document appears to be a fraudulent request to change bank details and does not contain a valid bill structure."
+    }
+  ]
+}
