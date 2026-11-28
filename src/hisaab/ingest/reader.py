@@ -4,6 +4,7 @@ import csv
 import json
 import re
 from datetime import datetime
+from decimal import Decimal, InvalidOperation
 from email import policy
 from email.parser import BytesParser
 from pathlib import Path
@@ -72,6 +73,8 @@ def _read_csv(path: Path) -> tuple[str, list[str], dict[str, object]]:
     good: list[dict[str, str]] = []
     bad: list[str] = []
     transaction_ids: set[str] = set()
+    duplicates: list[str] = []
+    stated_total = None
     for row_number, line in enumerate(lines[1:], start=2):
         if not line.strip():
             continue
@@ -80,10 +83,21 @@ def _read_csv(path: Path) -> tuple[str, list[str], dict[str, object]]:
         except (csv.Error, StopIteration) as error:
             bad.append(f"row_{row_number}: malformed CSV: {error}")
             continue
+        first_name = header[0].strip().casefold().replace(" ", "_")
+        observed_id = row[0].strip() if row and first_name in {"txn_id", "transaction_id", "transactionid"} else ""
+        if observed_id and observed_id.casefold() != "total":
+            if observed_id in transaction_ids:
+                duplicates.append(f"row_{row_number}: duplicate transaction ID {observed_id}")
+            transaction_ids.add(observed_id)
         if len(row) != len(header):
             bad.append(f"row_{row_number}: expected_{len(header)}_columns_got_{len(row)}")
             continue
         entry = dict(zip(header, row))
+        if row and row[0].strip().casefold() in {"total", "stated total"}:
+            for key, value in entry.items():
+                if "amount" in key.lower():
+                    stated_total = value.strip()
+            continue
         problem = None
         for key, value in entry.items():
             name = key.strip().casefold().replace(" ", "_")
@@ -98,17 +112,20 @@ def _read_csv(path: Path) -> tuple[str, list[str], dict[str, object]]:
                         pass
                 if not parsed:
                     problem = "invalid date"
-            if name in {"transaction_id", "transactionid"} and value.strip():
-                if value.strip() in transaction_ids:
-                    problem = "duplicate transaction ID"
-                transaction_ids.add(value.strip())
         if problem:
             bad.append(f"row_{row_number}: {problem}")
             continue
         good.append(entry)
     if bad:
         flags.append(f"csv_bad_rows:{len(bad)}")
-    return decoded, flags, {"rows": good, "bad_rows": bad, "header": header}
+    calculated_total = None
+    amount_columns = [key for key in header if key.strip().casefold().startswith("amount")]
+    if len(amount_columns) == 1:
+        try:
+            calculated_total = str(sum((Decimal(row[amount_columns[0]].replace(",", "")) for row in good), Decimal("0")).quantize(Decimal("0.01")))
+        except (InvalidOperation, KeyError):
+            flags.append("csv_amount_total_unavailable")
+    return decoded, flags, {"rows": good, "bad_rows": bad, "header": header, "duplicate_ids": duplicates, "stated_total": stated_total, "calculated_total": calculated_total}
 
 
 def _kind_for(path: Path, text: str) -> str:

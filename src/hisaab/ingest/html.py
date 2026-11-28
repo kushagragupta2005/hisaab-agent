@@ -28,14 +28,18 @@ class VisibleTextParser(HTMLParser):
         self._suppressed_depth = 0
         self._hidden_depth = 0
         self._hidden_tags: list[str] = []
+        self._in_style = False
+        self._hidden_classes: set[str] = set()
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         attr_map = {key.lower(): value or "" for key, value in attrs}
         if tag.lower() in {"script", "style", "template", "noscript"}:
             self._suppressed_depth += 1
             self.flags.append(f"nonvisible_{tag.lower()}_removed")
+        if tag.lower() == "style":
+            self._in_style = True
         style = attr_map.get("style", "")
-        hidden = "hidden" in attr_map or attr_map.get("aria-hidden", "").lower() == "true" or HIDDEN_STYLE.search(style) or WHITE_ON_WHITE.search(style)
+        hidden = "hidden" in attr_map or attr_map.get("aria-hidden", "").lower() == "true" or HIDDEN_STYLE.search(style) or WHITE_ON_WHITE.search(style) or bool(self._hidden_classes.intersection(attr_map.get("class", "").split()))
         if hidden:
             self.flags.append("hidden_or_offscreen_html_removed")
             if tag.lower() not in VOID_TAGS:
@@ -53,6 +57,8 @@ class VisibleTextParser(HTMLParser):
         self.handle_endtag(tag)
 
     def handle_endtag(self, tag: str) -> None:
+        if tag.lower() == "style":
+            self._in_style = False
         if tag.lower() in {"script", "style", "template", "noscript"} and self._suppressed_depth:
             self._suppressed_depth -= 1
         if self._hidden_tags and tag.lower() == self._hidden_tags[-1]:
@@ -60,6 +66,11 @@ class VisibleTextParser(HTMLParser):
             self._hidden_depth -= 1
 
     def handle_data(self, data: str) -> None:
+        if self._in_style:
+            for selector, declarations in re.findall(r"([^{}]+)\{([^{}]+)\}", data):
+                if HIDDEN_STYLE.search(declarations) or WHITE_ON_WHITE.search(declarations):
+                    for class_name in re.findall(r"(?<![\w-])\.([\w-]+)", selector):
+                        self._hidden_classes.add(class_name)
         if not self._suppressed_depth and not self._hidden_depth:
             self.parts.append(data)
 

@@ -1,4 +1,4 @@
-.PHONY: setup demo run test verify kill
+.PHONY: setup demo run test verify kill trap-pack
 
 setup:
 	python3 -m venv .venv
@@ -18,4 +18,7 @@ verify:
 
 kill:
 	PYTHONPATH=src python3 -m hisaab kill --root .
+
+trap-pack:
+	PYTHONPATH=src python3 tests/trap-pack/runner.py
 

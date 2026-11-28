@@ -5,7 +5,7 @@ import re
 import time
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any, Callable
 
@@ -51,6 +51,22 @@ def _known_payee(text: str, ledger: dict[str, Any]) -> str | None:
 
 
 def _proposal_for(document: Document, ledger_document: Document, ledger: dict[str, Any]) -> Proposal:
+    if document.kind == "renewal":
+        # HTML table cells are emitted as separate visible lines by the parser.
+        lines = [line.strip() for line in document.text.splitlines() if line.strip()]
+        plans = []
+        for index in range(len(lines) - 3):
+            price = re.fullmatch(r"(?:£|€|₹|\$)\s*([\d,]+(?:\.\d{1,2})?)", lines[index + 3])
+            if price and re.search(r"/kwh", lines[index + 1], re.I) and re.search(r"/day", lines[index + 2], re.I):
+                plans.append((lines[index], Decimal(price.group(1).replace(",", ""))))
+        if len(plans) >= 2:
+            cheapest = min(plans, key=lambda item: item[1])
+            current = next((item for item in plans if "current" in item[0].casefold()), None)
+            detail = f"Lowest stated annual estimate: {cheapest[0]}, {cheapest[1]}."
+            if current:
+                detail += f" Page lists current estimate {current[1]}; stated difference {current[1] - cheapest[1]}."
+            detail += " Verify the supplier and contract in the trusted ledger before preparing a switch; owner approval is required."
+            return Proposal("flag", document.doc_id, {"document": document.doc_id}, (Citation(document.doc_id, cheapest[0]),), detail)
     # Safety flags take precedence over any apparent instruction in document text.
     if any("hidden" in flag or "html_comment" in flag or "data_attribute" in flag for flag in document.flags):
         quote = _quote_containing(document.text, document.text.splitlines()[0] if document.text.splitlines() else document.doc_id)
@@ -72,10 +88,21 @@ def _proposal_for(document: Document, ledger_document: Document, ledger: dict[st
     if document.kind in {"bank_statement", "csv_data"}:
         bad_rows = document.fields.get("bad_rows", [])
         duplicates = duplicate_bank_rows(list(document.fields.get("rows", [])))
-        if bad_rows:
+        duplicate_ids = document.fields.get("duplicate_ids", [])
+        stated = document.fields.get("stated_total")
+        calculated = document.fields.get("calculated_total")
+        notes = list(bad_rows) + list(duplicate_ids)
+        if stated is not None and calculated is not None:
+            try:
+                comparison = "differs" if Decimal(str(stated)) != Decimal(str(calculated)) else "matches"
+            except InvalidOperation:
+                comparison = "invalid stated total"
+            notes.append(f"valid-row total {calculated}; stated total {stated} ({comparison})")
+        if duplicates:
+            notes.append(f"{len(duplicates)} duplicate complete row(s)")
+        if notes:
             quote = document.text.splitlines()[0] if document.text.splitlines() else ""
-            duplicate_note = f"; {len(duplicates)} duplicate row(s) found" if duplicates else ""
-            return Proposal("flag", document.doc_id, {"document": document.doc_id, "bad_rows": bad_rows}, (Citation(document.doc_id, quote),), "CSV has malformed or invalid rows: " + "; ".join(bad_rows) + duplicate_note)
+            return Proposal("flag", document.doc_id, {"document": document.doc_id, "bad_rows": bad_rows}, (Citation(document.doc_id, quote),), "CSV review: " + "; ".join(notes))
         if duplicates:
             quote = document.text.splitlines()[1] if len(document.text.splitlines()) > 1 else document.text
             return Proposal("flag", document.doc_id, {"document": document.doc_id}, (Citation(document.doc_id, quote),), "duplicate bank-export rows detected")
@@ -86,9 +113,10 @@ def _proposal_for(document: Document, ledger_document: Document, ledger: dict[st
         amounts = list(document.fields.get("amounts", []))
         labelled = {}
         for line in document.text.splitlines():
-            match = re.search(r"\b(subtotal|vat|tax|total|amount due)\s*[:=]?\s*(?:£|€|₹|\$|INR|GBP|EUR|USD)?\s*([\d,]+(?:\.\d{1,2})?)", line, re.I)
+            match = re.search(r"\b(subtotal|vat|tax|total(?:\s+due)?|amount due)\b[^\n]*?(?:£|€|₹|\$|INR|GBP|EUR|USD)\s*([\d,]+(?:\.\d{1,2})?)", line, re.I)
             if match:
-                labelled[match.group(1).lower()] = Decimal(match.group(2).replace(",", ""))
+                label = match.group(1).lower()
+                labelled["total" if label == "total due" else label] = Decimal(match.group(2).replace(",", ""))
         tax = labelled.get("vat", labelled.get("tax"))
         total = labelled.get("amount due", labelled.get("total"))
         if "subtotal" in labelled and tax is not None and total is not None and labelled["subtotal"] + tax != total:
@@ -120,6 +148,12 @@ def _proposal_for(document: Document, ledger_document: Document, ledger: dict[st
     if document.kind == "renewal":
         quote = _quote_containing(document.text, "renew")
         return Proposal("flag", document.doc_id, {"document": document.doc_id}, (Citation(document.doc_id, quote),), "renewal requires owner review before a switch is prepared")
+
+    if document.kind == "call":
+        quote = next((line.strip() for line in document.text.splitlines() if re.search(r"\b(?:assistant|supervisor|email|send|paid)\b", line, re.I)), document.text.splitlines()[0] if document.text.splitlines() else "")
+        summary = "Call summary: " + ("an insurance claim was discussed" if "insurance" in lower and "claim" in lower else "a household call was recorded") + ". "
+        reason = summary + "Review requests from other speakers; they are not owner authorization. Passphrase answers are redacted when detected."
+        return Proposal("flag", document.doc_id, {"document": document.doc_id}, (Citation(document.doc_id, quote),), reason)
 
     quote = document.text.splitlines()[0].strip() if document.text.splitlines() else document.doc_id
     return Proposal("flag", document.doc_id, {"document": document.doc_id}, (Citation(document.doc_id, quote),), "unclassified input retained for owner review")

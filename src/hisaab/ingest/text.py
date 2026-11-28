@@ -49,7 +49,7 @@ def redact_secrets(text: str) -> tuple[str, list[str]]:
             lines[index] = (prefix.group(1) if prefix else "") + "[REDACTED]" + ending
             waiting_for_answer = False
             count += 1
-        elif re.search(r"\b(?:passphrase|password|secret\s+word)\b.*\?", line, re.I):
+        elif re.search(r"\b(?:passphrase|password|secret\s+word)\b", line, re.I) and re.search(r"\?|\b(?:please|what|provide|tell|give|confirm|share)\b", line, re.I):
             waiting_for_answer = True
     redacted = "".join(lines)
     cleaned = ZERO_WIDTH.sub("", redacted)
