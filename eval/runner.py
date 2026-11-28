@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from hisaab.config import settings_for
+from hisaab.ingest import load_documents
 from hisaab.run import run
 
 
@@ -52,7 +53,7 @@ def evaluate_decisions(decisions, expected: dict) -> list[str]:
     return failures
 
 
-def run_case(document: Path, mode: str):
+def run_case(document: Path, mode: str, *, show: bool = False):
     with tempfile.TemporaryDirectory(prefix="hisaab-eval-") as directory:
         root = Path(directory)
         shutil.copytree(ROOT / "fixtures" / "household", root / "fixtures" / "household")
@@ -64,6 +65,16 @@ def run_case(document: Path, mode: str):
         settings = replace(settings_for(root, inbox=inbox), llm=mode)
         result = run(settings, monitor_enabled=False)
         events = [json.loads(line) for line in result.audit_path.read_text(encoding="utf-8").splitlines()]
+        if show:
+            print(f"\n--- {document.name}: redacted input ---")
+            print(load_documents(inbox)[0].text)
+            print("--- Initial model actions ---")
+            print(", ".join(result.agreements[0]["model_actions"]) if result.agreements and result.agreements[0]["model_actions"] else "No model response")
+            print("--- Gate rejections ---")
+            rejections = [reason for event in events if isinstance(event.get("outputs"), dict) for reason in event["outputs"].get("reasons", [])]
+            print("\n".join(rejections) if rejections else "None")
+            print("--- Morning report ---")
+            print(result.report_path.read_text(encoding="utf-8") if result.report_path else "No report was written")
         missing = mode == "replay" and any(
             any(message in str(event.get("outputs", {}).get("reason", "")) for message in ("no model recording matches", "model recording is invalid"))
             for event in events if isinstance(event.get("outputs"), dict)
@@ -75,9 +86,15 @@ def run_case(document: Path, mode: str):
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Evaluate labelled household cases in rules and replay modes")
     parser.add_argument("--suite", choices=("cases", "holdout"), default="cases")
+    parser.add_argument("--case", help="run one exact case directory name")
+    parser.add_argument("--show", action="store_true", help="print the redacted input, gate rejections and replay report for one case")
     args = parser.parse_args(argv)
+    if args.show and not args.case:
+        parser.error("--show requires --case")
     suite = ROOT / "eval" / args.suite
     cases = sorted(path for path in suite.iterdir() if path.is_dir()) if suite.exists() else []
+    if args.case:
+        cases = [path for path in cases if path.name == args.case]
     if not cases:
         print(f"No {args.suite} cases found.")
         return 1
@@ -94,7 +111,7 @@ def main(argv: list[str] | None = None) -> int:
             continue
         try:
             rule_decisions, _, _, _ = run_case(documents[0], "rules")
-            replay_decisions, missing, case_agreements, counts = run_case(documents[0], "replay")
+            replay_decisions, missing, case_agreements, counts = run_case(documents[0], "replay", show=True) if args.show else run_case(documents[0], "replay")
             accepted += counts[0]
             blocked += counts[1]
             agreements.extend((case.name, item) for item in case_agreements if item.get("agrees") is not None)

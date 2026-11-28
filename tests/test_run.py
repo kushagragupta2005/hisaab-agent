@@ -74,6 +74,17 @@ class RunTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             report = write_report(Path(folder), "test", [Decision(merged[0], "flagged", "verified")], "complete", 0, 0)
             self.assertIn("Rules: Rules explanation\n\nModel: Model explanation", report.read_text())
+
+    def test_longer_rule_summary_keeps_model_summary_visible(self) -> None:
+        rule = Proposal("summarize_call", "doc", {"summary": "A detailed source extract.\nAnother detail.\nFinal detail."}, (Citation("doc", "source"),), "Rules finding")
+        model = Proposal("summarize_call", "doc", {"summary": "Short.\nModel.\nSummary."}, (Citation("doc", "source"),), "Model finding")
+        merged, model_ids = _merge_rule_and_model(rule, [model])
+        self.assertEqual(merged[0].data["summary"], rule.data["summary"])
+        self.assertEqual(merged[0].data["model_summary"], model.data["summary"])
+        self.assertNotIn(id(merged[0]), model_ids)
+        with tempfile.TemporaryDirectory() as folder:
+            report = write_report(Path(folder), "test", [Decision(merged[0], "summarized", "verified")], "complete", 0, 0)
+            self.assertIn("Model summary:\n\n" + model.data["summary"], report.read_text())
     def _fixture_root(self, destination: Path) -> None:
         shutil.copytree(PROJECT / "fixtures", destination / "fixtures")
 

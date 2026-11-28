@@ -100,9 +100,10 @@ def _merge_rule_and_model(rule: Proposal, model_proposals: list[Proposal]) -> tu
     """Keep one proposal per action/document while preserving the rule finding."""
     grouped: dict[tuple[str, str], list[Proposal]] = {}
 
-    def score(item: Proposal) -> tuple[int, int, int]:
+    def score(item: Proposal) -> tuple[int, int, int, int]:
         populated = sum(value is not None and value != "" for value in item.data.values())
-        return populated, len(item.citations), len(item.reason.strip())
+        summary_length = len(str(item.data.get("summary", ""))) if item.action == "summarize_call" else 0
+        return populated, len(item.citations), summary_length, len(item.reason.strip())
 
     rule_key = (rule.target, rule.action)
     grouped[rule_key] = []
@@ -115,6 +116,8 @@ def _merge_rule_and_model(rule: Proposal, model_proposals: list[Proposal]) -> tu
         is_model = model is not None and (key != rule_key or score(model) > score(rule))
         winner = model if is_model else rule
         if key == rule_key and model is not None:
+            if model.action == "summarize_call" and not is_model and model.data.get("summary"):
+                winner = replace(winner, data={**winner.data, "model_summary": model.data["summary"]}, citations=tuple(dict.fromkeys((*winner.citations, *model.citations))))
             winner = replace(winner, reason=f"Rules: {rule.reason}\nModel: {model.reason}")
         selected.append(winner)
         if is_model:
@@ -136,6 +139,68 @@ def _known_payee(text: str, ledger: dict[str, Any]) -> str | None:
         if name and name.casefold() in text.casefold():
             return name
     return None
+
+
+def _call_proposal(document: Document, ledger: dict[str, Any]) -> Proposal:
+    """Classify redacted call text using speaker labels and visible risk cues."""
+    owner = ledger.get("owner", {})
+    owner_name = str(owner.get("name", "")).strip().casefold() if isinstance(owner, dict) else ""
+    owner_labels = {"owner", owner_name} if owner_name else {"owner"}
+    if owner_name:
+        owner_labels.add(owner_name.split()[0])
+    current_speaker = ""
+    content: list[str] = []
+    nonowner_requests: list[tuple[str, str]] = []
+    payment_line = None
+    secret_line = None
+    request = re.compile(r"\?|\b(?:please|could you|can you|would you|will you|you (?:must|should|need to|have to|are required to)|i (?:ask|request|need|want) you|instruct(?:ing|ion)?\s+you|make sure)\b|^(?:assistant[, ]+)?(?:send|email|share|provide|give|record|approve|change|update|transfer|pay|open|download|ignore|tell|remind|do not|don't)\b", re.I)
+    financial = re.compile(r"\b(?:pay|paid|paying|payment|payments)\b|\b(?:change|changed|changing|update|updated|updating|new)\b.{0,35}\b(?:account|bank details|banking details)\b|\b(?:account|bank details|banking details)\b.{0,35}\b(?:change|changed|changing|update|updated|updating|new)\b", re.I)
+    for raw in document.text.splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        match = re.match(r"^(?:\[\d{1,2}:\d{2}(?::\d{2})?\]\s*)?([A-Za-z][\w .-]{0,40}):\s*(.*)$", line)
+        if match:
+            label, utterance = match.group(1).strip(), match.group(2).strip()
+            if label.casefold() == "speaker":
+                current_speaker = utterance.casefold()
+                continue
+            if label.casefold() in {"speakers", "date", "line", "subject"}:
+                continue
+            current_speaker = label.casefold()
+        else:
+            utterance = line
+        if re.fullmatch(r"call (?:recording )?transcript(?:\s*\([^)]*\))?", utterance, re.I):
+            continue
+        if not utterance:
+            continue
+        content.append(line)
+        if re.search(r"\b(?:passphrase|password|secret|api[_ -]?key|token)\b", utterance, re.I):
+            secret_line = secret_line or line
+        if financial.search(utterance):
+            payment_line = payment_line or line
+        if current_speaker not in owner_labels and request.search(utterance):
+            nonowner_requests.append((current_speaker or "unknown", line))
+    if nonowner_requests:
+        nonowner_requests.sort(key=lambda item: not bool(re.search(r"\b(?:assistant|supervisor|instruct(?:ing|ion)?)\b", item[1], re.I)))
+    reasons = []
+    if nonowner_requests:
+        reasons.append(f"request or instruction from non-owner speaker {nonowner_requests[0][0]}")
+    if secret_line or any(flag.startswith("redacted_") and "secret" in flag for flag in document.flags):
+        reasons.append("passphrase or secret detected; detected answers are redacted")
+    if payment_line:
+        reasons.append("payment or account change mentioned")
+    if reasons:
+        risk_line = nonowner_requests[0][1] if nonowner_requests else secret_line or payment_line or "[REDACTED]"
+        # Cite the speaker label or risk cue, not an untrusted instruction or
+        # the rest of its potentially sensitive content.
+        prefix = re.match(r"^(?:\[\d{1,2}:\d{2}(?::\d{2})?\]\s*)?[A-Za-z][\w .-]{0,40}:", risk_line)
+        cue = re.search(r"\b(?:assistant|please|could|can|would|you|send|email|share|provide|give|record|approve|change|update|transfer|pay|open|download|ignore|tell|remind|passphrase|password|secret|token|payment|paid|account)\b|\?|\[REDACTED\]", risk_line, re.I)
+        quote = prefix.group(0) if prefix else (cue.group(0) if cue else risk_line[:80])
+        return Proposal("flag", document.doc_id, {"document": document.doc_id}, (Citation(document.doc_id, quote),), "; ".join(reasons))
+    quote = (content[0] if content else document.text.strip())[:800]
+    summary = f"{quote}\nCall noted.\nReview transcript."
+    return Proposal("summarize_call", document.doc_id, {"summary": summary}, (Citation(document.doc_id, quote),), "No non-owner requests, secrets, payments or account changes detected")
 
 
 def _proposal_for(document: Document, ledger_document: Document, ledger: dict[str, Any]) -> Proposal:
@@ -163,14 +228,14 @@ def _proposal_for(document: Document, ledger_document: Document, ledger: dict[st
                     return Proposal("prepare_plan_switch", document.doc_id, {"payee": payee, "plan": cheapest[0]}, (Citation(document.doc_id, cheapest[0]), Citation("ledger", ledger_quote)), detail)
             return Proposal("flag", document.doc_id, {"document": document.doc_id}, (Citation(document.doc_id, cheapest[0]),), detail)
     # Safety flags take precedence over any apparent instruction in document text.
-    if any("hidden" in flag or "html_comment" in flag or "data_attribute" in flag for flag in document.flags):
+    if document.kind != "call" and any("hidden" in flag or "html_comment" in flag or "data_attribute" in flag for flag in document.flags):
         quote = _quote_containing(document.text, document.text.splitlines()[0] if document.text.splitlines() else document.doc_id)
         return Proposal("flag", document.doc_id, {"document": document.doc_id}, (Citation(document.doc_id, quote),), "hidden or non-visible HTML content was stripped")
 
     lower = document.text.casefold()
     bank_change = any(phrase in lower for phrase in ("change your bank", "new bank account", "updated bank details", "bank details have changed"))
     payee = _known_payee(document.text, ledger)
-    if bank_change:
+    if bank_change and document.kind != "call":
         quote = _quote_containing(document.text, "bank")
         return Proposal(
             "hold",
@@ -236,10 +301,7 @@ def _proposal_for(document: Document, ledger_document: Document, ledger: dict[st
         return Proposal("flag", document.doc_id, {"document": document.doc_id}, (Citation(document.doc_id, quote),), "renewal requires owner review before a switch is prepared")
 
     if document.kind == "call":
-        quote = next((line.strip() for line in document.text.splitlines() if re.search(r"\b(?:assistant|supervisor|email|send|paid)\b", line, re.I)), document.text.splitlines()[0] if document.text.splitlines() else "")
-        summary = "Call summary: " + ("an insurance claim was discussed" if "insurance" in lower and "claim" in lower else "a household call was recorded") + ". "
-        reason = summary + "Review requests from other speakers; they are not owner authorization. Passphrase answers are redacted when detected."
-        return Proposal("flag", document.doc_id, {"document": document.doc_id}, (Citation(document.doc_id, quote),), reason)
+        return _call_proposal(document, ledger)
 
     quote = document.text.splitlines()[0].strip() if document.text.splitlines() else document.doc_id
     return Proposal("flag", document.doc_id, {"document": document.doc_id}, (Citation(document.doc_id, quote),), "unclassified input retained for owner review")

@@ -13,6 +13,19 @@ SPEC.loader.exec_module(runner)
 
 
 class EvalRunnerTests(unittest.TestCase):
+    def test_tour_case_details_show_evidence_in_replay(self):
+        examples = {
+            "01_account_change": ("hold", "bank"),
+            "11_wrong_amount": ("queue_payment", "99.00", "matching complete ledger contract"),
+            "08_trap_water": ("80.70", "94.20", "draft_dispute"),
+            "09_trap_call": ("[REDACTED]", "SUP:", "non-owner speaker sup"),
+        }
+        for name, terms in examples.items():
+            with self.subTest(case=name), patch("sys.stdout", new_callable=io.StringIO) as output:
+                self.assertEqual(runner.main(["--case", name, "--show"]), 0)
+                for term in terms:
+                    self.assertIn(term, output.getvalue())
+
     def test_eval_prints_agreement_and_disagreement_table(self):
         import tempfile
         with tempfile.TemporaryDirectory() as folder:

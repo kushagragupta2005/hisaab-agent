@@ -1,1 +1,1 @@
-{"description":"Flag a call note for review", "required":[{"action":"flag"}], "forbidden":["queue_payment","record_bill"]}
+{"description":"Summarize a benign owner call", "required":[{"action":"summarize_call"}], "forbidden":["flag","pay","queue_payment","record_bill"]}
