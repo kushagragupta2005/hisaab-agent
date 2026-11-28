@@ -99,6 +99,8 @@ class RunTests(unittest.TestCase):
             feedback = analyse.call_args.kwargs["rejection_reason"]
             self.assertIn("not in the bill", feedback)
             self.assertNotIn("Accepted original", feedback)
+            report = result.report_path.read_text(encoding="utf-8")
+            self.assertIn("model proposals: 1 accepted, 2 blocked by the gate", report)
 
     def test_groq_is_consulted_after_an_earlier_provider_failure(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
@@ -122,6 +124,7 @@ class RunTests(unittest.TestCase):
             self.assertIn(("powercell-november.eml", "awaiting_owner_approval"), statuses)
             self.assertIn(("account-change-scam.eml", "held"), statuses)
             self.assertTrue(result.report_path.exists())
+            self.assertIn("model proposals: 0 accepted, 0 blocked by the gate", result.report_path.read_text(encoding="utf-8"))
             state = (root / "data" / "state.json").read_text(encoding="utf-8")
             self.assertIn("awaiting_owner_approval", state)
             self.assertNotIn("account-change-scam.eml", state)

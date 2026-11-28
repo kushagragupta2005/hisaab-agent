@@ -9,6 +9,7 @@
 - The gate validates citations word-for-word after Unicode/space normalization, blocks payment actions without a trusted ledger citation, and always holds new payees or bank-detail changes.
 - The executor writes local state, draft email, `.ics` reminders, and an approval queue. It has no HTTP or money-transfer capability; audit and report modules write separately.
 - JSONL audit events form a hash chain; `verify-log` verifies it.
+- The morning report counts model proposals accepted and blocked by the gate; each retry proposal is counted separately, and deterministic rules are excluded.
 
 ## 15-minute setup
 

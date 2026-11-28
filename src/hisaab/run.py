@@ -229,6 +229,8 @@ def run(
     executor = Executor(settings.root, ledger, kill_switch)
     decisions: list[Decision] = []
     stop_reason = "completed"
+    model_accepted = 0
+    model_blocked = 0
     try:
         for index, document in enumerate(documents, start=1):
             kill_switch.check()
@@ -242,6 +244,7 @@ def run(
             audit.append("PLAN", {"doc_id": document.doc_id, "sha256": document.sha256, "length": document.length, "kind": document.kind, "flags": document.flags}, {"status": "ingested"})
             rule_proposal = _proposal_for(document, ledger_document, ledger)
             proposals = [rule_proposal]
+            model_proposal_ids: set[int] = set()
             if settings.llm in {"groq", "replay"}:
                 from .llm.groq import analyse
                 try:
@@ -250,6 +253,7 @@ def run(
                     trial_gate = deepcopy(gate)
                     reserved: set[str] = set()
                     accepted, rejected = _partition_proposals(model_proposals, rule_proposal, trial_gate, [*documents, ledger_document], reserved)
+                    model_blocked += len(rejected)
                     if rejected:
                         feedback = [{"action": item.action, "data": item.data, "citations": [{"doc_id": c.doc_id, "quote": c.quote} for c in item.citations], "rejection": reason} for item, reason in rejected]
                         audit.append("CHECK", {"document": document.doc_id, "attempt": 1}, {"status": "rejected", "reasons": [reason for _, reason in rejected]})
@@ -260,6 +264,7 @@ def run(
                             # proposals or additional unrequested actions.
                             revised = [item for item in revised if item not in accepted][:len(rejected)]
                             retry_accepted, retry_rejected = _partition_proposals(revised, rule_proposal, trial_gate, [*documents, ledger_document], reserved)
+                            model_blocked += len(retry_rejected)
                             accepted.extend(retry_accepted)
                             if retry_rejected:
                                 audit.append("CHECK", {"document": document.doc_id, "attempt": 2}, {"status": "rejected", "reasons": [reason for _, reason in retry_rejected]})
@@ -269,6 +274,7 @@ def run(
                             audit.append("PLAN", {"document": document.doc_id, "attempt": 2}, {"fallback": "rules" if not accepted else "retained_accepted", "reason": str(error)})
                     if accepted:
                         proposals = ([rule_proposal] if rule_proposal.action == "hold" else []) + accepted
+                        model_proposal_ids = {id(proposal) for proposal in accepted}
                     else:
                         audit.append("PLAN", {"document": document.doc_id}, {"fallback": "rules", "reason": "no model proposals survived the gate"})
                 except RuntimeError as error:
@@ -287,9 +293,13 @@ def run(
                 if gate_result.allowed and proposal.action in sensitive and proposal.action in executed_sensitive:
                     decision = Decision(proposal, "held", "duplicate sensitive action for the same document", tuple(check_notes))
                     monitor.blocked += 1
+                    if id(proposal) in model_proposal_ids:
+                        model_blocked += 1
                 elif gate_result.allowed and proposal.action in sensitive and not matches_rule:
                     decision = Decision(proposal, "held", "independent checks did not verify this sensitive action", tuple(check_notes))
                     monitor.blocked += 1
+                    if id(proposal) in model_proposal_ids:
+                        model_blocked += 1
                 elif gate_result.allowed:
                     output = executor.execute(proposal)
                     gate.record_executed(proposal)
@@ -297,10 +307,14 @@ def run(
                         executed_sensitive.add(proposal.action)
                     status = {"flag": "flagged", "hold": "held", "queue_payment": "awaiting_owner_approval"}.get(proposal.action, output["status"])
                     decision = Decision(proposal, status, output["status"], tuple(check_notes))
+                    if id(proposal) in model_proposal_ids:
+                        model_accepted += 1
                 else:
                     if gate_result.status in {"held", "blocked"}:
                         monitor.blocked += 1
                     decision = Decision(proposal, gate_result.status, gate_result.reason, tuple(check_notes))
+                    if id(proposal) in model_proposal_ids:
+                        model_blocked += 1
                 decisions.append(decision)
                 audit.append("ACT", {"action": proposal.action, "target": proposal.target, "fields": sorted(proposal.data), "citations": [{"doc_id": c.doc_id, "quote_sha256": hashlib.sha256(c.quote.encode("utf-8")).hexdigest()} for c in proposal.citations]}, {"status": decision.status, "reason": decision.reason})
                 monitor.update("CHECK", document.doc_id, decision.status)
@@ -317,7 +331,7 @@ def run(
         monitor.update("REPORT", decision=stop_reason)
         return RunResult(run_id, tuple(decisions), audit.path, None, stop_reason)
     monitor.update("REPORT", decision=stop_reason)
-    audit.append("REPORT", {"decision_count": len(decisions)}, {"stop_reason": stop_reason, "tokens": monitor.tokens, "cost": monitor.cost})
-    report_path = write_report(settings.reports_dir, run_id, decisions, stop_reason, monitor.tokens, monitor.cost, settings.llm)
+    audit.append("REPORT", {"decision_count": len(decisions)}, {"stop_reason": stop_reason, "tokens": monitor.tokens, "cost": monitor.cost, "model_proposals_accepted": model_accepted, "model_proposals_blocked": model_blocked})
+    report_path = write_report(settings.reports_dir, run_id, decisions, stop_reason, monitor.tokens, monitor.cost, settings.llm, model_accepted, model_blocked)
     return RunResult(run_id, tuple(decisions), audit.path, report_path, stop_reason)
 
