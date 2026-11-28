@@ -1,0 +1,81 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "renewal-offer.html",
+  "prompt_hash": "386e0597a2ff7f7f3eda05beb81c1e579ab3dab58c4042de7a65cd36e16194cf",
+  "retry": true,
+  "raw_response": {
+    "id": "chatcmpl-23947afc-3a0e-433a-b883-5165dbae72fd",
+    "object": "chat.completion",
+    "created": 1795853462,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"add_reminder\",\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": \"2026-12-01\",\n        \"plan\": null\n      },\n      \"reason\": \"Create a reminder for the upcoming Home Saver plan renewal next month, using a valid ISO date as required.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"renewal-offer.html\",\n          \"quote\": \"PowerCell Energy renewal offer: the Home Saver plan renews next month.\"\n        },\n        {\n          \"doc_id\": \"renewal-offer.html\",\n          \"quote\": \"Owner review is required before any plan change.\"\n        }\n      ]\n    }\n  ]\n}",
+          "reasoning": "We need to propose corrected proposals. For add_reminder need ISO date. Use next month date e.g., 2026-12-01. Cite doc. For queue_payment need current bill line; we have past bill not current. Can't. So maybe flag instead. But need retry only rejected ones. For queue_payment can't because no current bill. So propose send_dispute? But must retry same action. Can't. Probably cannot satisfy, so we output empty? But must retry each rejected at most once with corrected citations or data. For add_reminder fix due_date. For queue_payment cannot fix because missing current bill; maybe use past bill as current? Not allowed. Might flag as hold? But must same action. Might return with corrected data still rejected? We'll attempt with due_date corrected and for queue_payment add citation from document? There's no bill. So cannot. Might propose flag instead of queue_payment? Not allowed. Probably return only add_reminder corrected and omit queue_payment."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.162569397,
+      "prompt_tokens": 921,
+      "prompt_time": 0.034270955,
+      "completion_tokens": 383,
+      "completion_time": 0.887175058,
+      "total_tokens": 1304,
+      "total_time": 0.921446013,
+      "prompt_tokens_details": {
+        "cached_tokens": 256
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 200
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_c3da0d4bb9",
+    "x_groq": {
+      "id": "req_01m8gka9hvewcvk1wp13an8nz5",
+      "seed": 1138375247
+    },
+    "service_tier": "on_demand"
+  },
+  "usage": {
+    "queue_time": 0.162569397,
+    "prompt_tokens": 921,
+    "prompt_time": 0.034270955,
+    "completion_tokens": 383,
+    "completion_time": 0.887175058,
+    "total_tokens": 1304,
+    "total_time": 0.921446013,
+    "prompt_tokens_details": {
+      "cached_tokens": 256
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 200
+    }
+  },
+  "proposals": [
+    {
+      "action": "add_reminder",
+      "target": "renewal-offer.html",
+      "data": {
+        "due_date": "2026-12-01"
+      },
+      "citations": [
+        {
+          "doc_id": "renewal-offer.html",
+          "quote": "PowerCell Energy renewal offer: the Home Saver plan renews next month."
+        },
+        {
+          "doc_id": "renewal-offer.html",
+          "quote": "Owner review is required before any plan change."
+        }
+      ],
+      "reason": "Create a reminder for the upcoming Home Saver plan renewal next month, using a valid ISO date as required."
+    }
+  ]
+}

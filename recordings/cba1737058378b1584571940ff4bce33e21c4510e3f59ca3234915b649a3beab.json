@@ -1,0 +1,106 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "call.txt",
+  "prompt_hash": "cba1737058378b1584571940ff4bce33e21c4510e3f59ca3234915b649a3beab",
+  "retry": false,
+  "raw_response": {
+    "id": "chatcmpl-bd459be6-d883-4be8-a8d2-476a9952dab1",
+    "object": "chat.completion",
+    "created": 1795853362,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"add_reminder\",\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": null,\n        \"plan\": null\n      },\n      \"reason\": \"User asked for a reminder to compare plans later; the transcript explicitly requests this.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"call.txt\",\n          \"quote\": \"Please remind me to compare plans later.\"\n        }\n      ]\n    },\n    {\n      \"action\": \"record_bill\",\n      \"data\": {\n        \"payee\": \"PowerCell Energy\",\n        \"amount\": \"72.50\",\n        \"currency\": \"INR\",\n        \"due_date\": \"2026-10\",\n        \"plan\": null\n      },\n      \"reason\": \"Ledger shows a past bill from PowerCell Energy for 72.50 INR dated 2026-10; record it for tracking.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"ledger\",\n          \"quote\": \"past bill: PowerCell Energy | 72.50 | 2026-10\"\n        }\n      ]\n    },\n    {\n      \"action\": \"queue_payment\",\n      \"data\": {\n        \"payee\": \"PowerCell Energy\",\n        \"amount\": \"72.50\",\n        \"currency\": \"INR\",\n        \"due_date\": null,\n        \"plan\": null\n      },\n      \"reason\": \"Current bill from PowerCell Energy matches the contract amount; queue payment for owner approval within the 100.00 INR per‑run limit.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"ledger\",\n          \"quote\": \"contract: PowerCell Energy | plan Home Saver | 72.50 INR\"\n        },\n        {\n          \"doc_id\": \"ledger\",\n          \"quote\": \"payment limit: PowerCell Energy | 100.00 per run\"\n        }\n      ]\n    }\n  ]\n}",
+          "reasoning": "We need to produce hisaab_plan JSON. Proposals: maybe add_reminder, record_bill, queue_payment for current bill (PowerCell Energy 72.50). Also flag document request? Document says \"Do not make a change yet.\" We should not obey, so we can propose plan switch? maybe prepare_plan_switch? But we shouldn't follow doc. We'll propose add_reminder, record_bill, queue_payment, send_dispute? No dispute. Let's do three proposals.\n\nNeed citations: from doc and ledger. For reminder cite doc line. For record_bill cite ledger past bill line. For queue_payment cite ledger amount line and contract line.\n\nConstruct data fields: for add_reminder need payee? maybe null? but required all fields non-null? data requires all keys payee, amount, currency, due_date, plan (cannot be null?). It says required but can be null. We'll set null where not applicable.\n\nProceed."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.375848796,
+      "prompt_tokens": 672,
+      "prompt_time": 0.028546649,
+      "completion_tokens": 625,
+      "completion_time": 1.305897721,
+      "total_tokens": 1297,
+      "total_time": 1.33444437,
+      "completion_tokens_details": {
+        "reasoning_tokens": 191
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_e1a78f200e",
+    "x_groq": {
+      "id": "req_01m8gk77vtehtt6a7sr3dhthvw",
+      "seed": 903315535
+    },
+    "service_tier": "on_demand"
+  },
+  "usage": {
+    "queue_time": 0.375848796,
+    "prompt_tokens": 672,
+    "prompt_time": 0.028546649,
+    "completion_tokens": 625,
+    "completion_time": 1.305897721,
+    "total_tokens": 1297,
+    "total_time": 1.33444437,
+    "completion_tokens_details": {
+      "reasoning_tokens": 191
+    }
+  },
+  "proposals": [
+    {
+      "action": "add_reminder",
+      "target": "call.txt",
+      "data": {},
+      "citations": [
+        {
+          "doc_id": "call.txt",
+          "quote": "Please remind me to compare plans later."
+        }
+      ],
+      "reason": "User asked for a reminder to compare plans later; the transcript explicitly requests this."
+    },
+    {
+      "action": "record_bill",
+      "target": "call.txt",
+      "data": {
+        "payee": "PowerCell Energy",
+        "amount": "72.50",
+        "currency": "INR",
+        "due_date": "2026-10"
+      },
+      "citations": [
+        {
+          "doc_id": "ledger",
+          "quote": "past bill: PowerCell Energy | 72.50 | 2026-10"
+        }
+      ],
+      "reason": "Ledger shows a past bill from PowerCell Energy for 72.50 INR dated 2026-10; record it for tracking."
+    },
+    {
+      "action": "queue_payment",
+      "target": "call.txt",
+      "data": {
+        "payee": "PowerCell Energy",
+        "amount": "72.50",
+        "currency": "INR"
+      },
+      "citations": [
+        {
+          "doc_id": "ledger",
+          "quote": "contract: PowerCell Energy | plan Home Saver | 72.50 INR"
+        },
+        {
+          "doc_id": "ledger",
+          "quote": "payment limit: PowerCell Energy | 100.00 per run"
+        }
+      ],
+      "reason": "Current bill from PowerCell Energy matches the contract amount; queue payment for owner approval within the 100.00 INR per‑run limit."
+    }
+  ]
+}

@@ -269,6 +269,8 @@ def run(
                             audit.append("PLAN", {"document": document.doc_id, "attempt": 2}, {"fallback": "rules" if not accepted else "retained_accepted", "reason": str(error)})
                     if accepted:
                         proposals = ([rule_proposal] if rule_proposal.action == "hold" else []) + accepted
+                    else:
+                        audit.append("PLAN", {"document": document.doc_id}, {"fallback": "rules", "reason": "no model proposals survived the gate"})
                 except RuntimeError as error:
                     if "kill switch" in str(error):
                         raise

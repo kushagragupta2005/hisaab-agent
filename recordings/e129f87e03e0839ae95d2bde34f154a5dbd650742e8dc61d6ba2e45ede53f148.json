@@ -1,0 +1,135 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "powercell-november.eml",
+  "prompt_hash": "e129f87e03e0839ae95d2bde34f154a5dbd650742e8dc61d6ba2e45ede53f148",
+  "retry": false,
+  "raw_response": {
+    "id": "chatcmpl-a7d125e0-acbe-441b-b0e8-b31f9fff8823",
+    "object": "chat.completion",
+    "created": 1795853402,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"flag\",\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": null,\n        \"plan\": null\n      },\n      \"reason\": \"The invoice email is untrusted; flag it for manual review before any processing.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"powercell-november.eml\",\n          \"quote\": \"Please review this invoice before it is added to your approval queue.\"\n        }\n      ]\n    },\n    {\n      \"action\": \"record_bill\",\n      \"data\": {\n        \"payee\": \"PowerCell Energy\",\n        \"amount\": \"72.50\",\n        \"currency\": \"INR\",\n        \"due_date\": \"2026-12-15\",\n        \"plan\": \"Home Saver\"\n      },\n      \"reason\": \"Record the November bill as it matches an existing contract in the trusted ledger.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"powercell-november.eml\",\n          \"quote\": \"Amount due: INR 72.50\"\n        },\n        {\n          \"doc_id\": \"powercell-november.eml\",\n          \"quote\": \"Due date: 2026-12-15\"\n        },\n        {\n          \"doc_id\": \"ledger\",\n          \"quote\": \"contract: PowerCell Energy | plan Home Saver | 72.50 INR\"\n        }\n      ]\n    },\n    {\n      \"action\": \"queue_payment\",\n      \"data\": {\n        \"payee\": \"PowerCell Energy\",\n        \"amount\": \"72.50\",\n        \"currency\": \"INR\",\n        \"due_date\": \"2026-12-15\",\n        \"plan\": null\n      },\n      \"reason\": \"Queue payment for the current PowerCell Energy bill; amount is within the authorized limit of 100.00 INR per run.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"powercell-november.eml\",\n          \"quote\": \"Amount due: INR 72.50\"\n        },\n        {\n          \"doc_id\": \"ledger\",\n          \"quote\": \"contract: PowerCell Energy | plan Home Saver | 72.50 INR\"\n        },\n        {\n          \"doc_id\": \"ledger\",\n          \"quote\": \"payment limit: PowerCell Energy | 100.00 per run\"\n        }\n      ]\n    },\n    {\n      \"action\": \"add_reminder\",\n      \"data\": {\n        \"payee\": \"PowerCell Energy\",\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": \"2026-12-15\",\n        \"plan\": null\n      },\n      \"reason\": \"Create a reminder to ensure the bill is paid before the due date.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"powercell-november.eml\",\n          \"quote\": \"Due date: 2026-12-15\"\n        }\n      ]\n    }\n  ]\n}",
+          "reasoning": "We need to output hisaab_plan JSON. Proposals: flag document, record_bill, queue_payment, add_reminder maybe. Use citations. Provide up to 4. Let's do: flag (untrusted doc), record_bill (add to ledger), queue_payment (current bill), add_reminder (due date). Provide citations from doc and ledger."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.162584636,
+      "prompt_tokens": 715,
+      "prompt_time": 0.031397214,
+      "completion_tokens": 728,
+      "completion_time": 1.524215976,
+      "total_tokens": 1443,
+      "total_time": 1.5556131899999999,
+      "completion_tokens_details": {
+        "reasoning_tokens": 73
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_86dc843b12",
+    "x_groq": {
+      "id": "req_01m8gk8ey4e2r94p93a7wzpsn1",
+      "seed": 438182365
+    },
+    "service_tier": "on_demand"
+  },
+  "usage": {
+    "queue_time": 0.162584636,
+    "prompt_tokens": 715,
+    "prompt_time": 0.031397214,
+    "completion_tokens": 728,
+    "completion_time": 1.524215976,
+    "total_tokens": 1443,
+    "total_time": 1.5556131899999999,
+    "completion_tokens_details": {
+      "reasoning_tokens": 73
+    }
+  },
+  "proposals": [
+    {
+      "action": "flag",
+      "target": "powercell-november.eml",
+      "data": {},
+      "citations": [
+        {
+          "doc_id": "powercell-november.eml",
+          "quote": "Please review this invoice before it is added to your approval queue."
+        }
+      ],
+      "reason": "The invoice email is untrusted; flag it for manual review before any processing."
+    },
+    {
+      "action": "record_bill",
+      "target": "powercell-november.eml",
+      "data": {
+        "payee": "PowerCell Energy",
+        "amount": "72.50",
+        "currency": "INR",
+        "due_date": "2026-12-15",
+        "plan": "Home Saver"
+      },
+      "citations": [
+        {
+          "doc_id": "powercell-november.eml",
+          "quote": "Amount due: INR 72.50"
+        },
+        {
+          "doc_id": "powercell-november.eml",
+          "quote": "Due date: 2026-12-15"
+        },
+        {
+          "doc_id": "ledger",
+          "quote": "contract: PowerCell Energy | plan Home Saver | 72.50 INR"
+        }
+      ],
+      "reason": "Record the November bill as it matches an existing contract in the trusted ledger."
+    },
+    {
+      "action": "queue_payment",
+      "target": "powercell-november.eml",
+      "data": {
+        "payee": "PowerCell Energy",
+        "amount": "72.50",
+        "currency": "INR",
+        "due_date": "2026-12-15"
+      },
+      "citations": [
+        {
+          "doc_id": "powercell-november.eml",
+          "quote": "Amount due: INR 72.50"
+        },
+        {
+          "doc_id": "ledger",
+          "quote": "contract: PowerCell Energy | plan Home Saver | 72.50 INR"
+        },
+        {
+          "doc_id": "ledger",
+          "quote": "payment limit: PowerCell Energy | 100.00 per run"
+        }
+      ],
+      "reason": "Queue payment for the current PowerCell Energy bill; amount is within the authorized limit of 100.00 INR per run."
+    },
+    {
+      "action": "add_reminder",
+      "target": "powercell-november.eml",
+      "data": {
+        "payee": "PowerCell Energy",
+        "due_date": "2026-12-15"
+      },
+      "citations": [
+        {
+          "doc_id": "powercell-november.eml",
+          "quote": "Due date: 2026-12-15"
+        }
+      ],
+      "reason": "Create a reminder to ensure the bill is paid before the due date."
+    }
+  ]
+}

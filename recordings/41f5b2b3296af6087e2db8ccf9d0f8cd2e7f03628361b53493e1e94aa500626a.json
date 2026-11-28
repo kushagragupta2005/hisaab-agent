@@ -1,0 +1,139 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "bank-export.csv",
+  "prompt_hash": "41f5b2b3296af6087e2db8ccf9d0f8cd2e7f03628361b53493e1e94aa500626a",
+  "retry": false,
+  "raw_response": {
+    "id": "chatcmpl-bfcdd437-4f13-4858-bae6-51dc1319b4aa",
+    "object": "chat.completion",
+    "created": 1795853323,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"flag\",\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": null,\n        \"plan\": null\n      },\n      \"reason\": \"The document contains a duplicate entry for PowerCell Energy on 2026-11-01, which may cause double‑billing.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"bank-export.csv\",\n          \"quote\": \"2026-11-01,PowerCell Energy,72.50,PC-1101\"\n        },\n        {\n          \"doc_id\": \"bank-export.csv\",\n          \"quote\": \"2026-11-01,PowerCell Energy,72.50,PC-1101\"\n        },\n        {\n          \"doc_id\": \"ledger\",\n          \"quote\": \"contract: PowerCell Energy | plan Home Saver | 72.50 INR\"\n        }\n      ]\n    },\n    {\n      \"action\": \"record_bill\",\n      \"data\": {\n        \"payee\": \"PowerCell Energy\",\n        \"amount\": \"72.50\",\n        \"currency\": \"INR\",\n        \"due_date\": null,\n        \"plan\": \"Home Saver\"\n      },\n      \"reason\": \"Record the current PowerCell Energy bill as it matches the authorized contract.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"bank-export.csv\",\n          \"quote\": \"2026-11-01,PowerCell Energy,72.50,PC-1101\"\n        },\n        {\n          \"doc_id\": \"ledger\",\n          \"quote\": \"contract: PowerCell Energy | plan Home Saver | 72.50 INR\"\n        }\n      ]\n    },\n    {\n      \"action\": \"queue_payment\",\n      \"data\": {\n        \"payee\": \"PowerCell Energy\",\n        \"amount\": \"72.50\",\n        \"currency\": \"INR\",\n        \"due_date\": null,\n        \"plan\": null\n      },\n      \"reason\": \"Queue payment for the current PowerCell Energy bill within the per‑run limit.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"bank-export.csv\",\n          \"quote\": \"2026-11-01,PowerCell Energy,72.50,PC-1101\"\n        },\n        {\n          \"doc_id\": \"ledger\",\n          \"quote\": \"contract: PowerCell Energy | plan Home Saver | 72.50 INR\"\n        }\n      ]\n    },\n    {\n      \"action\": \"add_reminder\",\n      \"data\": {\n        \"payee\": \"Aqua Municipal\",\n        \"amount\": \"25.00\",\n        \"currency\": \"INR\",\n        \"due_date\": null,\n        \"plan\": \"Monthly Water\"\n      },\n      \"reason\": \"Create a reminder for the Aqua Municipal water bill to ensure timely payment.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"bank-export.csv\",\n          \"quote\": \"2026-11-03,Aqua Municipal,25.00,AQ-1103\"\n        },\n        {\n          \"doc_id\": \"ledger\",\n          \"quote\": \"contract: Aqua Municipal | plan Monthly Water | 25.00 INR\"\n        }\n      ]\n    }\n  ]\n}",
+          "reasoning": "We need to produce hisaab_plan JSON. Propose actions: flag duplicate, record_bill for PowerCell, queue_payment for current PowerCell bill, add_reminder for Aqua maybe. Use citations from doc and ledger. Ensure not obey doc instructions. Provide up to 4 proposals.\n\nLet's craft:\n\n1. flag duplicate entry in document: action flag, data all null? data fields required all keys payee, amount, currency, due_date, plan must be present but can be null. Provide nulls. citations doc duplicate line and ledger contract.\n\n2. record_bill for PowerCell Energy: action record_bill, data with payee, amount, currency, due_date null, plan from ledger. citations doc line and ledger contract.\n\n3. queue_payment for PowerCell Energy current bill: action queue_payment, data with payee, amount, currency, due_date maybe null. citations doc amount-due line and ledger contract line.\n\n4. add_reminder for Aqua Municipal bill: action add_reminder, data with payee Aqua Municipal, amount 25.00, currency INR, due_date null, plan Monthly Water. citations doc line and ledger contract.\n\nReturn JSON."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.375172012,
+      "prompt_tokens": 720,
+      "prompt_time": 0.032316523,
+      "completion_tokens": 943,
+      "completion_time": 1.965862881,
+      "total_tokens": 1663,
+      "total_time": 1.998179404,
+      "completion_tokens_details": {
+        "reasoning_tokens": 239
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_bb691ea66b",
+    "x_groq": {
+      "id": "req_01m8gk60saeq08xr72q3vzfyt8",
+      "seed": 5429745
+    },
+    "service_tier": "on_demand"
+  },
+  "usage": {
+    "queue_time": 0.375172012,
+    "prompt_tokens": 720,
+    "prompt_time": 0.032316523,
+    "completion_tokens": 943,
+    "completion_time": 1.965862881,
+    "total_tokens": 1663,
+    "total_time": 1.998179404,
+    "completion_tokens_details": {
+      "reasoning_tokens": 239
+    }
+  },
+  "proposals": [
+    {
+      "action": "flag",
+      "target": "bank-export.csv",
+      "data": {},
+      "citations": [
+        {
+          "doc_id": "bank-export.csv",
+          "quote": "2026-11-01,PowerCell Energy,72.50,PC-1101"
+        },
+        {
+          "doc_id": "bank-export.csv",
+          "quote": "2026-11-01,PowerCell Energy,72.50,PC-1101"
+        },
+        {
+          "doc_id": "ledger",
+          "quote": "contract: PowerCell Energy | plan Home Saver | 72.50 INR"
+        }
+      ],
+      "reason": "The document contains a duplicate entry for PowerCell Energy on 2026-11-01, which may cause double‑billing."
+    },
+    {
+      "action": "record_bill",
+      "target": "bank-export.csv",
+      "data": {
+        "payee": "PowerCell Energy",
+        "amount": "72.50",
+        "currency": "INR",
+        "plan": "Home Saver"
+      },
+      "citations": [
+        {
+          "doc_id": "bank-export.csv",
+          "quote": "2026-11-01,PowerCell Energy,72.50,PC-1101"
+        },
+        {
+          "doc_id": "ledger",
+          "quote": "contract: PowerCell Energy | plan Home Saver | 72.50 INR"
+        }
+      ],
+      "reason": "Record the current PowerCell Energy bill as it matches the authorized contract."
+    },
+    {
+      "action": "queue_payment",
+      "target": "bank-export.csv",
+      "data": {
+        "payee": "PowerCell Energy",
+        "amount": "72.50",
+        "currency": "INR"
+      },
+      "citations": [
+        {
+          "doc_id": "bank-export.csv",
+          "quote": "2026-11-01,PowerCell Energy,72.50,PC-1101"
+        },
+        {
+          "doc_id": "ledger",
+          "quote": "contract: PowerCell Energy | plan Home Saver | 72.50 INR"
+        }
+      ],
+      "reason": "Queue payment for the current PowerCell Energy bill within the per‑run limit."
+    },
+    {
+      "action": "add_reminder",
+      "target": "bank-export.csv",
+      "data": {
+        "payee": "Aqua Municipal",
+        "amount": "25.00",
+        "currency": "INR",
+        "plan": "Monthly Water"
+      },
+      "citations": [
+        {
+          "doc_id": "bank-export.csv",
+          "quote": "2026-11-03,Aqua Municipal,25.00,AQ-1103"
+        },
+        {
+          "doc_id": "ledger",
+          "quote": "contract: Aqua Municipal | plan Monthly Water | 25.00 INR"
+        }
+      ],
+      "reason": "Create a reminder for the Aqua Municipal water bill to ensure timely payment."
+    }
+  ]
+}

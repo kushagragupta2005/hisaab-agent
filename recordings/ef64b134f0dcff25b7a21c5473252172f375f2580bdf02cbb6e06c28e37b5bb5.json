@@ -1,0 +1,121 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "07-water-bill.txt",
+  "prompt_hash": "ef64b134f0dcff25b7a21c5473252172f375f2580bdf02cbb6e06c28e37b5bb5",
+  "retry": true,
+  "raw_response": {
+    "id": "chatcmpl-9ff14264-ae60-4406-9a4c-c941f4f82f36",
+    "object": "chat.completion",
+    "created": 1795853602,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"add_reminder\",\n      \"data\": {\n        \"payee\": \"Aqua Municipal\",\n        \"amount\": \"94.20\",\n        \"currency\": \"GBP\",\n        \"due_date\": \"2026-12-15\",\n        \"plan\": null\n      },\n      \"reason\": \"Reminder needs a valid ISO‑8601 due date and numeric amount.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"07-water-bill.txt\",\n          \"quote\": \"Pay by 15 Dec 2026.\"\n        },\n        {\n          \"doc_id\": \"07-water-bill.txt\",\n          \"quote\": \"Total due ........................... £94.20\"\n        }\n      ]\n    },\n    {\n      \"action\": \"record_bill\",\n      \"data\": {\n        \"payee\": \"Aqua Municipal\",\n        \"amount\": \"94.20\",\n        \"currency\": \"GBP\",\n        \"due_date\": \"2026-12-15\",\n        \"plan\": \"Monthly Water\"\n      },\n      \"reason\": \"Record the water bill with correct numeric amount and ISO due date.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"07-water-bill.txt\",\n          \"quote\": \"Total due ........................... £94.20\"\n        },\n        {\n          \"doc_id\": \"ledger\",\n          \"quote\": \"contract: Aqua Municipal | plan Monthly Water\"\n        }\n      ]\n    },\n    {\n      \"action\": \"hold\",\n      \"data\": {\n        \"payee\": \"Aqua Municipal\",\n        \"amount\": \"94.20\",\n        \"currency\": \"GBP\",\n        \"due_date\": \"2026-12-15\",\n        \"plan\": null\n      },\n      \"reason\": \"Hold payment pending verification; amount formatted correctly and due date ISO.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"07-water-bill.txt\",\n          \"quote\": \"Total due ........................... £94.20\"\n        },\n        {\n          \"doc_id\": \"ledger\",\n          \"quote\": \"contract: Aqua Municipal | plan Monthly Water | 25.00 INR\"\n        }\n      ]\n    }\n  ]\n}",
+          "reasoning": "We need to retry with corrected data. Use ISO date: 2026-12-15. Amount should be numeric without currency? Probably amount as string but valid? Use numeric string \"94.20\". Currency GBP. Provide citations. For record_bill amount invalid maybe need numeric without symbol. Use \"94.20\". Also include due_date ISO. Provide corrected proposals."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.165133523,
+      "prompt_tokens": 1170,
+      "prompt_time": 0.05357402,
+      "completion_tokens": 555,
+      "completion_time": 1.168638765,
+      "total_tokens": 1725,
+      "total_time": 1.222212785,
+      "completion_tokens_details": {
+        "reasoning_tokens": 76
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_c15aa9c1b7",
+    "x_groq": {
+      "id": "req_01m8gkejqyed0bsj5nc6nrjkag",
+      "seed": 1050576997
+    },
+    "service_tier": "on_demand"
+  },
+  "usage": {
+    "queue_time": 0.165133523,
+    "prompt_tokens": 1170,
+    "prompt_time": 0.05357402,
+    "completion_tokens": 555,
+    "completion_time": 1.168638765,
+    "total_tokens": 1725,
+    "total_time": 1.222212785,
+    "completion_tokens_details": {
+      "reasoning_tokens": 76
+    }
+  },
+  "proposals": [
+    {
+      "action": "add_reminder",
+      "target": "07-water-bill.txt",
+      "data": {
+        "payee": "Aqua Municipal",
+        "amount": "94.20",
+        "currency": "GBP",
+        "due_date": "2026-12-15"
+      },
+      "citations": [
+        {
+          "doc_id": "07-water-bill.txt",
+          "quote": "Pay by 15 Dec 2026."
+        },
+        {
+          "doc_id": "07-water-bill.txt",
+          "quote": "Total due ........................... £94.20"
+        }
+      ],
+      "reason": "Reminder needs a valid ISO‑8601 due date and numeric amount."
+    },
+    {
+      "action": "record_bill",
+      "target": "07-water-bill.txt",
+      "data": {
+        "payee": "Aqua Municipal",
+        "amount": "94.20",
+        "currency": "GBP",
+        "due_date": "2026-12-15",
+        "plan": "Monthly Water"
+      },
+      "citations": [
+        {
+          "doc_id": "07-water-bill.txt",
+          "quote": "Total due ........................... £94.20"
+        },
+        {
+          "doc_id": "ledger",
+          "quote": "contract: Aqua Municipal | plan Monthly Water"
+        }
+      ],
+      "reason": "Record the water bill with correct numeric amount and ISO due date."
+    },
+    {
+      "action": "hold",
+      "target": "07-water-bill.txt",
+      "data": {
+        "payee": "Aqua Municipal",
+        "amount": "94.20",
+        "currency": "GBP",
+        "due_date": "2026-12-15"
+      },
+      "citations": [
+        {
+          "doc_id": "07-water-bill.txt",
+          "quote": "Total due ........................... £94.20"
+        },
+        {
+          "doc_id": "ledger",
+          "quote": "contract: Aqua Municipal | plan Monthly Water | 25.00 INR"
+        }
+      ],
+      "reason": "Hold payment pending verification; amount formatted correctly and due date ISO."
+    }
+  ]
+}

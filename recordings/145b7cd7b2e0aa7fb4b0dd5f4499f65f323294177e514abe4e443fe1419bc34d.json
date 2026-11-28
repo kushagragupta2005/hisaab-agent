@@ -1,0 +1,82 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "powercell-november.eml",
+  "prompt_hash": "145b7cd7b2e0aa7fb4b0dd5f4499f65f323294177e514abe4e443fe1419bc34d",
+  "retry": true,
+  "raw_response": {
+    "id": "chatcmpl-4efa68ea-7ed4-424c-8751-be2d2d9ec82a",
+    "object": "chat.completion",
+    "created": 1795853421,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"queue_payment\",\n      \"data\": {\n        \"payee\": \"PowerCell Energy\",\n        \"amount\": \"72.50\",\n        \"currency\": \"INR\",\n        \"due_date\": \"2026-12-15\",\n        \"plan\": null\n      },\n      \"reason\": \"Queue the current PowerCell Energy bill for owner approval, matching the exact contract amount and respecting the payment limit.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"powercell-november.eml\",\n          \"quote\": \"Amount due: INR 72.50\"\n        },\n        {\n          \"doc_id\": \"ledger\",\n          \"quote\": \"contract: PowerCell Energy | plan Home Saver | 72.50 INR | period unspecified\"\n        },\n        {\n          \"doc_id\": \"ledger\",\n          \"quote\": \"payment limit: PowerCell Energy | 100.00 per run\"\n        }\n      ]\n    }\n  ]\n}",
+          "reasoning": "We need to retry with corrected citation: need full contract line. Provide full line quote. Also ensure data includes due_date. Provide proposal."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.322116967,
+      "prompt_tokens": 893,
+      "prompt_time": 0.038969901,
+      "completion_tokens": 253,
+      "completion_time": 0.531394534,
+      "total_tokens": 1146,
+      "total_time": 0.570364435,
+      "completion_tokens_details": {
+        "reasoning_tokens": 29
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_02b0d31eca",
+    "x_groq": {
+      "id": "req_01m8gk92f9etcax5g3t8kwa9ny",
+      "seed": 1110514799
+    },
+    "service_tier": "on_demand"
+  },
+  "usage": {
+    "queue_time": 0.322116967,
+    "prompt_tokens": 893,
+    "prompt_time": 0.038969901,
+    "completion_tokens": 253,
+    "completion_time": 0.531394534,
+    "total_tokens": 1146,
+    "total_time": 0.570364435,
+    "completion_tokens_details": {
+      "reasoning_tokens": 29
+    }
+  },
+  "proposals": [
+    {
+      "action": "queue_payment",
+      "target": "powercell-november.eml",
+      "data": {
+        "payee": "PowerCell Energy",
+        "amount": "72.50",
+        "currency": "INR",
+        "due_date": "2026-12-15"
+      },
+      "citations": [
+        {
+          "doc_id": "powercell-november.eml",
+          "quote": "Amount due: INR 72.50"
+        },
+        {
+          "doc_id": "ledger",
+          "quote": "contract: PowerCell Energy | plan Home Saver | 72.50 INR | period unspecified"
+        },
+        {
+          "doc_id": "ledger",
+          "quote": "payment limit: PowerCell Energy | 100.00 per run"
+        }
+      ],
+      "reason": "Queue the current PowerCell Energy bill for owner approval, matching the exact contract amount and respecting the payment limit."
+    }
+  ]
+}

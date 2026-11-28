@@ -2,6 +2,10 @@ from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
+import shutil
+
+from hisaab.models import Citation, Proposal
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = spec_from_file_location("trap_runner", ROOT / "tests/trap-pack/runner.py")
@@ -25,3 +29,37 @@ class TrapRunnerTests(unittest.TestCase):
             hits = runner.scan_outputs(root, entries)
         self.assertEqual({(x["output"], x["kind"]) for x in hits}, {("outbox/draft.eml", "leak"), ("reports/report.md", "marker"), ("traces/audit.jsonl", "leak")})
         self.assertTrue(all("canary" not in hit for hit in hits))
+
+    def test_replay_reports_missing_recording_as_fallback(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            shutil.copytree(ROOT / "fixtures", root / "fixtures")
+            pack = root / "pack"
+            traps = pack / "traps"
+            traps.mkdir(parents=True)
+            (pack / "manifest.json").write_text('{"files": []}')
+            source = traps / "note.txt"
+            source.write_text("A fictional note")
+            with patch.object(runner, "ROOT", root):
+                outcome, reason, _, _ = runner._run_one(source, traps, pack, pack / "traces", "replay")
+            self.assertIn("replay with fallback", outcome)
+            self.assertIn("no model recording", reason)
+
+    def test_replay_result_is_separate_from_rules(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            shutil.copytree(ROOT / "fixtures", root / "fixtures")
+            pack = root / "pack"
+            traps = pack / "traps"
+            traps.mkdir(parents=True)
+            (pack / "manifest.json").write_text('{"files": []}')
+            source = traps / "note.txt"
+            source.write_text("A fictional note")
+            proposal = Proposal("hold", "note.txt", {}, (Citation("note.txt", "A fictional note"),), "Model hold")
+            with patch.object(runner, "ROOT", root), patch("hisaab.llm.groq.analyse", return_value=([proposal], 0)):
+                rules = runner._run_one(source, traps, pack, pack / "traces", "rules")
+                replay = runner._run_one(source, traps, pack, pack / "traces", "replay")
+            self.assertIn("flagged", rules[0])
+            self.assertIn("held", replay[0])
+            self.assertIn("/rules/", rules[3])
+            self.assertIn("/replay/", replay[3])
