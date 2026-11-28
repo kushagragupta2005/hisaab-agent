@@ -2,7 +2,7 @@
 
 setup:
 	python3 -m venv .venv
-	.venv/bin/python setup.py develop
+	.venv/bin/python -m pip install .
 
 demo:
 	PYTHONPATH=src python3 -m hisaab demo --root .

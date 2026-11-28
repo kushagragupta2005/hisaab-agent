@@ -12,6 +12,8 @@
 
 ## 15-minute setup
 
+Python 3.9 or newer is required. `make setup` creates a virtual environment and installs the package with pip; pip needs access to its configured package index for build dependencies. Re-run setup after changing source code to update the installed package. CI exercises Python 3.11, 3.12, and 3.13.
+
 ```sh
 git clone <your-public-repository-url> hisaab-agent
 cd hisaab-agent
