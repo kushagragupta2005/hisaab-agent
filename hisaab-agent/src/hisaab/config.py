@@ -10,7 +10,7 @@ class Settings:
     root: Path
     inbox: Path
     ledger: Path
-    llm: str = "replay"
+    llm: str = "rules"
     max_steps: int = 100
     max_tokens: int = 20_000
     max_minutes: int = 10
@@ -45,9 +45,9 @@ def load_dotenv(root: Path) -> None:
 def settings_for(root: Path, inbox: Path | None = None, ledger: Path | None = None, **limits: int) -> Settings:
     root = root.resolve()
     load_dotenv(root)
-    llm = os.getenv("HISAAB_LLM", "replay").lower()
-    if llm not in {"replay", "groq", "gemini", "ollama"}:
-        raise ValueError("HISAAB_LLM must be replay, groq, gemini, or ollama")
+    llm = os.getenv("HISAAB_LLM", "rules").lower()
+    if llm not in {"rules", "groq"}:
+        raise ValueError("HISAAB_LLM must be rules or groq")
     return Settings(
         root=root,
         inbox=(inbox or root / "fixtures" / "household" / "inbox").resolve(),

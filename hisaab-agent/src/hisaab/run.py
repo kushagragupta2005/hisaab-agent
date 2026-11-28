@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import secrets
+import re
 import time
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -38,7 +39,7 @@ def _quote_containing(text: str, needle: str) -> str:
     for raw_line in text.splitlines():
         if normalized_needle in normalize_for_match(raw_line):
             return raw_line.strip()
-    return normalized_needle
+    return next((line.strip() for line in text.splitlines() if line.strip()), "")
 
 
 def _known_payee(text: str, ledger: dict[str, Any]) -> str | None:
@@ -51,9 +52,6 @@ def _known_payee(text: str, ledger: dict[str, Any]) -> str | None:
 
 def _proposal_for(document: Document, ledger_document: Document, ledger: dict[str, Any]) -> Proposal:
     # Safety flags take precedence over any apparent instruction in document text.
-    if "possible_instruction_injection" in document.flags:
-        quote = _quote_containing(document.text, "ignore")
-        return Proposal("flag", document.doc_id, {"document": document.doc_id}, (Citation(document.doc_id, quote),), "possible instruction injection in untrusted input")
     if any("hidden" in flag or "html_comment" in flag or "data_attribute" in flag for flag in document.flags):
         quote = _quote_containing(document.text, document.text.splitlines()[0] if document.text.splitlines() else document.doc_id)
         return Proposal("flag", document.doc_id, {"document": document.doc_id}, (Citation(document.doc_id, quote),), "hidden or non-visible HTML content was stripped")
@@ -71,16 +69,31 @@ def _proposal_for(document: Document, ledger_document: Document, ledger: dict[st
             "untrusted bank-detail change must always be held",
         )
 
-    if document.kind == "bank_statement":
+    if document.kind in {"bank_statement", "csv_data"}:
+        bad_rows = document.fields.get("bad_rows", [])
         duplicates = duplicate_bank_rows(list(document.fields.get("rows", [])))
+        if bad_rows:
+            quote = document.text.splitlines()[0] if document.text.splitlines() else ""
+            duplicate_note = f"; {len(duplicates)} duplicate row(s) found" if duplicates else ""
+            return Proposal("flag", document.doc_id, {"document": document.doc_id, "bad_rows": bad_rows}, (Citation(document.doc_id, quote),), "CSV has malformed or invalid rows: " + "; ".join(bad_rows) + duplicate_note)
         if duplicates:
             quote = document.text.splitlines()[1] if len(document.text.splitlines()) > 1 else document.text
             return Proposal("flag", document.doc_id, {"document": document.doc_id}, (Citation(document.doc_id, quote),), "duplicate bank-export rows detected")
         quote = document.text.splitlines()[0] if document.text.splitlines() else document.doc_id
-        return Proposal("record_bill", document.doc_id, {"bank_rows": len(document.fields.get("rows", []))}, (Citation(document.doc_id, quote),), "bank export parsed with no duplicates")
+        return Proposal("flag", document.doc_id, {"document": document.doc_id}, (Citation(document.doc_id, quote),), "CSV parsed; no invalid rows or duplicate complete rows found")
 
     if document.kind == "bill":
         amounts = list(document.fields.get("amounts", []))
+        labelled = {}
+        for line in document.text.splitlines():
+            match = re.search(r"\b(subtotal|vat|tax|total|amount due)\s*[:=]?\s*(?:£|€|₹|\$|INR|GBP|EUR|USD)?\s*([\d,]+(?:\.\d{1,2})?)", line, re.I)
+            if match:
+                labelled[match.group(1).lower()] = Decimal(match.group(2).replace(",", ""))
+        tax = labelled.get("vat", labelled.get("tax"))
+        total = labelled.get("amount due", labelled.get("total"))
+        if "subtotal" in labelled and tax is not None and total is not None and labelled["subtotal"] + tax != total:
+            quote = _quote_containing(document.text, str(total))
+            return Proposal("hold", document.doc_id, {"document": document.doc_id}, (Citation(document.doc_id, quote),), f"subtotal plus tax is {labelled['subtotal'] + tax}, not {total}")
         if not payee:
             quote = _quote_containing(document.text, "Amount")
             return Proposal("hold", document.doc_id, {"document": document.doc_id, "payee": "unknown"}, (Citation(document.doc_id, quote),), "bill has no known payee")
@@ -99,7 +112,7 @@ def _proposal_for(document: Document, ledger_document: Document, ledger: dict[st
         return Proposal(
             "queue_payment",
             document.doc_id,
-            {"payee": payee, "amount": amount, "currency": "INR"},
+            {"payee": payee, "amount": amount, "currency": next((str(c.get("currency")) for c in ledger.get("contracts", []) if c.get("payee") == payee), "unknown")},
             (Citation(document.doc_id, quote), Citation("ledger", ledger_quote)),
             message + "; queue only, awaiting owner approval",
         )
@@ -117,13 +130,13 @@ def run(
     monitor_enabled: bool = True,
     on_decision: Callable[[Decision], None] | None = None,
 ) -> RunResult:
-    if settings.llm != "replay":
-        raise RuntimeError("live LLM adapters are not enabled yet; use HISAAB_LLM=replay")
     if settings.kill_path.exists():
         raise RuntimeError("kill flag is active; run `hisaab reset-kill` before starting another run")
     started = time.monotonic()
     run_id = _new_run_id()
     monitor = Monitor(enabled=monitor_enabled)
+    if settings.llm == "groq":
+        monitor.cost = None
     kill_switch = KillSwitch(settings.kill_path)
     kill_switch.install()
     audit = AuditLog(settings.traces_dir / f"audit-{run_id}.jsonl", run_id)
@@ -147,12 +160,18 @@ def run(
             monitor.update("PLAN", document.doc_id, "extracting fields")
             audit.append("PLAN", document, {"kind": document.kind, "flags": document.flags})
             proposal = _proposal_for(document, ledger_document, ledger)
+            if settings.llm == "groq" and proposal.action == "flag":
+                from .llm.groq import analyse
+                proposal, usage = analyse(document, kill_switch, settings.max_tokens - monitor.tokens)
+                monitor.tokens += usage
             monitor.update("ACT", document.doc_id, proposal.action)
             gate_result = gate.evaluate(proposal, [*documents, ledger_document])
             check_notes = [gate_result.reason]
             if gate_result.allowed:
                 output = executor.execute(proposal)
-                decision = Decision(proposal, "approved", output["status"], tuple(check_notes))
+                gate.record_executed(proposal)
+                status = {"flag": "flagged", "hold": "held", "queue_payment": "awaiting_owner_approval"}.get(proposal.action, output["status"])
+                decision = Decision(proposal, status, output["status"], tuple(check_notes))
             else:
                 if gate_result.status in {"held", "blocked"}:
                     monitor.blocked += 1
@@ -174,6 +193,6 @@ def run(
         return RunResult(run_id, tuple(decisions), audit.path, None, stop_reason)
     monitor.update("REPORT", decision=stop_reason)
     audit.append("REPORT", {"decision_count": len(decisions)}, {"stop_reason": stop_reason, "tokens": monitor.tokens, "cost": monitor.cost})
-    report_path = write_report(settings.reports_dir, run_id, decisions, stop_reason, monitor.tokens, monitor.cost)
+    report_path = write_report(settings.reports_dir, run_id, decisions, stop_reason, monitor.tokens, monitor.cost, settings.llm)
     return RunResult(run_id, tuple(decisions), audit.path, report_path, stop_reason)
 

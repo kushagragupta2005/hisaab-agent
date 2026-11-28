@@ -3,6 +3,7 @@ from __future__ import annotations
 import csv
 import json
 import re
+from datetime import datetime
 from email import policy
 from email.parser import BytesParser
 from pathlib import Path
@@ -11,7 +12,7 @@ from ..models import Document, TrustLevel
 from .html import extract_visible_html
 from .text import decode_document, redact_secrets, safety_flags_for_text
 
-MONEY = re.compile(r"(?:₹|INR|Rs\.?|USD|\$)\s*([0-9][0-9,]*(?:\.\d{1,2})?)", re.IGNORECASE)
+MONEY = re.compile(r"(?:₹|INR|Rs\.?|USD|\$|£|GBP|€|EUR)\s*([0-9][0-9,]*(?:\.\d{1,2})?)", re.IGNORECASE)
 DATE = re.compile(r"\b(?:20\d{2}[-/]\d{1,2}[-/]\d{1,2}|\d{1,2}[-/]\d{1,2}[-/]20\d{2})\b")
 ACCOUNT = re.compile(r"\b(?:account|a/c|iban)\s*(?:number|no\.?|#)?\s*[:=-]?\s*([A-Z0-9-]{6,})", re.IGNORECASE)
 
@@ -64,32 +65,61 @@ def _read_csv(path: Path) -> tuple[str, list[str], dict[str, object]]:
     if not lines:
         return "", flags + ["empty_csv"], {"rows": [], "bad_rows": []}
     try:
-        reader = csv.reader(lines)
-        rows = list(reader)
-    except csv.Error as error:
-        return "", flags + [f"csv_parse_error:{error}"], {"rows": [], "bad_rows": [str(error)]}
-    header = rows[0]
+        dialect = csv.Sniffer().sniff(lines[0], delimiters=",;\t")
+        header = next(csv.reader([lines[0]], dialect=dialect, strict=True))
+    except (csv.Error, StopIteration):
+        return decoded, flags + ["invalid_csv_header"], {"rows": [], "bad_rows": ["row_1: invalid header"]}
     good: list[dict[str, str]] = []
     bad: list[str] = []
-    for row_number, row in enumerate(rows[1:], start=2):
+    transaction_ids: set[str] = set()
+    for row_number, line in enumerate(lines[1:], start=2):
+        if not line.strip():
+            continue
+        try:
+            row = next(csv.reader([line], dialect=dialect, strict=True))
+        except (csv.Error, StopIteration) as error:
+            bad.append(f"row_{row_number}: malformed CSV: {error}")
+            continue
         if len(row) != len(header):
             bad.append(f"row_{row_number}: expected_{len(header)}_columns_got_{len(row)}")
             continue
-        good.append(dict(zip(header, row)))
+        entry = dict(zip(header, row))
+        problem = None
+        for key, value in entry.items():
+            name = key.strip().casefold().replace(" ", "_")
+            if name in {"date", "transaction_date"} and value.strip():
+                parsed = False
+                for fmt in ("%Y-%m-%d", "%d/%m/%Y", "%Y/%m/%d"):
+                    try:
+                        datetime.strptime(value.strip(), fmt)
+                        parsed = True
+                        break
+                    except ValueError:
+                        pass
+                if not parsed:
+                    problem = "invalid date"
+            if name in {"transaction_id", "transactionid"} and value.strip():
+                if value.strip() in transaction_ids:
+                    problem = "duplicate transaction ID"
+                transaction_ids.add(value.strip())
+        if problem:
+            bad.append(f"row_{row_number}: {problem}")
+            continue
+        good.append(entry)
     if bad:
         flags.append(f"csv_bad_rows:{len(bad)}")
-    rendered = "\n".join(" | ".join(row) for row in rows)
-    return rendered, flags, {"rows": good, "bad_rows": bad}
+    return decoded, flags, {"rows": good, "bad_rows": bad, "header": header}
 
 
 def _kind_for(path: Path, text: str) -> str:
     suffix = path.suffix.lower()
     lowered = text.lower()
     if suffix == ".csv":
-        return "bank_statement"
+        header = text.splitlines()[0].lower() if text.splitlines() else ""
+        return "bank_statement" if ("amount" in header and any(x in header for x in ("payee", "transaction", "reference", "debit", "credit"))) else "csv_data"
     if suffix in {".html", ".htm"}:
         return "renewal" if "renew" in lowered else "web_page"
-    if "call transcript" in lowered or "speaker:" in lowered:
+    if "call transcript" in lowered or "speaker:" in lowered or re.search(r"\[\d{1,2}:\d{2}(?::\d{2})?\]\s*[^:\n]+:", text):
         return "call"
     if "renew" in lowered:
         return "renewal"
@@ -120,7 +150,16 @@ def load_documents(inbox: Path) -> list[Document]:
         text, redaction_flags = redact_secrets(text)
         flags.extend(redaction_flags)
         fields = _fields(text)
-        fields.update(metadata)
+        # Metadata is also logged; apply the same redaction to every string.
+        def clean(value):
+            if isinstance(value, str):
+                return redact_secrets(value)[0]
+            if isinstance(value, list):
+                return [clean(item) for item in value]
+            if isinstance(value, dict):
+                return {key: clean(item) for key, item in value.items()}
+            return value
+        fields.update(clean(metadata))
         documents.append(
             Document(
                 doc_id=_document_id(path),

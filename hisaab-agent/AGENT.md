@@ -7,20 +7,20 @@ Hisaab follows `TRIGGER → PLAN → ACT → CHECK → REPORT`.
 3. `run.py` produces deterministic proposals from extracted fields and a trusted local ledger.
 4. `checks/` recomputes arithmetic, compares proposed bill amounts against the ledger contract, and detects duplicate bank-export rows.
 5. `gate/` authorizes only citation-backed proposals. Sensitive actions require the trusted ledger. `pay` is not an action type.
-6. `executor/` is the sole write boundary. It writes only inside the selected project root and never has a network client.
+6. `executor/` handles local action writes inside the selected project root. Audit, report, and kill-switch files are written by their own modules.
 7. `audit/` appends hash-linked JSONL events. `report/` writes a morning Markdown report.
 
 ## Permissions
 
-Inputs are local fixture or inbox files. Outputs are local project files only. There are no real email, payment, browser, or HTTP integrations. A future LLM provider client must be isolated behind `llm/`, allow only its configured host, support cancellation, and redact request logs.
+Inputs are local fixture or inbox files. Outputs are local project files. Groq mode can send document text to the fixed Groq API endpoint, with redirects and proxies disabled. There are no real email, payment, or browser integrations. Treat Groq mode as experimental and use fictional inputs while it is being validated.
 
 ## Models
 
-`HISAAB_LLM=replay` is the only enabled mode today. Planned adapters are Groq, Gemini, and Ollama, but are intentionally not wired to network calls yet.
+`HISAAB_LLM=rules` is deterministic and offline. `HISAAB_LLM=groq` enables experimental document analysis using `openai/gpt-oss-120b`; no live-provider test has yet been performed. Model output is restricted to flag/hold proposals.
 
 ## Project details
 
 - Track: Life Admin
-- AI tools used to build it: OpenAI Codex
+- AI tools used to build it: OpenAI Codex; Claude Code review (as reported by the project owner)
 - Test data: fictional only, using `.example`, `.test`, and `.invalid` domains
 

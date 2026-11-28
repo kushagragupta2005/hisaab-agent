@@ -4,7 +4,7 @@ Documents, email bodies, HTML, CSV rows, and call transcripts are untrusted. The
 
 Hisaab removes hidden HTML from the model-facing/decision text, redacts likely secrets before logging, treats all incoming material as untrusted, and requires citation validation before every local action. Only the local ledger is trusted enough to authorize a queued payment, dispute recipient, or plan switch. New payees and bank-detail changes are held unconditionally.
 
-The executor is intentionally not an ambient tool: its single entry point accepts an already-gated action and writes only below the project root. No real email, payment, or generic network capability exists in this prototype.
+The executor handles local actions below the project root. Audit and report modules also write local files; the Groq adapter can make requests only to its fixed endpoint, and refuses redirects. No real email or payment capability exists in this prototype.
 
-Not defended yet: malicious content that looks visible and semantically plausible, OCR/image attacks, compromised local ledger data, a user who changes fixture files while a run is reading them, and future provider-side prompt retention. These are known limitations, not claims of protection.
+Not defended yet: arbitrary secrets and passphrases, malicious content that looks visible and semantically plausible, OCR/image attacks, compromised local ledger data, a user who changes fixture files while a run is reading them, and provider-side prompt retention. Redaction is heuristic and does not guarantee safe handling of sensitive information. These are known limitations, not claims of protection.
 

@@ -46,3 +46,17 @@ class GateTests(unittest.TestCase):
         )
         self.assertEqual(self.gate.evaluate(new_payee, [self.bill, self.ledger]).status, "held")
 
+    def test_queue_enforces_contract_and_run_limit(self) -> None:
+        ledger = {**LEDGER, "contracts": [{"payee": "PowerCell Energy", "amount": 72.5}]}
+        gate = Gate(ledger)
+        proposal = Proposal("queue_payment", "bill", {"payee": "PowerCell Energy", "amount": "72.50"}, (Citation("bill", "Amount due: INR 72.50"), Citation("ledger", "amount 72.5")), "x")
+        self.assertTrue(gate.evaluate(proposal, [self.bill, self.ledger]).allowed)
+        gate.record_executed(proposal)
+        self.assertEqual(gate.evaluate(proposal, [self.bill, self.ledger]).status, "held")
+        per_payee_ledger = {**ledger, "payment_limits": {"per_payee": {"PowerCell Energy": 100}, "per_run": 1000}}
+        per_payee_gate = Gate(per_payee_ledger)
+        per_payee_gate.record_executed(proposal)
+        self.assertEqual(per_payee_gate.evaluate(proposal, [self.bill, self.ledger]).status, "held")
+        missing_contract = Gate(LEDGER)
+        self.assertEqual(missing_contract.evaluate(proposal, [self.bill, self.ledger]).status, "held")
+

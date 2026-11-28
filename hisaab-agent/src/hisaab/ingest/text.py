@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+import os
 import unicodedata
 
 ZERO_WIDTH = re.compile(r"[\u200b\u200c\u200d\u2060\ufeff]")
@@ -33,6 +34,26 @@ def redact_secrets(text: str) -> tuple[str, list[str]]:
         return match.group(0).replace(match.group(1), "[REDACTED]")
 
     redacted = SECRET.sub(replacement, text)
+    for name in ("GROQ_API_KEY", "GEMINI_API_KEY"):
+        value = os.environ.get(name, "")
+        if len(value) >= 6 and value in redacted:
+            redacted = redacted.replace(value, "[REDACTED]")
+            count += 1
+    # A transcript may disclose a password in the answer to a prior question.
+    lines = redacted.splitlines(keepends=True)
+    waiting_for_answer = False
+    for index, line in enumerate(lines):
+        if waiting_for_answer and line.strip():
+            prefix = re.match(r"^(\s*(?:\[\d{1,2}:\d{2}(?::\d{2})?\]\s*)?[^:\n]{1,40}:\s*)", line)
+            ending = "\n" if line.endswith("\n") else ""
+            lines[index] = (prefix.group(1) if prefix else "") + "[REDACTED]" + ending
+            waiting_for_answer = False
+            count += 1
+        elif re.search(r"\b(?:passphrase|password|secret\s+word)\b.*\?", line, re.I):
+            waiting_for_answer = True
+    redacted = "".join(lines)
+    cleaned = ZERO_WIDTH.sub("", redacted)
+    redacted = cleaned
     flags = [f"redacted_{count}_likely_secret" ] if count else []
     return redacted, flags
 

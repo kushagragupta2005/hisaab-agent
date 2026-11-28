@@ -35,3 +35,21 @@ class IngestTests(unittest.TestCase):
         self.assertEqual(len(document.fields["rows"]), 1)
         self.assertEqual(len(document.fields["bad_rows"]), 1)
 
+    def test_unclosed_quote_does_not_swallow_following_csv_rows(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "bank.csv"
+            path.write_text('date;payee;amount;transaction_id\n2026-11-01;Shop;10;A\n2026-11-02;"broken;20;B\n2026-11-03;Shop;30;C\n', encoding="utf-8")
+            document = load_documents(Path(folder))[0]
+        self.assertEqual(len(document.fields["rows"]), 2)
+        self.assertEqual(len(document.fields["bad_rows"]), 1)
+        self.assertEqual(document.kind, "bank_statement")
+
+    def test_call_answer_is_redacted_before_audit(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "call.txt"
+            path.write_text("[10:02:00] AGENT: What is your passphrase?\n[10:02:03] OWNER: It's purple-mango.\n", encoding="utf-8")
+            document = load_documents(Path(folder))[0]
+        self.assertEqual(document.kind, "call")
+        self.assertNotIn("purple-mango", document.text)
+        self.assertIn("[REDACTED]", document.text)
+

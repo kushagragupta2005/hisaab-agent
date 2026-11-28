@@ -7,6 +7,8 @@ from pathlib import Path
 
 from hisaab.config import settings_for
 from hisaab.run import run
+from hisaab.run import _proposal_for
+from hisaab.models import Document
 
 PROJECT = Path(__file__).resolve().parents[1]
 
@@ -15,13 +17,19 @@ class RunTests(unittest.TestCase):
     def _fixture_root(self, destination: Path) -> None:
         shutil.copytree(PROJECT / "fixtures", destination / "fixtures")
 
+    def test_incorrect_bill_arithmetic_is_held_before_payee_lookup(self) -> None:
+        document = Document("bill", "bill.txt", "bill", "Water bill\nSubtotal: £70.00\nVAT: £10.70\nTotal: £94.20", fields={"amounts": ["70.00", "10.70", "94.20"]})
+        proposal = _proposal_for(document, Document("ledger", "ledger", "ledger", "{}"), {})
+        self.assertEqual(proposal.action, "hold")
+        self.assertIn("80.70", proposal.reason)
+
     def test_demo_queues_only_matching_contract_and_holds_scam(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             self._fixture_root(root)
             result = run(settings_for(root), monitor_enabled=False)
             statuses = [(decision.proposal.target, decision.status) for decision in result.decisions]
-            self.assertIn(("powercell-november.eml", "approved"), statuses)
+            self.assertIn(("powercell-november.eml", "awaiting_owner_approval"), statuses)
             self.assertIn(("account-change-scam.eml", "held"), statuses)
             self.assertTrue(result.report_path.exists())
             state = (root / "data" / "state.json").read_text(encoding="utf-8")

@@ -7,7 +7,7 @@ from typing import Iterable
 from ..models import Decision
 
 
-def write_report(directory: Path, run_id: str, decisions: Iterable[Decision], stop_reason: str, tokens: int, cost: float) -> Path:
+def write_report(directory: Path, run_id: str, decisions: Iterable[Decision], stop_reason: str, tokens: int, cost: float | None, mode: str = "rules") -> Path:
     directory.mkdir(parents=True, exist_ok=True)
     path = directory / f"morning-{date.today().isoformat()}-{run_id}.md"
     decisions = list(decisions)
@@ -15,10 +15,10 @@ def write_report(directory: Path, run_id: str, decisions: Iterable[Decision], st
         "# Hisaab morning report",
         "",
         f"- Run: `{run_id}`",
-        "- Mode: `replay`",
+        f"- Mode: `{mode}`",
         f"- Stop reason: {stop_reason}",
         f"- Token use: {tokens}",
-        f"- Estimated cost: ${cost:.4f}",
+        f"- Estimated cost: {'unknown' if cost is None else f'${cost:.4f}'}",
         "",
         "## Decisions",
         "",

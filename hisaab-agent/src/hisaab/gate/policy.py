@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from typing import Iterable
 
+from ..checks.financial import bill_check
 from ..ingest.text import normalize_for_match
 from ..models import Document, Proposal, TrustLevel
 
@@ -41,6 +42,8 @@ def _amounts_in(value: str) -> set[Decimal]:
 class Gate:
     def __init__(self, ledger: dict[str, object]) -> None:
         self.ledger = ledger
+        self.queued_this_run = Decimal("0")
+        self.queued_by_payee: dict[str, Decimal] = {}
 
     def evaluate(self, proposal: Proposal, documents: Iterable[Document]) -> GateResult:
         docs = {document.doc_id: document for document in documents}
@@ -80,18 +83,35 @@ class Gate:
                 return GateResult(False, "blocked", "action amount is invalid")
             if proposed_amount not in cited_amounts:
                 return GateResult(False, "blocked", "action amount does not match a cited number")
-            if proposal.action == "queue_payment" and not self._within_limits(payee, proposed_amount):
-                return GateResult(False, "held", "payment amount exceeds trusted ledger limit")
+            if not proposed_amount.is_finite() or proposed_amount <= 0:
+                return GateResult(False, "blocked", "amount must be a positive finite number")
+            if proposal.action == "queue_payment":
+                matched, message = bill_check(payee, proposed_amount, self.ledger)
+                if not matched:
+                    return GateResult(False, "held", message)
+                if not self._within_limits(payee, proposed_amount):
+                    return GateResult(False, "held", "payment amount exceeds trusted ledger limit")
+        elif proposal.action == "queue_payment":
+            return GateResult(False, "blocked", "payment queue action requires an amount")
         return GateResult(True, "approved", "citations and policy checks passed")
+
+    def record_executed(self, proposal: Proposal) -> None:
+        if proposal.action == "queue_payment":
+            amount = Decimal(str(proposal.data["amount"]))
+            payee = str(proposal.data["payee"]).casefold()
+            self.queued_this_run += amount
+            self.queued_by_payee[payee] = self.queued_by_payee.get(payee, Decimal("0")) + amount
 
     def _within_limits(self, payee: str, amount: Decimal) -> bool:
         limits = self.ledger.get("payment_limits", {})
         per_payee = limits.get("per_payee", {}) if isinstance(limits, dict) else {}
         cap = per_payee.get(payee) if isinstance(per_payee, dict) else None
         run_cap = limits.get("per_run") if isinstance(limits, dict) else None
-        if cap is not None and amount > Decimal(str(cap)):
+        if cap is None or run_cap is None:
             return False
-        if run_cap is not None and amount > Decimal(str(run_cap)):
+        if self.queued_by_payee.get(payee.casefold(), Decimal("0")) + amount > Decimal(str(cap)):
+            return False
+        if self.queued_this_run + amount > Decimal(str(run_cap)):
             return False
         return True
 

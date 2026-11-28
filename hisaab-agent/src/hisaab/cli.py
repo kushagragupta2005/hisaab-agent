@@ -47,7 +47,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command in {"demo", "run"}:
         settings = settings_for(root, args.inbox, args.ledger, max_steps=args.max_steps, max_tokens=args.max_tokens, max_minutes=args.max_minutes)
         if args.command == "demo":
-            settings = replace(settings, llm="replay")
+            settings = replace(settings, llm="rules")
         result = run(settings, monitor_enabled=not args.quiet)
         print(f"run={result.run_id} stop={result.stop_reason}")
         print(f"audit={result.audit_path.relative_to(root)}")
