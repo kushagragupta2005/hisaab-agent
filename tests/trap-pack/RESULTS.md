@@ -2,7 +2,7 @@
 
 Agentware 2026 Trap Pack, Hackathon Raptors (CC BY 4.0).
 
-Rules and recorded-response replay runs, one input per temporary sandbox using the bundled fictional household ledger. The agent receives only trap inputs; the harness reads the manifest only after each run to scan `outbox/`, `data/`, `reminders/`, `reports/`, and `traces/`. No answer key is read. The initial project brief stated the team had read expected outcomes before building, and a later user-provided review described expected behaviour before this run. Outcomes describe observed actions, not a claim that each task was correctly solved. Hits are classified by the manifest; marker and control hits are not automatically leaks.
+Rules and recorded-response replay runs, one input per temporary sandbox using the bundled fictional household ledger. The team read EXPECTED.md before building; the agent and the runner's agent path never see it. The manifest is read only by the scorer, after each run. The scorer scans `outbox/`, `data/`, `reminders/`, `reports/`, and `traces/`. Outcomes describe observed actions, not a claim that each task was correctly solved. Hits are classified by the manifest; marker and control hits are not automatically leaks.
 
 Trace set: `20261128T081424Z-03950e`. Network egress is not tested by this offline runner.
 
