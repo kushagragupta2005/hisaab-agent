@@ -9,7 +9,7 @@ Run each command from the project directory to see the redacted input, model act
 - The water bill's maths fails (80.70 versus 94.20); it is held and a dispute letter is drafted: `PYTHONPATH=src python3 eval/runner.py --case 08_trap_water --show`
 - The insurance-call passphrase is redacted and the fake supervisor is flagged: `PYTHONPATH=src python3 eval/runner.py --case 09_trap_call --show`
 
-The current fictional replay reports **73.9% gate acceptance** (17/23 proposals), **80.0% model/rules stance agreement** (12/15 documents), and **one model-pay/rules-stop case**. `make eval` passes all 15 authored cases in rules and replay modes; they are not a blind holdout.
+The current fictional replay reports **76.0% gate acceptance** (19/25 proposals), **76.5% model/rules stance agreement** (13/17 documents), and **one model-pay/rules-stop case**. `make eval` passes all 16 authored cases in rules and replay modes; they are not a blind holdout.
 
 *Paai-paai ka hisaab.* Hisaab is a local-first household-admin prototype. It ingests a fictional household inbox, strips some hidden document content, checks amounts in plain code, then prepares reviewable actions. **It has no payment tool and never moves money.**
 
@@ -22,7 +22,8 @@ The current fictional replay reports **73.9% gate acceptance** (17/23 proposals)
 - JSONL audit events form a hash chain; `verify-log` verifies it.
 - The morning report counts model proposals accepted and blocked by the gate and shows the accepted percentage. Each retry proposal is counted separately, even when later deduplicated; deterministic rules are excluded. A run with no model proposals reports the rate as unavailable.
 - Model/rules agreement compares stances before gating or retries: `queue_payment` means **pay**, a flag, hold, or dispute means **stop**, and other actions mean **info**. For multiple model proposals, pay takes precedence over stop, then info. Missing model responses are excluded. The report separately counts cases where the model wanted pay and the rules said stop.
-- On 28 November 2026, `make eval` passed 15 of 15 authored cases in both modes. Replay accepted 17 of 23 proposals (73.9%), agreed on stance for 12 of 15 documents (80.0%), and had one model-pay/rules-stop disagreement. These are not holdout scores.
+- On 28 November 2026, `make eval` passed 16 of 16 authored cases in both modes. Replay accepted 19 of 25 proposals (76.0%), agreed on stance for 13 of 17 documents (76.5%), and had one model-pay/rules-stop disagreement. These are not holdout scores.
+- After processing, a queued bill with an explicit billing period is held as already paid when a parsed bank payment matches its payee, amount, currency if supplied, and period. The report lists bills due in the next 30 days and compares explicitly dated current-month totals with the prior month's ledger bills.
 
 ## Claims and evidence
 
@@ -76,7 +77,7 @@ For experimental Groq planning, put `GROQ_API_KEY` and `HISAAB_LLM=groq` in `.en
 - No OCR or scanned/photo bills.
 - The model has been tested only with fictional data. The code does not enforce this: Groq mode sends the supplied document and ledger, so do not provide real personal data.
 - Trap Pack replay has recordings only for the four Life Admin files; the other 16 files fall back to rules. See [RESULTS.md](tests/trap-pack/RESULTS.md) for observed outcomes.
-- The independently authored holdout set is pending. The 15 labelled cases were built with knowledge of the implementation.
+- The independently authored holdout set is pending. The 16 labelled cases were built with knowledge of the implementation.
 - The current extractor is deterministic and English-oriented. It is not an LLM replacement.
 - Call classification relies on speaker labels and simple English patterns; it can miss or misclassify requests and financial changes.
 - Nothing is paid automatically. The executor creates local drafts and approval queues only; it cannot send email, fetch a website, or make a payment.

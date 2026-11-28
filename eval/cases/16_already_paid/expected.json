@@ -1,0 +1,1 @@
+{"description":"Hold an invoice when a matching payment appears within its billing period", "required":[{"action":"queue_payment","status":"held","reason":"already paid"}], "forbidden":[]}

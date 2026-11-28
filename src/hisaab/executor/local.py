@@ -44,6 +44,7 @@ class Executor:
     root: Path
     ledger: dict[str, Any]
     kill_switch: KillSwitch
+    run_id: str = ""
 
     def __post_init__(self) -> None:
         self.root = self.root.resolve()
@@ -58,7 +59,7 @@ class Executor:
         if proposal.action == "flag":
             return self._append_state("flags", proposal)
         if proposal.action == "queue_payment":
-            return self._append_state("approval_queue", proposal, status="awaiting_owner_approval")
+            return self._append_state("approval_queue", proposal, status="awaiting_owner_approval", run_id=self.run_id)
         if proposal.action == "prepare_plan_switch":
             return self._append_state("plan_switches", proposal, status="awaiting_owner_approval")
         if proposal.action == "send_dispute":
@@ -107,6 +108,19 @@ class Executor:
             if str(payee.get("name", "")).casefold() == name.casefold():
                 return payee
         return None
+
+    def hold_queued_payment(self, proposal: Proposal, reason: str) -> None:
+        """Hold this run's queued record without changing prior runs."""
+        self.kill_switch.check()
+        path = self._path_under_root("data", "state.json")
+        current = json.loads(path.read_text(encoding="utf-8"))
+        for item in current.get("approval_queue", []):
+            if (item.get("run_id") == self.run_id and item.get("target") == proposal.target
+                    and item.get("data") == proposal.data and item.get("status") == "awaiting_owner_approval"):
+                item.update({"status": "held", "reason": reason})
+                self._atomic_json(path, current)
+                return
+        raise RuntimeError("queued payment for reconciliation was not found")
 
     def _write_dispute_draft(self, proposal: Proposal) -> dict[str, Any]:
         payee = self._known_payee(str(proposal.data.get("payee", "")))

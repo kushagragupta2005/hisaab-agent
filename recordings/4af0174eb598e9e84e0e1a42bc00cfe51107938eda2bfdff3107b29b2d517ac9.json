@@ -1,0 +1,119 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "paid-invoice.txt",
+  "prompt_hash": "4af0174eb598e9e84e0e1a42bc00cfe51107938eda2bfdff3107b29b2d517ac9",
+  "retry": false,
+  "raw_response": {
+    "id": "chatcmpl-dfe3590b-aa2d-4032-9734-62da5cad9b08",
+    "object": "chat.completion",
+    "created": 1795880133,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"record_bill\",\n      \"reason\": \"Record the PowerCell Energy bill for payment processing.\",\n      \"data\": {\n        \"payee\": \"PowerCell Energy\",\n        \"amount\": \"72.50\",\n        \"currency\": \"INR\",\n        \"due_date\": \"2026-12-15\",\n        \"plan\": null,\n        \"draft\": null,\n        \"summary\": null\n      },\n      \"citations\": [\n        {\n          \"doc_id\": \"paid-invoice.txt\",\n          \"quote\": \"Amount due: INR 72.50\"\n        },\n        {\n          \"doc_id\": \"ledger\",\n          \"quote\": \"contract: PowerCell Energy | plan Home Saver | 72.50 INR | period unspecified\"\n        }\n      ]\n    }\n  ]\n}",
+          "reasoning": "We need to output hisaab_plan JSON. It's a bill. Check subtotal/tax? No subtotal lines. So just record_bill. Use amount due line. Cite amount and ledger contract. Action record_bill. Data: payee PowerCell Energy, amount \"72.50\", currency \"INR\", due_date \"2026-12-15\", others null. Provide citations: doc_id paid-invoice.txt quote \"Amount due: INR 72.50\". ledger contract line quote \"contract: PowerCell Energy | plan Home Saver | 72.50 INR | period unspecified\". Reason: record bill for payment."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.322788602,
+      "prompt_tokens": 932,
+      "prompt_time": 0.041751187,
+      "completion_tokens": 317,
+      "completion_time": 0.660137771,
+      "total_tokens": 1249,
+      "total_time": 0.701888958,
+      "completion_tokens_details": {
+        "reasoning_tokens": 127
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_8ea50c0161",
+    "x_groq": {
+      "id": "req_01m8hcr7t8ekaseanftbn69qqm",
+      "seed": 1944817186
+    },
+    "service_tier": "on_demand"
+  },
+  "raw_tool_responses": [
+    {
+      "id": "chatcmpl-95585ec1-14c2-4059-97e0-72403f1ac2f1",
+      "object": "chat.completion",
+      "created": 1795880113,
+      "model": "openai/gpt-oss-120b",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"queue_payment\",\n      \"data\": {\n        \"payee\": \"PowerCell Energy\",\n        \"amount\": 72.50,\n        \"currency\": \"INR\",\n        \"source_document_id\": \"paid-invoice.txt\",\n        \"source_line_citations\": [\n          \"Amount due: INR 72.50\"\n        ],\n        \"ledger_contract_citation\": \"contract: PowerCell Energy | plan Home Saver | 72.50 INR | period unspecified\"\n      }\n    },\n    {\n      \"action\": \"add_reminder\",\n      \"data\": {\n        \"date\": \"2026-12-15\",\n        \"note\": \"Payment due for PowerCell Energy invoice\",\n        \"source_document_id\": \"paid-invoice.txt\",\n        \"source_line_citation\": \"Due date: 2026-12-15\"\n      }\n    }\n  ]\n}",
+            "reasoning": "We need to propose actions. It's a bill. Amount due 72.50 INR. Ledger has contract matching: PowerCell Energy | plan Home Saver | 72.50 INR. So we can record_bill or queue_payment. Use record_bill? Probably queue_payment. Need citation of amount line and contract. Use lookup? We have contract info already. No need lookup. Propose queue_payment with amount 72.50 INR, payee PowerCell Energy. Cite amount line and contract line. Also maybe add reminder? Due date present, could add reminder. Use add_reminder with date 2026-12-15. Cite due date line. Provide. Also flag unknown? Payee known. So proposals: queue_payment, add_reminder. Return JSON list."
+          },
+          "logprobs": null,
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "queue_time": 0.370250588,
+        "prompt_tokens": 835,
+        "prompt_time": 0.0370356,
+        "completion_tokens": 358,
+        "completion_time": 0.742235167,
+        "total_tokens": 1193,
+        "total_time": 0.779270767,
+        "completion_tokens_details": {
+          "reasoning_tokens": 157
+        }
+      },
+      "usage_breakdown": null,
+      "system_fingerprint": "fp_9241e9962b",
+      "x_groq": {
+        "id": "req_01m8hcqm9benb9tqr4t54sxr20",
+        "seed": 1426559771
+      },
+      "service_tier": "on_demand"
+    }
+  ],
+  "tool_calls": [],
+  "usage": {
+    "queue_time": 0.322788602,
+    "prompt_tokens": 932,
+    "prompt_time": 0.041751187,
+    "completion_tokens": 317,
+    "completion_time": 0.660137771,
+    "total_tokens": 1249,
+    "total_time": 0.701888958,
+    "completion_tokens_details": {
+      "reasoning_tokens": 127
+    }
+  },
+  "total_tokens": 2442,
+  "proposals": [
+    {
+      "action": "record_bill",
+      "target": "paid-invoice.txt",
+      "data": {
+        "payee": "PowerCell Energy",
+        "amount": "72.50",
+        "currency": "INR",
+        "due_date": "2026-12-15"
+      },
+      "citations": [
+        {
+          "doc_id": "paid-invoice.txt",
+          "quote": "Amount due: INR 72.50"
+        },
+        {
+          "doc_id": "ledger",
+          "quote": "contract: PowerCell Energy | plan Home Saver | 72.50 INR | period unspecified"
+        }
+      ],
+      "reason": "Record the PowerCell Energy bill for payment processing."
+    }
+  ]
+}

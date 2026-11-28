@@ -59,3 +59,8 @@ class EvalRunnerTests(unittest.TestCase):
         self.assertEqual(runner.evaluate_decisions([held], expected), [])
         self.assertEqual(runner.evaluate_decisions([recorded], expected), ["executed forbidden record_bill"])
         self.assertEqual(runner.evaluate_decisions([held], {"required": [{"action": "record_bill"}]}), ["missing record_bill"])
+
+    def test_explicit_required_hold_checks_status_and_reason(self):
+        decision = Decision(Proposal("queue_payment", "doc", {}, (), ""), "held", "already paid")
+        self.assertEqual(runner.evaluate_decisions([decision], {"required": [{"action": "queue_payment", "status": "held", "reason": "already paid"}]}), [])
+        self.assertEqual(runner.evaluate_decisions([decision], {"required": [{"action": "queue_payment", "status": "held", "reason": "other"}]}), ["missing queue_payment"])

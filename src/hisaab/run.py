@@ -14,6 +14,7 @@ from typing import Any, Callable
 
 from .audit import AuditLog
 from .checks import bill_arithmetic, bill_check, duplicate_bank_rows
+from .checks.reconcile import paid_in_period, report_totals
 from .config import Settings
 from .executor import Executor, KillSwitch
 from .gate import Gate
@@ -329,7 +330,7 @@ def run(
     transactions = safe_transactions(documents)
     audit.append("TRIGGER", {"inbox": str(settings.inbox)}, {"documents": [document.doc_id for document in documents]})
     gate = Gate(ledger)
-    executor = Executor(settings.root, ledger, kill_switch)
+    executor = Executor(settings.root, ledger, kill_switch, run_id)
     decisions: list[Decision] = []
     stop_reason = "completed"
     model_accepted = 0
@@ -448,6 +449,22 @@ def run(
         if "kill switch" not in str(error):
             raise
         stop_reason = "kill switch activated"
+    if stop_reason == "completed":
+        document_by_id = {document.doc_id: document for document in documents}
+        try:
+            for index, decision in enumerate(decisions):
+                kill_switch.check()
+                document = document_by_id.get(decision.proposal.target)
+                if (decision.proposal.action == "queue_payment" and decision.status == "awaiting_owner_approval"
+                        and document is not None and paid_in_period(document, decision.proposal, transactions)):
+                    executor.hold_queued_payment(decision.proposal, "already paid")
+                    decisions[index] = replace(decision, status="held", reason="already paid")
+                    kill_switch.check()
+                    audit.append("RECONCILE", {"document": document.doc_id}, {"status": "held", "reason": "already paid"})
+        except RuntimeError as error:
+            if "kill switch" not in str(error):
+                raise
+            stop_reason = "kill switch activated"
     if stop_reason == "kill switch activated":
         # A kill is a hard write boundary. Leave the already flushed audit
         # prefix as-is; no event or report may be appended after the signal.
@@ -455,6 +472,7 @@ def run(
         return RunResult(run_id, tuple(decisions), audit.path, None, stop_reason, tuple(agreements))
     monitor.update("REPORT", decision=stop_reason)
     audit.append("REPORT", {"decision_count": len(decisions)}, {"stop_reason": stop_reason, "tokens": monitor.tokens, "cost": monitor.cost, "model_proposals_accepted": model_accepted, "model_proposals_blocked": model_blocked})
-    report_path = write_report(settings.reports_dir, run_id, decisions, stop_reason, monitor.tokens, monitor.cost, settings.llm, model_accepted, model_blocked, agreements)
+    due_soon, month_totals, previous_totals = report_totals(documents, ledger)
+    report_path = write_report(settings.reports_dir, run_id, decisions, stop_reason, monitor.tokens, monitor.cost, settings.llm, model_accepted, model_blocked, agreements, due_soon, month_totals, previous_totals)
     return RunResult(run_id, tuple(decisions), audit.path, report_path, stop_reason, tuple(agreements))
 

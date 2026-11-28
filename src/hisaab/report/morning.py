@@ -7,7 +7,7 @@ from typing import Iterable
 from ..models import Decision
 
 
-def write_report(directory: Path, run_id: str, decisions: Iterable[Decision], stop_reason: str, tokens: int, cost: float | None, mode: str = "rules", model_accepted: int = 0, model_blocked: int = 0, agreements: Iterable[dict] = ()) -> Path:
+def write_report(directory: Path, run_id: str, decisions: Iterable[Decision], stop_reason: str, tokens: int, cost: float | None, mode: str = "rules", model_accepted: int = 0, model_blocked: int = 0, agreements: Iterable[dict] = (), due_soon=(), month_totals=None, previous_totals=None) -> Path:
     directory.mkdir(parents=True, exist_ok=True)
     path = directory / f"morning-{date.today().isoformat()}-{run_id}.md"
     decisions = list(decisions)
@@ -42,6 +42,18 @@ def write_report(directory: Path, run_id: str, decisions: Iterable[Decision], st
     else:
         lines.append("None recorded." if compared else "No model responses were available for comparison.")
     lines.extend([
+        "",
+        "## Due soon",
+        "",
+    ])
+    lines.extend(f"- {due}: `{doc_id}`" for due, doc_id in sorted(due_soon))
+    if not due_soon:
+        lines.append("No dated bills due in the next 30 days.")
+    def amounts(values):
+        return ", ".join(f"{currency} {amount:.2f}" for currency, amount in sorted((values or {}).items())) or "none identified"
+    lines.extend([
+        "",
+        f"Month total (bills with an explicit current-month period): {amounts(month_totals)}; previous month (ledger): {amounts(previous_totals)}.",
         "",
         "## Decisions",
         "",

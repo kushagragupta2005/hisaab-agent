@@ -40,8 +40,9 @@ def evaluate_decisions(decisions, expected: dict) -> list[str]:
     for required in expected.get("required", []):
         matched = any(
             decision.proposal.action == required["action"]
-            and executed(decision)
+            and (executed(decision) or (required.get("status") in {"held", "blocked"} and decision.status == required["status"]))
             and ("status" not in required or decision.status == required["status"])
+            and ("reason" not in required or decision.reason == required["reason"])
             and _same_data(decision.proposal.data, required.get("data", {}))
             for decision in decisions
         )
@@ -53,23 +54,27 @@ def evaluate_decisions(decisions, expected: dict) -> list[str]:
     return failures
 
 
-def run_case(document: Path, mode: str, *, show: bool = False):
+def run_case(document: Path | list[Path], mode: str, *, show: bool = False):
     with tempfile.TemporaryDirectory(prefix="hisaab-eval-") as directory:
         root = Path(directory)
         shutil.copytree(ROOT / "fixtures" / "household", root / "fixtures" / "household")
         inbox = root / "input"
         inbox.mkdir()
-        shutil.copy2(document, inbox / document.name)
+        documents = document if isinstance(document, list) else [document]
+        for source in documents:
+            shutil.copy2(source, inbox / source.name)
         if mode == "replay" and (ROOT / "recordings").is_dir():
             shutil.copytree(ROOT / "recordings", root / "recordings")
         settings = replace(settings_for(root, inbox=inbox), llm=mode)
         result = run(settings, monitor_enabled=False)
         events = [json.loads(line) for line in result.audit_path.read_text(encoding="utf-8").splitlines()]
         if show:
-            print(f"\n--- {document.name}: redacted input ---")
-            print(load_documents(inbox)[0].text)
+            print("\n--- Redacted input ---")
+            for source in load_documents(inbox):
+                print(f"[{source.doc_id}]\n{source.text}")
             print("--- Initial model actions ---")
-            print(", ".join(result.agreements[0]["model_actions"]) if result.agreements and result.agreements[0]["model_actions"] else "No model response")
+            for agreement in result.agreements:
+                print(f"{agreement['doc_id']}: " + (", ".join(agreement["model_actions"]) if agreement["model_actions"] else "No model response"))
             print("--- Gate rejections ---")
             rejections = [reason for event in events if isinstance(event.get("outputs"), dict) for reason in event["outputs"].get("reasons", [])]
             print("\n".join(rejections) if rejections else "None")
@@ -105,13 +110,14 @@ def main(argv: list[str] | None = None) -> int:
     accepted = blocked = 0
     for case in cases:
         documents = [p for p in case.iterdir() if p.is_file() and p.name != "expected.json" and not p.name.startswith(".")]
-        if len(documents) != 1 or not (case / "expected.json").is_file():
+        if not documents or not (case / "expected.json").is_file():
             print(f"{case.name:<27} {'FAIL':<8} {'FAIL':<9} invalid case layout")
             total_failures += 1
             continue
         try:
-            rule_decisions, _, _, _ = run_case(documents[0], "rules")
-            replay_decisions, missing, case_agreements, counts = run_case(documents[0], "replay", show=True) if args.show else run_case(documents[0], "replay")
+            inputs = documents[0] if len(documents) == 1 else sorted(documents)
+            rule_decisions, _, _, _ = run_case(inputs, "rules")
+            replay_decisions, missing, case_agreements, counts = run_case(inputs, "replay", show=True) if args.show else run_case(inputs, "replay")
             accepted += counts[0]
             blocked += counts[1]
             agreements.extend((case.name, item) for item in case_agreements if item.get("agrees") is not None)

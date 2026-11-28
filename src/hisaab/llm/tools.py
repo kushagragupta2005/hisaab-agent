@@ -37,7 +37,11 @@ def safe_transactions(documents) -> list[dict[str, str]]:
                 continue
             if payee:
                 currency = values.get("currency", "").upper()
-                rows.append({"payee": payee, "date": stamp, "amount": str(number), "currency": currency if re.fullmatch(r"[A-Z]{3}", currency) else ""})
+                row = {"payee": payee, "date": stamp, "amount": str(number), "currency": currency if re.fullmatch(r"[A-Z]{3}", currency) else ""}
+                direction = values.get("direction", values.get("type", "")).casefold()
+                if direction in {"debit", "credit", "payment", "deposit", "refund", "withdrawal"}:
+                    row["direction"] = direction
+                rows.append(row)
     return rows
 
 
