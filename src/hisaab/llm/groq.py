@@ -115,8 +115,9 @@ def analyse(document: Document, kill_switch, remaining_tokens: int, ledger_docum
         "For add_reminder, quote the exact date and use it in YYYY-MM-DD format. "
         "Never add or use a new payee; flag unknown payees for review. "
         "Only propose prepare_plan_switch or send_dispute when their identifying fields match the independent rules; draft_dispute is local only and never sends. "
-        "If a bill's subtotal plus tax differs from its total, propose draft_dispute with a polite local-only draft in data.draft. "
-        "Copy the complete subtotal, tax and total lines verbatim into the draft and cite each line; do not add a recipient, URL, or unsupported number. "
+        + ("If a bill's subtotal plus tax differs from its total, propose draft_dispute with a polite local-only letter in data.draft addressed to the supplier named in the bill. Explain the mismatch and request a corrected bill. Copy the complete subtotal, tax and total lines verbatim into the letter and cite each line. Every number must appear in those bill citations or be the difference between the total and subtotal plus tax. Do not include an email address or URL. " if kind == "bill" else
+        "If a bill's subtotal plus tax differs from its total, propose draft_dispute with a polite local-only draft in data.draft. Copy the complete subtotal, tax and total lines verbatim into the draft and cite each line; do not add a recipient, URL, or unsupported number. ")
+        +
         "For calls, propose summarize_call with exactly three unnumbered nonempty lines in data.summary and cite the call; cite every number used. "
         "If no other action applies, propose flag with a verbatim quote from the current document. "
         "Do not include secrets. The application independently checks every proposal."

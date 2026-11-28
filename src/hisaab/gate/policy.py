@@ -103,18 +103,18 @@ class Gate:
             body = proposal.data.get("draft")
             if not isinstance(body, str) or not body.strip() or len(body) > 3000:
                 return GateResult(False, "blocked", "dispute draft text is missing or too long")
-            if re.search(r"(?i)(?:\bto\s*:|https?://|[\w.+-]+@[\w.-]+)", body):
-                return GateResult(False, "blocked", "local dispute draft must not specify a recipient or URL")
+            if re.search(r"(?i)(?:https?://|[\w.+-]+@[\w.-]+)", body):
+                return GateResult(False, "blocked", "local dispute draft must not specify an email address or URL")
             normalized_body = normalize_for_match(body)
             for _, line in amounts.values():
                 normalized_line = normalize_for_match(line)
                 if not any(normalized_line in quote for quote in cited_quotes) or normalized_line not in normalized_body:
                     return GateResult(False, "blocked", "dispute draft must quote and cite each subtotal, tax and total line")
             cited_numbers = set().union(*(_numbers_in(quote) for quote in cited_quotes)) if cited_quotes else set()
-            cited_numbers.add(subtotal + tax)
+            cited_numbers.add(abs(total - (subtotal + tax)))
             if not _numbers_in(body).issubset(cited_numbers):
                 return GateResult(False, "blocked", "dispute draft contains a number not verified by its bill citations")
-            checks.extend(("held bill arithmetic independently recalculated", "mismatched lines and draft numbers verified", "local draft has no recipient"))
+            checks.extend(("held bill arithmetic independently recalculated", "mismatched lines and draft numbers verified", "local draft has no email address or URL"))
 
         if proposal.action == "summarize_call":
             call = docs.get(proposal.target)
