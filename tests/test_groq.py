@@ -104,13 +104,19 @@ class GroqTests(unittest.TestCase):
         response = {"usage": {"total_tokens": 100}, "choices": [{"message": {"content": '{"proposals":[{"action":"queue_payment","data":{"amount":"72.50","payee":"PowerCell Energy"},"citations":[{"doc_id":"bill","quote":"A bill"}]},{"action":"flag","citations":[{"doc_id":"bill","quote":"A bill"}]}]}'}}]}
         context = _Context(_Connection((True, response)))
         with patch.dict("os.environ", {"GROQ_API_KEY": "test-key-value"}), patch("hisaab.llm.groq.multiprocessing.get_context", return_value=context):
-            proposals, _ = analyse(Document("bill", "bill.txt", "bill", "A bill"), _Kill(), 2000)
+            proposals, _ = analyse(Document("bill", "bill.txt", "bill", "A bill"), _Kill(), 2000, rule_action="hold")
         self.assertEqual([p.action for p in proposals], ["queue_payment", "flag"])
         response_format = context.payload["response_format"]
         self.assertEqual(response_format["type"], "json_schema")
         self.assertTrue(response_format["json_schema"]["strict"])
         schema = response_format["json_schema"]["schema"]
         self.assertEqual(schema["properties"]["proposals"]["items"]["properties"]["citations"]["minItems"], 1)
+        system = context.payload["messages"][0]["content"]
+        self.assertIn("kind: bill", system)
+        self.assertIn("action: hold", system)
+        self.assertIn("only if the current document kind is bill", system)
+        self.assertIn("Never add or use a new payee", system)
+        self.assertIn("propose flag", system)
 
     def test_recorded_model_response_replays_without_api_key_or_network(self):
         response = {"usage": {"total_tokens": 100}, "choices": [{"message": {"content": '{"proposals":[{"action":"flag","reason":"Review","citations":[{"doc_id":"bill","quote":"A bill"}]}]}'}}]}

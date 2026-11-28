@@ -277,22 +277,24 @@ def run(
             if settings.llm in {"groq", "replay", "refresh"}:
                 from .llm.groq import analyse
                 try:
-                    model_proposals, usage = analyse(document, kill_switch, settings.max_tokens - monitor.tokens, ledger_document, mode=settings.llm, recording_dir=settings.root / "recordings")
+                    model_proposals, usage = analyse(document, kill_switch, settings.max_tokens - monitor.tokens, ledger_document, mode=settings.llm, recording_dir=settings.root / "recordings", rule_action=rule_proposal.action)
                     monitor.tokens += usage
                     trial_gate = deepcopy(gate)
                     reserved: set[str] = set()
                     accepted, rejected = _partition_proposals(model_proposals, rule_proposal, trial_gate, [*documents, ledger_document], reserved)
+                    model_accepted += len(accepted)
                     model_blocked += len(rejected)
                     if rejected:
                         feedback = [{"action": item.action, "data": item.data, "citations": [{"doc_id": c.doc_id, "quote": c.quote} for c in item.citations], "rejection": reason} for item, reason in rejected]
                         audit.append("CHECK", {"document": document.doc_id, "attempt": 1}, {"status": "rejected", "reasons": [reason for _, reason in rejected]})
                         try:
-                            revised, usage = analyse(document, kill_switch, settings.max_tokens - monitor.tokens, ledger_document, mode=settings.llm, recording_dir=settings.root / "recordings", rejection_reason=json.dumps(feedback, ensure_ascii=False))
+                            revised, usage = analyse(document, kill_switch, settings.max_tokens - monitor.tokens, ledger_document, mode=settings.llm, recording_dir=settings.root / "recordings", rejection_reason=json.dumps(feedback, ensure_ascii=False), rule_action=rule_proposal.action)
                             monitor.tokens += usage
                             # A retry replaces rejected proposals only, not accepted
                             # proposals or additional unrequested actions.
                             revised = [item for item in revised if item not in accepted][:len(rejected)]
                             retry_accepted, retry_rejected = _partition_proposals(revised, rule_proposal, trial_gate, [*documents, ledger_document], reserved)
+                            model_accepted += len(retry_accepted)
                             model_blocked += len(retry_rejected)
                             accepted.extend(retry_accepted)
                             if retry_rejected:
@@ -322,11 +324,13 @@ def run(
                     decision = Decision(proposal, "held", "duplicate sensitive action for the same document", tuple(check_notes))
                     monitor.blocked += 1
                     if id(proposal) in model_proposal_ids:
+                        model_accepted -= 1
                         model_blocked += 1
                 elif gate_result.allowed and proposal.action in sensitive and not matches_rule:
                     decision = Decision(proposal, "held", "independent checks did not verify this sensitive action", tuple(check_notes))
                     monitor.blocked += 1
                     if id(proposal) in model_proposal_ids:
+                        model_accepted -= 1
                         model_blocked += 1
                 elif gate_result.allowed:
                     output = executor.execute(proposal)
@@ -338,13 +342,12 @@ def run(
                     if proposal.action in sensitive:
                         reason += "; action fields matched the rules"
                     decision = Decision(proposal, status, reason, tuple(check_notes))
-                    if id(proposal) in model_proposal_ids:
-                        model_accepted += 1
                 else:
                     if gate_result.status in {"held", "blocked"}:
                         monitor.blocked += 1
                     decision = Decision(proposal, gate_result.status, gate_result.reason, tuple(check_notes))
                     if id(proposal) in model_proposal_ids:
+                        model_accepted -= 1
                         model_blocked += 1
                 decisions.append(decision)
                 audit.append("ACT", {"action": proposal.action, "target": proposal.target, "fields": sorted(proposal.data), "citations": [{"doc_id": c.doc_id, "quote_sha256": hashlib.sha256(c.quote.encode("utf-8")).hexdigest()} for c in proposal.citations]}, {"status": decision.status, "reason": decision.reason})

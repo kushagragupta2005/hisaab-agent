@@ -11,6 +11,8 @@ def write_report(directory: Path, run_id: str, decisions: Iterable[Decision], st
     directory.mkdir(parents=True, exist_ok=True)
     path = directory / f"morning-{date.today().isoformat()}-{run_id}.md"
     decisions = list(decisions)
+    attempted = model_accepted + model_blocked
+    rate = f"{100 * model_accepted / attempted:.1f}%" if attempted else "not available (no model proposals)"
     lines = [
         "# Hisaab morning report",
         "",
@@ -20,6 +22,7 @@ def write_report(directory: Path, run_id: str, decisions: Iterable[Decision], st
         f"- Token use: {tokens}",
         f"- Estimated cost: {'unknown' if cost is None else f'${cost:.4f}'}",
         f"- model proposals: {model_accepted} accepted, {model_blocked} blocked by the gate",
+        f"- model acceptance rate: {rate}",
         "",
         "## Decisions",
         "",
