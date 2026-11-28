@@ -10,6 +10,7 @@
 - The executor writes local state, draft email, `.ics` reminders, and an approval queue. It has no HTTP or money-transfer capability; audit and report modules write separately.
 - JSONL audit events form a hash chain; `verify-log` verifies it.
 - The morning report counts model proposals accepted and blocked by the gate and shows the accepted percentage. Each retry proposal is counted separately, even when later deduplicated; deterministic rules are excluded. A run with no model proposals reports the rate as unavailable.
+- Model/rules agreement compares the model's first proposed action, before gating or retries, with the rules' action for each document. Missing model responses are excluded, and disagreements are listed separately from gate acceptance.
 - On the nine refreshed fictional documents (five household fixtures and four Life Admin traps), replay accepted 9 of 11 model proposals, or 81.8%. This is a small test batch, not a holdout score.
 
 ## 15-minute setup

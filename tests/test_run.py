@@ -104,6 +104,25 @@ class RunTests(unittest.TestCase):
             self.assertEqual([decision.status for decision in result.decisions], ["awaiting_owner_approval", "flagged"])
             self.assertIn("not present", analyse.call_args.kwargs["rejection_reason"])
 
+    def test_agreement_uses_first_model_action_before_gate_and_retry(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            self._fixture_root(root)
+            inbox = root / "input"
+            inbox.mkdir()
+            shutil.copy2(PROJECT / "fixtures/household/inbox/powercell-november.eml", inbox)
+            target = "powercell-november.eml"
+            bad = Proposal("flag", target, {}, (Citation(target, "not in document"),), "First model action")
+            corrected = Proposal("flag", target, {}, (Citation(target, "Amount due: INR 72.50"),), "Corrected")
+            with patch("hisaab.llm.groq.analyse", side_effect=[([bad], 10), ([corrected], 10)]):
+                result = run(replace(settings_for(root, inbox=inbox), llm="groq"), monitor_enabled=False)
+            self.assertEqual(result.agreements[0]["rules_action"], "queue_payment")
+            self.assertEqual(result.agreements[0]["model_action"], "flag")
+            self.assertIs(result.agreements[0]["agrees"], False)
+            report = result.report_path.read_text(encoding="utf-8")
+            self.assertIn("model/rules agreement: 0/1 (0.0%)", report)
+            self.assertIn("| powercell-november.eml | queue_payment | flag |", report)
+
     def test_accepted_proposals_survive_rejected_retry(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

@@ -68,7 +68,7 @@ def run_case(document: Path, mode: str):
             any(message in str(event.get("outputs", {}).get("reason", "")) for message in ("no model recording matches", "model recording is invalid"))
             for event in events if isinstance(event.get("outputs"), dict)
         )
-        return result.decisions, missing
+        return result.decisions, missing, result.agreements
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -83,6 +83,7 @@ def main(argv: list[str] | None = None) -> int:
     print(f"{'Case':<27} {'Rules':<8} {'Replay':<9} Details")
     print("-" * 88)
     total_failures = total_missing = 0
+    agreements = []
     for case in cases:
         documents = [p for p in case.iterdir() if p.is_file() and p.name != "expected.json" and not p.name.startswith(".")]
         if len(documents) != 1 or not (case / "expected.json").is_file():
@@ -90,8 +91,9 @@ def main(argv: list[str] | None = None) -> int:
             total_failures += 1
             continue
         try:
-            rule_decisions, _ = run_case(documents[0], "rules")
-            replay_decisions, missing = run_case(documents[0], "replay")
+            rule_decisions, _, _ = run_case(documents[0], "rules")
+            replay_decisions, missing, case_agreements = run_case(documents[0], "replay")
+            agreements.extend((case.name, item) for item in case_agreements if item.get("agrees") is not None)
             # Labels are read only by the scorer after both agent runs.
             expected = json.loads((case / "expected.json").read_text(encoding="utf-8"))
             rules_failures = evaluate_decisions(rule_decisions, expected)
@@ -106,6 +108,19 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{case.name:<27} {'FAIL':<8} {'FAIL':<9} {type(error).__name__}")
             total_failures += 1
     print(f"\n{len(cases)} cases; {total_failures} failures; {total_missing} replay recordings missing")
+    same = sum(item.get("agrees") is True for _, item in agreements)
+    if agreements:
+        print(f"Model/rules agreement: {same}/{len(agreements)} ({100 * same / len(agreements):.1f}%)")
+        print("\nDisagreements:")
+        print(f"{'Case':<27} {'Rules':<22} Model main action")
+        disagreements = [(name, item) for name, item in agreements if item.get("agrees") is False]
+        if disagreements:
+            for name, item in disagreements:
+                print(f"{name:<27} {str(item['rules_action']):<22} {item['model_action']}")
+        else:
+            print("None")
+    else:
+        print("Model/rules agreement: unavailable (no model responses)")
     return 1 if total_failures or total_missing else 0
 
 

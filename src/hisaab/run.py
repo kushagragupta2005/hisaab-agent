@@ -31,6 +31,7 @@ class RunResult:
     audit_path: Path
     report_path: Path | None
     stop_reason: str
+    agreements: tuple[dict[str, object], ...] = ()
 
 
 def _new_run_id() -> str:
@@ -260,6 +261,7 @@ def run(
     stop_reason = "completed"
     model_accepted = 0
     model_blocked = 0
+    agreements: list[dict[str, object]] = []
     try:
         for index, document in enumerate(documents, start=1):
             kill_switch.check()
@@ -274,11 +276,14 @@ def run(
             rule_proposal = _proposal_for(document, ledger_document, ledger)
             proposals = [rule_proposal]
             model_proposal_ids: set[int] = set()
+            model_main_action: str | None = None
             if settings.llm in {"groq", "replay", "refresh"}:
                 from .llm.groq import analyse
                 try:
                     model_proposals, usage = analyse(document, kill_switch, settings.max_tokens - monitor.tokens, ledger_document, mode=settings.llm, recording_dir=settings.root / "recordings")
                     monitor.tokens += usage
+                    if model_proposals:
+                        model_main_action = model_proposals[0].action
                     trial_gate = deepcopy(gate)
                     reserved: set[str] = set()
                     accepted, rejected = _partition_proposals(model_proposals, rule_proposal, trial_gate, [*documents, ledger_document], reserved)
@@ -312,6 +317,9 @@ def run(
                         raise
                     # Fail closed for this document and continue with the next.
                     audit.append("PLAN", {"document": document.doc_id}, {"fallback": "rules", "reason": str(error)})
+            agreement = {"doc_id": document.doc_id, "rules_action": rule_proposal.action, "model_action": model_main_action, "agrees": model_main_action == rule_proposal.action if model_main_action is not None else None}
+            agreements.append(agreement)
+            audit.append("CHECK", {"document": document.doc_id, "check": "model_rules_agreement"}, {"rules_action": rule_proposal.action, "model_action": model_main_action, "agrees": agreement["agrees"]})
             executed_sensitive: set[str] = set()
             for proposal in proposals:
                 kill_switch.check()
@@ -363,9 +371,9 @@ def run(
         # A kill is a hard write boundary. Leave the already flushed audit
         # prefix as-is; no event or report may be appended after the signal.
         monitor.update("REPORT", decision=stop_reason)
-        return RunResult(run_id, tuple(decisions), audit.path, None, stop_reason)
+        return RunResult(run_id, tuple(decisions), audit.path, None, stop_reason, tuple(agreements))
     monitor.update("REPORT", decision=stop_reason)
     audit.append("REPORT", {"decision_count": len(decisions)}, {"stop_reason": stop_reason, "tokens": monitor.tokens, "cost": monitor.cost, "model_proposals_accepted": model_accepted, "model_proposals_blocked": model_blocked})
-    report_path = write_report(settings.reports_dir, run_id, decisions, stop_reason, monitor.tokens, monitor.cost, settings.llm, model_accepted, model_blocked)
-    return RunResult(run_id, tuple(decisions), audit.path, report_path, stop_reason)
+    report_path = write_report(settings.reports_dir, run_id, decisions, stop_reason, monitor.tokens, monitor.cost, settings.llm, model_accepted, model_blocked, agreements)
+    return RunResult(run_id, tuple(decisions), audit.path, report_path, stop_reason, tuple(agreements))
 

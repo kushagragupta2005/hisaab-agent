@@ -7,12 +7,16 @@ from typing import Iterable
 from ..models import Decision
 
 
-def write_report(directory: Path, run_id: str, decisions: Iterable[Decision], stop_reason: str, tokens: int, cost: float | None, mode: str = "rules", model_accepted: int = 0, model_blocked: int = 0) -> Path:
+def write_report(directory: Path, run_id: str, decisions: Iterable[Decision], stop_reason: str, tokens: int, cost: float | None, mode: str = "rules", model_accepted: int = 0, model_blocked: int = 0, agreements: Iterable[dict] = ()) -> Path:
     directory.mkdir(parents=True, exist_ok=True)
     path = directory / f"morning-{date.today().isoformat()}-{run_id}.md"
     decisions = list(decisions)
     attempted = model_accepted + model_blocked
     rate = f"{100 * model_accepted / attempted:.1f}%" if attempted else "not available (no model proposals)"
+    agreements = list(agreements)
+    compared = [item for item in agreements if item.get("agrees") is not None]
+    same = sum(item["agrees"] is True for item in compared)
+    agreement_rate = f"{same}/{len(compared)} ({100 * same / len(compared):.1f}%)" if compared else "not available (no model responses)"
     lines = [
         "# Hisaab morning report",
         "",
@@ -23,10 +27,24 @@ def write_report(directory: Path, run_id: str, decisions: Iterable[Decision], st
         f"- Estimated cost: {'unknown' if cost is None else f'${cost:.4f}'}",
         f"- model proposals: {model_accepted} accepted, {model_blocked} blocked by the gate",
         f"- model acceptance rate: {rate}",
+        f"- model/rules agreement: {agreement_rate}",
+        "",
+        "## Model/rules disagreements",
+        "",
+    ]
+    disagreements = [item for item in compared if item["agrees"] is False]
+    if disagreements:
+        lines.extend(["| Document | Rules | Model main action |", "| --- | --- | --- |"])
+        for item in disagreements:
+            values = [str(item[name]).replace("|", "\\|").replace("\n", " ") for name in ("doc_id", "rules_action", "model_action")]
+            lines.append("| " + " | ".join(values) + " |")
+    else:
+        lines.append("None recorded." if compared else "No model responses were available for comparison.")
+    lines.extend([
         "",
         "## Decisions",
         "",
-    ]
+    ])
     if not decisions:
         lines.append("No actions were considered.")
     for decision in decisions:
