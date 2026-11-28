@@ -44,7 +44,7 @@ def _stance(actions: list[str]) -> str | None:
         return None
     if "queue_payment" in actions:
         return "pay"
-    if any(action in {"hold", "draft_dispute", "send_dispute"} for action in actions):
+    if any(action in {"hold", "flag", "draft_dispute", "send_dispute"} for action in actions):
         return "stop"
     return "info"
 

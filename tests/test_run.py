@@ -157,10 +157,11 @@ class RunTests(unittest.TestCase):
             self.assertIs(result.agreements[0]["agrees"], False)
             report = result.report_path.read_text(encoding="utf-8")
             self.assertIn("model/rules agreement: 0/1 (0.0%)", report)
-            self.assertIn("| powercell-november.eml | pay (queue_payment) | info (flag) |", report)
+            self.assertIn("| powercell-november.eml | pay (queue_payment) | stop (flag) |", report)
 
     def test_stance_considers_all_proposals_and_highlights_pay_against_stop(self) -> None:
-        self.assertEqual(_stance(["flag", "summarize_call"]), "info")
+        self.assertEqual(_stance(["summarize_call"]), "info")
+        self.assertEqual(_stance(["flag", "summarize_call"]), "stop")
         self.assertEqual(_stance(["flag", "draft_dispute"]), "stop")
         self.assertEqual(_stance(["flag", "hold", "queue_payment"]), "pay")
         self.assertIsNone(_stance([]))

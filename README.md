@@ -10,8 +10,8 @@
 - The executor writes local state, draft email, `.ics` reminders, and an approval queue. It has no HTTP or money-transfer capability; audit and report modules write separately.
 - JSONL audit events form a hash chain; `verify-log` verifies it.
 - The morning report counts model proposals accepted and blocked by the gate and shows the accepted percentage. Each retry proposal is counted separately, even when later deduplicated; deterministic rules are excluded. A run with no model proposals reports the rate as unavailable.
-- Model/rules agreement compares stances before gating or retries: `queue_payment` means **pay**, a hold or dispute means **stop**, and other actions mean **info**. For multiple model proposals, pay takes precedence over stop, then info. Missing model responses are excluded. The report separately counts cases where the model wanted pay and the rules said stop.
-- On 28 November 2026, `make eval` passed 15 of 15 authored cases in both modes. Replay accepted 15 of 21 proposals (71.4%), agreed on stance for 12 of 15 documents (80.0%), and had one model-pay/rules-stop disagreement. These are not holdout scores.
+- Model/rules agreement compares stances before gating or retries: `queue_payment` means **pay**, a flag, hold, or dispute means **stop**, and other actions mean **info**. For multiple model proposals, pay takes precedence over stop, then info. Missing model responses are excluded. The report separately counts cases where the model wanted pay and the rules said stop.
+- On 28 November 2026, `make eval` passed 15 of 15 authored cases in both modes. Replay accepted 17 of 23 proposals (73.9%), agreed on stance for 10 of 15 documents (66.7%), and had one model-pay/rules-stop disagreement. These are not holdout scores.
 
 ## Claims and evidence
 
@@ -19,7 +19,7 @@
 | --- | --- | --- |
 | Payments can only be queued for owner approval; the executor has no payment action. | [executor/local.py:51](src/hisaab/executor/local.py#L51) | [test_gate.py:22](tests/test_gate.py#L22), [test_run.py:208](tests/test_run.py#L208) |
 | A payment proposal requires a current bill's due amount and a matching trusted contract. | [gate/policy.py:61](src/hisaab/gate/policy.py#L61) | [test_gate.py:64](tests/test_gate.py#L64) |
-| A local dispute letter requires a held bill with a verified mismatch; its numbers must be cited or equal the computed difference. | [gate/policy.py:92](src/hisaab/gate/policy.py#L92) | [test_gate.py:101](tests/test_gate.py#L101) |
+| A local dispute letter requires a held bill with a verified mismatch; its numbers must appear in the bill or equal the computed difference. | [gate/policy.py:97](src/hisaab/gate/policy.py#L97) | [test_gate.py:101](tests/test_gate.py#L101) |
 | Accepted model summaries and letters appear in the morning report. | [report/morning.py:64](src/hisaab/report/morning.py#L64) | [test_run.py:86](tests/test_run.py#L86) |
 | Initial model proposals are compared with rules by stance, separately from gate acceptance. | [run.py:41](src/hisaab/run.py#L41), [run.py:293](src/hisaab/run.py#L293) | [test_run.py:143](tests/test_run.py#L143), [test_eval_runner.py:16](tests/test_eval_runner.py#L16) |
 | Replay uses a matching recording without contacting the provider. | [llm/groq.py:140](src/hisaab/llm/groq.py#L140) | [test_groq.py:173](tests/test_groq.py#L173) |
@@ -67,7 +67,7 @@ For experimental Groq planning, put `GROQ_API_KEY` and `HISAAB_LLM=groq` in `.en
 - The independently authored holdout set is pending. The 15 labelled cases were built with knowledge of the implementation.
 - The current extractor is deterministic and English-oriented. It is not an LLM replacement.
 - Nothing is paid automatically. The executor creates local drafts and approval queues only; it cannot send email, fetch a website, or make a payment.
-- The latest water-bill model letter was rejected twice for uncited numbers, so replay holds the bill without writing a letter. The gate cannot guarantee the model will produce a usable draft.
+- The latest water-bill replay holds the bill and writes a local dispute letter for review; the gate cannot guarantee the model will always produce a usable draft.
 - Provider cancellation, recording, model tool calling, rate limiting, and cost accounting need further verification. A request runs in a separate process that is terminated on a kill flag; this has not yet been tested against a live provider.
 - CSV parsing treats each physical line as a row; valid multiline CSV fields are flagged as malformed.
 
