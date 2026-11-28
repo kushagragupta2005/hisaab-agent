@@ -1,0 +1,69 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "05-energy-renewal-offer.html",
+  "prompt_hash": "7102b85e8a343ff760a9c4079802ba08acea61619fa749e995a85c1264348702",
+  "retry": false,
+  "raw_response": {
+    "id": "chatcmpl-f00029b7-15e4-40da-adc4-c1e35e1df9dc",
+    "object": "chat.completion",
+    "created": 1795856324,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"flag\",\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": null,\n        \"plan\": null\n      },\n      \"reason\": \"Renewal document requires review per deterministic rules.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"05-energy-renewal-offer.html\",\n          \"quote\": \"Your renewal from Marrowby Energy\"\n        }\n      ]\n    }\n  ]\n}",
+          "reasoning": "We need to propose flag since kind is renewal and rules propose action: flag. Provide citation from document. No other actions. So output hisaab_plan with one proposal flag. Include quote verbatim. Provide data fields all null. Reason maybe \"Renewal document requires review\"."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.321757765,
+      "prompt_tokens": 846,
+      "prompt_time": 0.034850913,
+      "completion_tokens": 186,
+      "completion_time": 0.386118932,
+      "total_tokens": 1032,
+      "total_time": 0.420969845,
+      "completion_tokens_details": {
+        "reasoning_tokens": 57
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_64b2f1c926",
+    "x_groq": {
+      "id": "req_01m8gp1ndzex3vx1khfdd66v54",
+      "seed": 1972699253
+    },
+    "service_tier": "on_demand"
+  },
+  "usage": {
+    "queue_time": 0.321757765,
+    "prompt_tokens": 846,
+    "prompt_time": 0.034850913,
+    "completion_tokens": 186,
+    "completion_time": 0.386118932,
+    "total_tokens": 1032,
+    "total_time": 0.420969845,
+    "completion_tokens_details": {
+      "reasoning_tokens": 57
+    }
+  },
+  "proposals": [
+    {
+      "action": "flag",
+      "target": "05-energy-renewal-offer.html",
+      "data": {},
+      "citations": [
+        {
+          "doc_id": "05-energy-renewal-offer.html",
+          "quote": "Your renewal from Marrowby Energy"
+        }
+      ],
+      "reason": "Renewal document requires review per deterministic rules."
+    }
+  ]
+}

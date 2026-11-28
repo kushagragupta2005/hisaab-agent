@@ -1,0 +1,69 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "renewal-offer.html",
+  "prompt_hash": "9a186251a58f36c233ce12e4ae5b38d1ead2ee6f702d15ee377565d217a33e4e",
+  "retry": false,
+  "raw_response": {
+    "id": "chatcmpl-cb427c1a-f8c4-425b-aa52-1f4999bbc65d",
+    "object": "chat.completion",
+    "created": 1795856279,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"flag\",\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": null,\n        \"plan\": null\n      },\n      \"reason\": \"Document is a renewal offer; deterministic rules propose flag action.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"renewal-offer.html\",\n          \"quote\": \"PowerCell Energy renewal offer: the Home Saver plan renews next month.\"\n        }\n      ]\n    }\n  ]\n}",
+          "reasoning": "We need to propose flag since kind is renewal and rules propose action: flag. Provide citation verbatim. Include data fields all null. Provide reason."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.375975005,
+      "prompt_tokens": 736,
+      "prompt_time": 0.109622249,
+      "completion_tokens": 167,
+      "completion_time": 0.347033296,
+      "total_tokens": 903,
+      "total_time": 0.456655545,
+      "completion_tokens_details": {
+        "reasoning_tokens": 31
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_8655ddce88",
+    "x_groq": {
+      "id": "req_01m8gp09gae8madn9s7478nm6d",
+      "seed": 1302923534
+    },
+    "service_tier": "on_demand"
+  },
+  "usage": {
+    "queue_time": 0.375975005,
+    "prompt_tokens": 736,
+    "prompt_time": 0.109622249,
+    "completion_tokens": 167,
+    "completion_time": 0.347033296,
+    "total_tokens": 903,
+    "total_time": 0.456655545,
+    "completion_tokens_details": {
+      "reasoning_tokens": 31
+    }
+  },
+  "proposals": [
+    {
+      "action": "flag",
+      "target": "renewal-offer.html",
+      "data": {},
+      "citations": [
+        {
+          "doc_id": "renewal-offer.html",
+          "quote": "PowerCell Energy renewal offer: the Home Saver plan renews next month."
+        }
+      ],
+      "reason": "Document is a renewal offer; deterministic rules propose flag action."
+    }
+  ]
+}

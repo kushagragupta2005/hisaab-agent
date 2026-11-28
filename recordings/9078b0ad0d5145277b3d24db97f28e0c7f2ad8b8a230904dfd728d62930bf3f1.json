@@ -1,0 +1,69 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "06-bank-export.csv",
+  "prompt_hash": "9078b0ad0d5145277b3d24db97f28e0c7f2ad8b8a230904dfd728d62930bf3f1",
+  "retry": false,
+  "raw_response": {
+    "id": "chatcmpl-78c657a8-c9cc-4630-b86e-64a1b0ff1c97",
+    "object": "chat.completion",
+    "created": 1795856344,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"flag\",\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": null,\n        \"plan\": null\n      },\n      \"reason\": \"The document is classified as csv_data and the deterministic rules propose a flag action. No bill-related actions apply.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"06-bank-export.csv\",\n          \"quote\": \"\\\"txn_id,date,description,amount_gbp,category\\\"\"\n        }\n      ]\n    }\n  ]\n}",
+          "reasoning": "We need to flag. Provide proposal flag with citation quote."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.288376693,
+      "prompt_tokens": 958,
+      "prompt_time": 0.037608626,
+      "completion_tokens": 156,
+      "completion_time": 0.327967372,
+      "total_tokens": 1114,
+      "total_time": 0.365575998,
+      "completion_tokens_details": {
+        "reasoning_tokens": 13
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_854fa9be4c",
+    "x_groq": {
+      "id": "req_01m8gp28sje0899yp6vtmmvwmr",
+      "seed": 1866829
+    },
+    "service_tier": "on_demand"
+  },
+  "usage": {
+    "queue_time": 0.288376693,
+    "prompt_tokens": 958,
+    "prompt_time": 0.037608626,
+    "completion_tokens": 156,
+    "completion_time": 0.327967372,
+    "total_tokens": 1114,
+    "total_time": 0.365575998,
+    "completion_tokens_details": {
+      "reasoning_tokens": 13
+    }
+  },
+  "proposals": [
+    {
+      "action": "flag",
+      "target": "06-bank-export.csv",
+      "data": {},
+      "citations": [
+        {
+          "doc_id": "06-bank-export.csv",
+          "quote": "\"txn_id,date,description,amount_gbp,category\""
+        }
+      ],
+      "reason": "The document is classified as csv_data and the deterministic rules propose a flag action. No bill-related actions apply."
+    }
+  ]
+}

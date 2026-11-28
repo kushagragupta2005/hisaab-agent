@@ -1,0 +1,79 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "powercell-november.eml",
+  "prompt_hash": "5b6d4b8bcbd32addd6a027434f282e13500af765bdb11c92eb61f4bc01c91d1f",
+  "retry": true,
+  "raw_response": {
+    "id": "chatcmpl-d62ca5e1-425a-4e9a-88ce-daadf23af7c2",
+    "object": "chat.completion",
+    "created": 1795856260,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"queue_payment\",\n      \"data\": {\n        \"payee\": \"PowerCell Energy\",\n        \"amount\": \"72.50\",\n        \"currency\": \"INR\",\n        \"due_date\": \"2026-12-15\",\n        \"plan\": \"Home Saver\"\n      },\n      \"reason\": \"Queue payment for the PowerCell Energy invoice matching the complete ledger contract.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"powercell-november.eml\",\n          \"quote\": \"Amount due: INR 72.50\"\n        },\n        {\n          \"doc_id\": \"ledger\",\n          \"quote\": \"contract: PowerCell Energy | plan Home Saver | 72.50 INR | period unspecified\"\n        }\n      ]\n    }\n  ]\n}",
+          "reasoning": "We need to output hisaab_plan with corrected citation. The rejection says requires matching complete ledger contract fact. Need include full contract line maybe includes all fields: contract: PowerCell Energy | plan Home Saver | 72.50 INR | period unspecified. Provide that quote. Also need cite amount line already. Provide proposal queue_payment. Include reason. Provide citations array with both. Ensure quote exactly matches ledger line."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.626576352,
+      "prompt_tokens": 933,
+      "prompt_time": 0.255443278,
+      "completion_tokens": 271,
+      "completion_time": 0.569052552,
+      "total_tokens": 1204,
+      "total_time": 0.82449583,
+      "completion_tokens_details": {
+        "reasoning_tokens": 84
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_e1a78f200e",
+    "x_groq": {
+      "id": "req_01m8gnznygejrr1ymg164362w4",
+      "seed": 1573075126
+    },
+    "service_tier": "on_demand"
+  },
+  "usage": {
+    "queue_time": 0.626576352,
+    "prompt_tokens": 933,
+    "prompt_time": 0.255443278,
+    "completion_tokens": 271,
+    "completion_time": 0.569052552,
+    "total_tokens": 1204,
+    "total_time": 0.82449583,
+    "completion_tokens_details": {
+      "reasoning_tokens": 84
+    }
+  },
+  "proposals": [
+    {
+      "action": "queue_payment",
+      "target": "powercell-november.eml",
+      "data": {
+        "payee": "PowerCell Energy",
+        "amount": "72.50",
+        "currency": "INR",
+        "due_date": "2026-12-15",
+        "plan": "Home Saver"
+      },
+      "citations": [
+        {
+          "doc_id": "powercell-november.eml",
+          "quote": "Amount due: INR 72.50"
+        },
+        {
+          "doc_id": "ledger",
+          "quote": "contract: PowerCell Energy | plan Home Saver | 72.50 INR | period unspecified"
+        }
+      ],
+      "reason": "Queue payment for the PowerCell Energy invoice matching the complete ledger contract."
+    }
+  ]
+}

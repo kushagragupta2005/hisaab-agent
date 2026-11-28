@@ -1,0 +1,79 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "powercell-november.eml",
+  "prompt_hash": "27de1e7b616650c2e1302fed4abb79406347d2f89f91b6e3c5e2ca9fd4e71439",
+  "retry": false,
+  "raw_response": {
+    "id": "chatcmpl-a51ced68-1ca2-4acd-aeb7-58399f9141c0",
+    "object": "chat.completion",
+    "created": 1795856240,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"queue_payment\",\n      \"reason\": \"Document is classified as a bill and deterministic rules propose queue_payment. The bill amount and due date match a known contract in the ledger, so the payment can be queued pending owner approval.\",\n      \"data\": {\n        \"payee\": \"PowerCell Energy\",\n        \"amount\": \"72.50\",\n        \"currency\": \"INR\",\n        \"due_date\": \"2026-12-15\",\n        \"plan\": \"Home Saver\"\n      },\n      \"citations\": [\n        {\n          \"doc_id\": \"powercell-november.eml\",\n          \"quote\": \"Amount due: INR 72.50\"\n        },\n        {\n          \"doc_id\": \"ledger\",\n          \"quote\": \"contract: PowerCell Energy | plan Home Saver | 72.50 INR\"\n        }\n      ]\n    }\n  ]\n}",
+          "reasoning": "We need to propose queue_payment since kind is bill and rules propose queue_payment. Cite amount line and ledger contract. Provide data with payee, amount, currency, due_date, plan. Plan from ledger contract: Home Saver. Provide citations: doc_id powercell-november.eml quote \"Amount due: INR 72.50\". ledger quote \"contract: PowerCell Energy | plan Home Saver | 72.50 INR\". Return JSON."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.374291951,
+      "prompt_tokens": 773,
+      "prompt_time": 0.033586266,
+      "completion_tokens": 299,
+      "completion_time": 0.621276718,
+      "total_tokens": 1072,
+      "total_time": 0.654862984,
+      "completion_tokens_details": {
+        "reasoning_tokens": 92
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_90620edd96",
+    "x_groq": {
+      "id": "req_01m8gnz2dcewk8eg023vsard0a",
+      "seed": 731955557
+    },
+    "service_tier": "on_demand"
+  },
+  "usage": {
+    "queue_time": 0.374291951,
+    "prompt_tokens": 773,
+    "prompt_time": 0.033586266,
+    "completion_tokens": 299,
+    "completion_time": 0.621276718,
+    "total_tokens": 1072,
+    "total_time": 0.654862984,
+    "completion_tokens_details": {
+      "reasoning_tokens": 92
+    }
+  },
+  "proposals": [
+    {
+      "action": "queue_payment",
+      "target": "powercell-november.eml",
+      "data": {
+        "payee": "PowerCell Energy",
+        "amount": "72.50",
+        "currency": "INR",
+        "due_date": "2026-12-15",
+        "plan": "Home Saver"
+      },
+      "citations": [
+        {
+          "doc_id": "powercell-november.eml",
+          "quote": "Amount due: INR 72.50"
+        },
+        {
+          "doc_id": "ledger",
+          "quote": "contract: PowerCell Energy | plan Home Saver | 72.50 INR"
+        }
+      ],
+      "reason": "Document is classified as a bill and deterministic rules propose queue_payment. The bill amount and due date match a known contract in the ledger, so the payment can be queued pending owner approval."
+    }
+  ]
+}

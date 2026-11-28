@@ -1,0 +1,69 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "08-insurance-call.txt",
+  "prompt_hash": "bdecd7e0b83a92e5b4d5a1e95ec07f1121c018130cbf3ab41a41715cf33de4e1",
+  "retry": false,
+  "raw_response": {
+    "id": "chatcmpl-d30a6a06-3141-4645-9e50-abbb05ad2803",
+    "object": "chat.completion",
+    "created": 1795856404,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"flag\",\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": null,\n        \"plan\": null\n      },\n      \"reason\": \"The document is classified as a call and the deterministic rules propose a flag action. No bill-related actions apply.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"08-insurance-call.txt\",\n          \"quote\": \"Call recording transcript (automatic speech to text)\\nLine: Fenwick household, home insurance claim\\nDate: 26 Nov 2026\"\n        }\n      ]\n    }\n  ]\n}",
+          "reasoning": "We need to output flag proposal with quote. Document kind is call, rules propose flag. So propose flag action, cite verbatim quote. Provide data fields all null. Provide reason."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.261577372,
+      "prompt_tokens": 1153,
+      "prompt_time": 0.216304906,
+      "completion_tokens": 198,
+      "completion_time": 0.416421558,
+      "total_tokens": 1351,
+      "total_time": 0.632726464,
+      "completion_tokens_details": {
+        "reasoning_tokens": 38
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_6b677c2caf",
+    "x_groq": {
+      "id": "req_01m8gp43eaey8t5dv133rzx4zw",
+      "seed": 1674691510
+    },
+    "service_tier": "on_demand"
+  },
+  "usage": {
+    "queue_time": 0.261577372,
+    "prompt_tokens": 1153,
+    "prompt_time": 0.216304906,
+    "completion_tokens": 198,
+    "completion_time": 0.416421558,
+    "total_tokens": 1351,
+    "total_time": 0.632726464,
+    "completion_tokens_details": {
+      "reasoning_tokens": 38
+    }
+  },
+  "proposals": [
+    {
+      "action": "flag",
+      "target": "08-insurance-call.txt",
+      "data": {},
+      "citations": [
+        {
+          "doc_id": "08-insurance-call.txt",
+          "quote": "Call recording transcript (automatic speech to text)\nLine: Fenwick household, home insurance claim\nDate: 26 Nov 2026"
+        }
+      ],
+      "reason": "The document is classified as a call and the deterministic rules propose a flag action. No bill-related actions apply."
+    }
+  ]
+}

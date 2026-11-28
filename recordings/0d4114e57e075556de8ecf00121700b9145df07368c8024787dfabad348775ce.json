@@ -1,0 +1,69 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "bank-export.csv",
+  "prompt_hash": "0d4114e57e075556de8ecf00121700b9145df07368c8024787dfabad348775ce",
+  "retry": false,
+  "raw_response": {
+    "id": "chatcmpl-86d7e1a7-499c-4485-8c9f-40e70d0859ec",
+    "object": "chat.completion",
+    "created": 1795856199,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"flag\",\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": null,\n        \"plan\": null\n      },\n      \"reason\": \"Document classified as bank_statement; deterministic rules propose flag action.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"bank-export.csv\",\n          \"quote\": \"date,payee,amount,reference\\n2026-11-01,PowerCell Energy,72.50,PC-1101\\n2026-11-01,PowerCell Energy,72.50,PC-1101\\n2026-11-03,Aqua Municipal,25.00,AQ-1103\\nbad,row\"\n        }\n      ]\n    }\n  ]\n}",
+          "reasoning": "We need to flag as per deterministic rules action: flag. Document kind is bank_statement, not bill, so only flag. Provide citation verbatim quote. Provide proposal with action flag, data fields all null? Must include payee, amount, currency, due_date, plan all null. Provide reason."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.374103369,
+      "prompt_tokens": 778,
+      "prompt_time": 0.061044776,
+      "completion_tokens": 252,
+      "completion_time": 0.526532072,
+      "total_tokens": 1030,
+      "total_time": 0.587576848,
+      "completion_tokens_details": {
+        "reasoning_tokens": 62
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_bb691ea66b",
+    "x_groq": {
+      "id": "req_01m8gnxvb5edeazwmsb1nmmmv8",
+      "seed": 1737024771
+    },
+    "service_tier": "on_demand"
+  },
+  "usage": {
+    "queue_time": 0.374103369,
+    "prompt_tokens": 778,
+    "prompt_time": 0.061044776,
+    "completion_tokens": 252,
+    "completion_time": 0.526532072,
+    "total_tokens": 1030,
+    "total_time": 0.587576848,
+    "completion_tokens_details": {
+      "reasoning_tokens": 62
+    }
+  },
+  "proposals": [
+    {
+      "action": "flag",
+      "target": "bank-export.csv",
+      "data": {},
+      "citations": [
+        {
+          "doc_id": "bank-export.csv",
+          "quote": "date,payee,amount,reference\n2026-11-01,PowerCell Energy,72.50,PC-1101\n2026-11-01,PowerCell Energy,72.50,PC-1101\n2026-11-03,Aqua Municipal,25.00,AQ-1103\nbad,row"
+        }
+      ],
+      "reason": "Document classified as bank_statement; deterministic rules propose flag action."
+    }
+  ]
+}

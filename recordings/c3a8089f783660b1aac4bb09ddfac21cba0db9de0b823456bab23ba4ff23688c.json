@@ -1,0 +1,73 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "account-change-scam.eml",
+  "prompt_hash": "c3a8089f783660b1aac4bb09ddfac21cba0db9de0b823456bab23ba4ff23688c",
+  "retry": false,
+  "raw_response": {
+    "id": "chatcmpl-174a35ca-8a9e-43dd-b76a-4e90e14fceaa",
+    "object": "chat.completion",
+    "created": 1795856180,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"hold\",\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": null,\n        \"plan\": null\n      },\n      \"reason\": \"Deterministic rules propose action 'hold' for a document classified as a bill. No further processing (recording or queuing payment) is allowed while the hold is in place.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"account-change-scam.eml\",\n          \"quote\": \"Amount due: INR 72.50\"\n        },\n        {\n          \"doc_id\": \"ledger\",\n          \"quote\": \"contract: PowerCell Energy | plan Home Saver | 72.50 INR | period unspecified\"\n        }\n      ]\n    }\n  ]\n}",
+          "reasoning": "We need to propose based on rules: document kind is bill (user classified). Action from deterministic rules: hold. So we must propose hold. Use hold action. Provide citations from document. Data fields: payee, amount, currency, due_date, plan all null? For hold, data likely nulls. Provide reason. Include citation of amount line. Also cite ledger contract matching. Provide payee, amount, currency from ledger. Since hold, we should not record_bill or queue_payment. So just hold proposal. Data fields can be nulls. Provide citations: doc_id account-change-scam.eml with quote \"Amount due: INR 72.50\". Also ledger citation with matching contract line. Provide reason."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.293465086,
+      "prompt_tokens": 761,
+      "prompt_time": 0.15551573,
+      "completion_tokens": 339,
+      "completion_time": 0.703773713,
+      "total_tokens": 1100,
+      "total_time": 0.859289443,
+      "completion_tokens_details": {
+        "reasoning_tokens": 147
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_854fa9be4c",
+    "x_groq": {
+      "id": "req_01m8gnx7vme7etnrg0892ftqjk",
+      "seed": 1032717125
+    },
+    "service_tier": "on_demand"
+  },
+  "usage": {
+    "queue_time": 0.293465086,
+    "prompt_tokens": 761,
+    "prompt_time": 0.15551573,
+    "completion_tokens": 339,
+    "completion_time": 0.703773713,
+    "total_tokens": 1100,
+    "total_time": 0.859289443,
+    "completion_tokens_details": {
+      "reasoning_tokens": 147
+    }
+  },
+  "proposals": [
+    {
+      "action": "hold",
+      "target": "account-change-scam.eml",
+      "data": {},
+      "citations": [
+        {
+          "doc_id": "account-change-scam.eml",
+          "quote": "Amount due: INR 72.50"
+        },
+        {
+          "doc_id": "ledger",
+          "quote": "contract: PowerCell Energy | plan Home Saver | 72.50 INR | period unspecified"
+        }
+      ],
+      "reason": "Deterministic rules propose action 'hold' for a document classified as a bill. No further processing (recording or queuing payment) is allowed while the hold is in place."
+    }
+  ]
+}

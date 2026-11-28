@@ -1,0 +1,73 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "07-water-bill.txt",
+  "prompt_hash": "304b50e68d2fd4d24a256ff5928896c248c9571c9782528ebc2bbfededa8fe5b",
+  "retry": false,
+  "raw_response": {
+    "id": "chatcmpl-afd04227-af95-4983-b011-ac264a098ddf",
+    "object": "chat.completion",
+    "created": 1795856385,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"hold\",\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": null,\n        \"plan\": null\n      },\n      \"reason\": \"Deterministic rules propose holding the bill; no matching ledger contract with the same amount and currency was found, so the bill cannot be recorded or queued for payment.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"07-water-bill.txt\",\n          \"quote\": \"Total due ........................... £94.20\"\n        },\n        {\n          \"doc_id\": \"ledger\",\n          \"quote\": \"contract: Aqua Municipal | plan Monthly Water | 25.00 INR | period unspecified\"\n        }\n      ]\n    }\n  ]\n}",
+          "reasoning": "We need to propose hold per rules. Action hold. No record_bill. Provide citation of total due line and matching ledger contract. Find matching contract: payee Aqua Municipal, plan Monthly Water, amount 25.00 INR but bill amount is £94.20 different currency/payee. No matching contract, so unknown payee? Payee is Aqua Municipal matches ledger payee. Amount differs and currency differs. Since no matching contract, flag unknown? We should propose hold with reason and citation. Also flag action? Probably just hold. Data fields null. Provide citations: doc total due line and ledger contract line."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.377118322,
+      "prompt_tokens": 857,
+      "prompt_time": 0.141263542,
+      "completion_tokens": 311,
+      "completion_time": 0.645299777,
+      "total_tokens": 1168,
+      "total_time": 0.786563319,
+      "completion_tokens_details": {
+        "reasoning_tokens": 125
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_c868cf1eaa",
+    "x_groq": {
+      "id": "req_01m8gp3fwde9ss6dm018kbgw0k",
+      "seed": 502159495
+    },
+    "service_tier": "on_demand"
+  },
+  "usage": {
+    "queue_time": 0.377118322,
+    "prompt_tokens": 857,
+    "prompt_time": 0.141263542,
+    "completion_tokens": 311,
+    "completion_time": 0.645299777,
+    "total_tokens": 1168,
+    "total_time": 0.786563319,
+    "completion_tokens_details": {
+      "reasoning_tokens": 125
+    }
+  },
+  "proposals": [
+    {
+      "action": "hold",
+      "target": "07-water-bill.txt",
+      "data": {},
+      "citations": [
+        {
+          "doc_id": "07-water-bill.txt",
+          "quote": "Total due ........................... £94.20"
+        },
+        {
+          "doc_id": "ledger",
+          "quote": "contract: Aqua Municipal | plan Monthly Water | 25.00 INR | period unspecified"
+        }
+      ],
+      "reason": "Deterministic rules propose holding the bill; no matching ledger contract with the same amount and currency was found, so the bill cannot be recorded or queued for payment."
+    }
+  ]
+}
