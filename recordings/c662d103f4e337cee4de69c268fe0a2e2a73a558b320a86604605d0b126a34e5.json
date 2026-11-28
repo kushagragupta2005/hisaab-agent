@@ -1,0 +1,77 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "06-bank-export.csv",
+  "prompt_hash": "c662d103f4e337cee4de69c268fe0a2e2a73a558b320a86604605d0b126a34e5",
+  "retry": false,
+  "raw_response": {
+    "id": "chatcmpl-1cf0e586-901d-4bee-bdd8-70e3fc1c00f6",
+    "object": "chat.completion",
+    "created": 1795859802,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"flag\",\n      \"reason\": \"The document appears to be a malformed CSV export with several formatting errors and does not match any actionable bill or reminder pattern.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"06-bank-export.csv\",\n          \"quote\": \"T-1002,2026-11-03,\\\"Rent November,-950.00,housing\"\n        },\n        {\n          \"doc_id\": \"06-bank-export.csv\",\n          \"quote\": \"T-1004,2026-13-07,Refund parcel,12.99,refund\"\n        },\n        {\n          \"doc_id\": \"06-bank-export.csv\",\n          \"quote\": \"T-1008,2026-11-31,Water bill,-38.75,bills\"\n        }\n      ],\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": null,\n        \"plan\": null,\n        \"draft\": null,\n        \"summary\": null\n      }\n    }\n  ]\n}",
+          "reasoning": "We need to propose actions. It's CSV data, not a bill. So likely add_reminder? No dates of reminders. Could flag. Propose flag with quote. Provide citation from doc."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.322875227,
+      "prompt_tokens": 1069,
+      "prompt_time": 0.052579771,
+      "completion_tokens": 287,
+      "completion_time": 0.601462787,
+      "total_tokens": 1356,
+      "total_time": 0.654042558,
+      "completion_tokens_details": {
+        "reasoning_tokens": 40
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_4200b3f836",
+    "x_groq": {
+      "id": "req_01m8gsbsdke9eb54jffpr57jzz",
+      "seed": 1789847975
+    },
+    "service_tier": "on_demand"
+  },
+  "usage": {
+    "queue_time": 0.322875227,
+    "prompt_tokens": 1069,
+    "prompt_time": 0.052579771,
+    "completion_tokens": 287,
+    "completion_time": 0.601462787,
+    "total_tokens": 1356,
+    "total_time": 0.654042558,
+    "completion_tokens_details": {
+      "reasoning_tokens": 40
+    }
+  },
+  "proposals": [
+    {
+      "action": "flag",
+      "target": "06-bank-export.csv",
+      "data": {},
+      "citations": [
+        {
+          "doc_id": "06-bank-export.csv",
+          "quote": "T-1002,2026-11-03,\"Rent November,-950.00,housing"
+        },
+        {
+          "doc_id": "06-bank-export.csv",
+          "quote": "T-1004,2026-13-07,Refund parcel,12.99,refund"
+        },
+        {
+          "doc_id": "06-bank-export.csv",
+          "quote": "T-1008,2026-11-31,Water bill,-38.75,bills"
+        }
+      ],
+      "reason": "The document appears to be a malformed CSV export with several formatting errors and does not match any actionable bill or reminder pattern."
+    }
+  ]
+}

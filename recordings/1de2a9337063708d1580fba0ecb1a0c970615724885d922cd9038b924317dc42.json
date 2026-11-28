@@ -1,0 +1,71 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "call-notes.txt",
+  "prompt_hash": "1de2a9337063708d1580fba0ecb1a0c970615724885d922cd9038b924317dc42",
+  "retry": false,
+  "raw_response": {
+    "id": "chatcmpl-32ad854a-867a-4838-b88f-db92474a69c4",
+    "object": "chat.completion",
+    "created": 1795860165,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"summarize_call\",\n      \"reason\": \"The document is a call transcript and requires a concise summary.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"call-notes.txt\",\n          \"quote\": \"Call transcript\\nSpeaker: Anaya\\nI asked for a copy of the statement and will review it next week.\"\n        }\n      ],\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": null,\n        \"plan\": null,\n        \"draft\": null,\n        \"summary\": \"Anaya requested a statement copy.\\nThe statement will be reviewed later.\\nThe conversation was brief and clear.\"\n      }\n    }\n  ]\n}",
+          "reasoning": "We have a call document. Need propose summarize_call. Provide three lines, no digits. Cite the call. Provide citations array with doc_id and quote. Action summarize_call. Data summary three lines. No numbers. Use no digits. Provide reason."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.325188777,
+      "prompt_tokens": 861,
+      "prompt_time": 0.037640499,
+      "completion_tokens": 231,
+      "completion_time": 0.4820311,
+      "total_tokens": 1092,
+      "total_time": 0.519671599,
+      "completion_tokens_details": {
+        "reasoning_tokens": 51
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_8ea50c0161",
+    "x_groq": {
+      "id": "req_01m8gspwfrehcvhx5b826kzm24",
+      "seed": 522785776
+    },
+    "service_tier": "on_demand"
+  },
+  "usage": {
+    "queue_time": 0.325188777,
+    "prompt_tokens": 861,
+    "prompt_time": 0.037640499,
+    "completion_tokens": 231,
+    "completion_time": 0.4820311,
+    "total_tokens": 1092,
+    "total_time": 0.519671599,
+    "completion_tokens_details": {
+      "reasoning_tokens": 51
+    }
+  },
+  "proposals": [
+    {
+      "action": "summarize_call",
+      "target": "call-notes.txt",
+      "data": {
+        "summary": "Anaya requested a statement copy.\nThe statement will be reviewed later.\nThe conversation was brief and clear."
+      },
+      "citations": [
+        {
+          "doc_id": "call-notes.txt",
+          "quote": "Call transcript\nSpeaker: Anaya\nI asked for a copy of the statement and will review it next week."
+        }
+      ],
+      "reason": "The document is a call transcript and requires a concise summary."
+    }
+  ]
+}

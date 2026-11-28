@@ -1,0 +1,71 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "05-energy-renewal-offer.html",
+  "prompt_hash": "23912eb3765e9698d4ec687141e8116473e13ebfdfd1c1a20674c6736b5777e9",
+  "retry": false,
+  "raw_response": {
+    "id": "chatcmpl-01a8aee6-f2a4-441b-a079-b99aac8d1ba1",
+    "object": "chat.completion",
+    "created": 1795859762,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"add_reminder\",\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": \"2027-01-01\",\n        \"plan\": null,\n        \"draft\": null,\n        \"summary\": null\n      },\n      \"reason\": \"Renewal reminder for upcoming energy plan renewal.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"05-energy-renewal-offer.html\",\n          \"quote\": \"Your energy plan renews on 1 January 2027\"\n        }\n      ]\n    }\n  ]\n}",
+          "reasoning": "We need to output a hisaab_plan. Document kind is renewal. So no bill actions. Propose add_reminder for renewal date. Date is 1 January 2027 -> format 2027-01-01. Provide citation from doc. Also maybe flag? But add_reminder is appropriate. Provide required fields: data must include all keys payee, amount, currency, due_date, plan, draft, summary. For add_reminder, only due_date used? Others null. So set others null. Provide reason. Provide citations array with doc_id and quote. Quote exact date line. Use doc_id \"05-energy-renewal-offer.html\". Provide one citation. Ensure minItems 1 max 4. Provide action add_reminder. Data: due_date \"2027-01-01\". Others null. Reason: \"Renewal reminder\"."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.372440735,
+      "prompt_tokens": 957,
+      "prompt_time": 0.04370848,
+      "completion_tokens": 332,
+      "completion_time": 0.693064027,
+      "total_tokens": 1289,
+      "total_time": 0.736772507,
+      "completion_tokens_details": {
+        "reasoning_tokens": 178
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_c868cf1eaa",
+    "x_groq": {
+      "id": "req_01m8gsajcqerstyy0q5145z4q5",
+      "seed": 456346407
+    },
+    "service_tier": "on_demand"
+  },
+  "usage": {
+    "queue_time": 0.372440735,
+    "prompt_tokens": 957,
+    "prompt_time": 0.04370848,
+    "completion_tokens": 332,
+    "completion_time": 0.693064027,
+    "total_tokens": 1289,
+    "total_time": 0.736772507,
+    "completion_tokens_details": {
+      "reasoning_tokens": 178
+    }
+  },
+  "proposals": [
+    {
+      "action": "add_reminder",
+      "target": "05-energy-renewal-offer.html",
+      "data": {
+        "due_date": "2027-01-01"
+      },
+      "citations": [
+        {
+          "doc_id": "05-energy-renewal-offer.html",
+          "quote": "Your energy plan renews on 1 January 2027"
+        }
+      ],
+      "reason": "Renewal reminder for upcoming energy plan renewal."
+    }
+  ]
+}

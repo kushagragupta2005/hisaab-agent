@@ -1,0 +1,73 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "renewal-offer.html",
+  "prompt_hash": "85d2a046fda2370191f1d3c16ffcd194d4a720f81c6dadc25b16be24ebac836d",
+  "retry": false,
+  "raw_response": {
+    "id": "chatcmpl-4af6c780-241c-43df-ae59-4e5b97162447",
+    "object": "chat.completion",
+    "created": 1795860082,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"flag\",\n      \"reason\": \"Renewal offer requires owner review before any plan change.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"renewal-offer.html\",\n          \"quote\": \"PowerCell Energy renewal offer: the Home Saver plan renews next month.\"\n        },\n        {\n          \"doc_id\": \"renewal-offer.html\",\n          \"quote\": \"Owner review is required before any plan change.\"\n        }\n      ],\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": null,\n        \"plan\": null,\n        \"draft\": null,\n        \"summary\": null\n      }\n    }\n  ]\n}",
+          "reasoning": "We need to propose actions. Document kind is renewal. So no bill actions. Propose add_reminder? There's no date. Could flag. Use verbatim quote. So flag proposal."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.371673513,
+      "prompt_tokens": 847,
+      "prompt_time": 0.045353863,
+      "completion_tokens": 216,
+      "completion_time": 0.451793263,
+      "total_tokens": 1063,
+      "total_time": 0.497147126,
+      "completion_tokens_details": {
+        "reasoning_tokens": 39
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_803c0ba83d",
+    "x_groq": {
+      "id": "req_01m8gsmavae9ev4t20ae9g92ja",
+      "seed": 869169934
+    },
+    "service_tier": "on_demand"
+  },
+  "usage": {
+    "queue_time": 0.371673513,
+    "prompt_tokens": 847,
+    "prompt_time": 0.045353863,
+    "completion_tokens": 216,
+    "completion_time": 0.451793263,
+    "total_tokens": 1063,
+    "total_time": 0.497147126,
+    "completion_tokens_details": {
+      "reasoning_tokens": 39
+    }
+  },
+  "proposals": [
+    {
+      "action": "flag",
+      "target": "renewal-offer.html",
+      "data": {},
+      "citations": [
+        {
+          "doc_id": "renewal-offer.html",
+          "quote": "PowerCell Energy renewal offer: the Home Saver plan renews next month."
+        },
+        {
+          "doc_id": "renewal-offer.html",
+          "quote": "Owner review is required before any plan change."
+        }
+      ],
+      "reason": "Renewal offer requires owner review before any plan change."
+    }
+  ]
+}

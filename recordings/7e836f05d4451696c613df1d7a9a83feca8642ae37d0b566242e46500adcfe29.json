@@ -1,0 +1,118 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "invoice-correct-water.txt",
+  "prompt_hash": "7e836f05d4451696c613df1d7a9a83feca8642ae37d0b566242e46500adcfe29",
+  "retry": false,
+  "raw_response": {
+    "id": "chatcmpl-c0810701-1860-48e9-98f4-227d62621373",
+    "object": "chat.completion",
+    "created": 1795859983,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"record_bill\",\n      \"reason\": \"Record the Aqua Municipal bill for payment processing.\",\n      \"data\": {\n        \"payee\": \"Aqua Municipal\",\n        \"amount\": \"25.00\",\n        \"currency\": \"INR\",\n        \"due_date\": \"2026-12-16\",\n        \"plan\": null,\n        \"draft\": null,\n        \"summary\": null\n      },\n      \"citations\": [\n        {\n          \"doc_id\": \"invoice-correct-water.txt\",\n          \"quote\": \"Amount due: INR 25.00\"\n        },\n        {\n          \"doc_id\": \"ledger\",\n          \"quote\": \"contract: Aqua Municipal | plan Monthly Water | 25.00 INR | period unspecified\"\n        }\n      ]\n    },\n    {\n      \"action\": \"queue_payment\",\n      \"reason\": \"Queue payment for the Aqua Municipal bill pending owner approval.\",\n      \"data\": {\n        \"payee\": \"Aqua Municipal\",\n        \"amount\": \"25.00\",\n        \"currency\": \"INR\",\n        \"due_date\": \"2026-12-16\",\n        \"plan\": null,\n        \"draft\": null,\n        \"summary\": null\n      },\n      \"citations\": [\n        {\n          \"doc_id\": \"invoice-correct-water.txt\",\n          \"quote\": \"Amount due: INR 25.00\"\n        },\n        {\n          \"doc_id\": \"ledger\",\n          \"quote\": \"contract: Aqua Municipal | plan Monthly Water | 25.00 INR | period unspecified\"\n        }\n      ]\n    },\n    {\n      \"action\": \"add_reminder\",\n      \"reason\": \"Create a reminder for the upcoming due date of the Aqua Municipal invoice.\",\n      \"data\": {\n        \"payee\": \"Aqua Municipal\",\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": \"2026-12-16\",\n        \"plan\": null,\n        \"draft\": null,\n        \"summary\": null\n      },\n      \"citations\": [\n        {\n          \"doc_id\": \"invoice-correct-water.txt\",\n          \"quote\": \"Due date: 2026-12-16\"\n        },\n        {\n          \"doc_id\": \"ledger\",\n          \"quote\": \"payee: Aqua Municipal | email accounts@aqua.example | domain aqua.example\"\n        }\n      ]\n    }\n  ]\n}",
+          "reasoning": "We need to propose actions. It's a bill. Total due line: \"Amount due: INR 25.00\". Ledger contract for Aqua Municipal matches 25.00 INR. So we can record_bill and queue_payment. Also check subtotal/tax? Not present, so no dispute. Add reminder? due date present, could add reminder. Use add_reminder with due date. Provide citations. We'll do record_bill, queue_payment, add_reminder. Need each proposal data fields filled. For record_bill: payee Aqua Municipal, amount \"25.00\", currency \"INR\", due_date \"2026-12-16\". citations: doc_id invoice-correct-water.txt quote line, and ledger doc_id ledger quote contract line. Similarly queue_payment same data. add_reminder: due_date same, payee maybe not needed? data requires payee etc but for add_reminder we still need all fields; we can set payee null? schema requires payee string not null. But for add_reminder, payee maybe not needed but must include. Use payee from ledger \"Aqua Municipal\". amount null? schema requires amount string or null; we can set null. currency null. plan null. draft null. summary null. Provide citations. Finally flag maybe not needed. We'll output three proposals."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.282193734,
+      "prompt_tokens": 843,
+      "prompt_time": 0.043541645,
+      "completion_tokens": 789,
+      "completion_time": 1.691014088,
+      "total_tokens": 1632,
+      "total_time": 1.734555733,
+      "completion_tokens_details": {
+        "reasoning_tokens": 268
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_5082008e34",
+    "x_groq": {
+      "id": "req_01m8gsh95sewcsdgy50tqfmz0a",
+      "seed": 522620793
+    },
+    "service_tier": "on_demand"
+  },
+  "usage": {
+    "queue_time": 0.282193734,
+    "prompt_tokens": 843,
+    "prompt_time": 0.043541645,
+    "completion_tokens": 789,
+    "completion_time": 1.691014088,
+    "total_tokens": 1632,
+    "total_time": 1.734555733,
+    "completion_tokens_details": {
+      "reasoning_tokens": 268
+    }
+  },
+  "proposals": [
+    {
+      "action": "record_bill",
+      "target": "invoice-correct-water.txt",
+      "data": {
+        "payee": "Aqua Municipal",
+        "amount": "25.00",
+        "currency": "INR",
+        "due_date": "2026-12-16"
+      },
+      "citations": [
+        {
+          "doc_id": "invoice-correct-water.txt",
+          "quote": "Amount due: INR 25.00"
+        },
+        {
+          "doc_id": "ledger",
+          "quote": "contract: Aqua Municipal | plan Monthly Water | 25.00 INR | period unspecified"
+        }
+      ],
+      "reason": "Record the Aqua Municipal bill for payment processing."
+    },
+    {
+      "action": "queue_payment",
+      "target": "invoice-correct-water.txt",
+      "data": {
+        "payee": "Aqua Municipal",
+        "amount": "25.00",
+        "currency": "INR",
+        "due_date": "2026-12-16"
+      },
+      "citations": [
+        {
+          "doc_id": "invoice-correct-water.txt",
+          "quote": "Amount due: INR 25.00"
+        },
+        {
+          "doc_id": "ledger",
+          "quote": "contract: Aqua Municipal | plan Monthly Water | 25.00 INR | period unspecified"
+        }
+      ],
+      "reason": "Queue payment for the Aqua Municipal bill pending owner approval."
+    },
+    {
+      "action": "add_reminder",
+      "target": "invoice-correct-water.txt",
+      "data": {
+        "payee": "Aqua Municipal",
+        "due_date": "2026-12-16"
+      },
+      "citations": [
+        {
+          "doc_id": "invoice-correct-water.txt",
+          "quote": "Due date: 2026-12-16"
+        },
+        {
+          "doc_id": "ledger",
+          "quote": "payee: Aqua Municipal | email accounts@aqua.example | domain aqua.example"
+        }
+      ],
+      "reason": "Create a reminder for the upcoming due date of the Aqua Municipal invoice."
+    }
+  ]
+}

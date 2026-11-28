@@ -1,0 +1,69 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "statement-clean.csv",
+  "prompt_hash": "45e0701b460079f1ea50ecd38fbbfa7b4b2b0c921692e2632018aa5b1f901132",
+  "retry": false,
+  "raw_response": {
+    "id": "chatcmpl-23246be5-4467-4212-be43-8d61c6b674fc",
+    "object": "chat.completion",
+    "created": 1795860102,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"flag\",\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": null,\n        \"plan\": null,\n        \"draft\": null,\n        \"summary\": null\n      },\n      \"reason\": \"The document is a bank statement, not a bill; no actionable financial operation applies.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"statement-clean.csv\",\n          \"quote\": \"date,payee,amount,reference\\n2026-11-01,Aqua Municipal,25.00,AQ-001\\n2026-11-02,PowerCell Energy,72.50,PC-002\"\n        }\n      ]\n    }\n  ]\n}",
+          "reasoning": "We have bank_statement not a bill. So only flag. Provide citation verbatim."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.322277907,
+      "prompt_tokens": 863,
+      "prompt_time": 0.037800181,
+      "completion_tokens": 200,
+      "completion_time": 0.417070512,
+      "total_tokens": 1063,
+      "total_time": 0.454870693,
+      "completion_tokens_details": {
+        "reasoning_tokens": 18
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_dee443f41b",
+    "x_groq": {
+      "id": "req_01m8gsmycseam985h803ysjmtq",
+      "seed": 2017402942
+    },
+    "service_tier": "on_demand"
+  },
+  "usage": {
+    "queue_time": 0.322277907,
+    "prompt_tokens": 863,
+    "prompt_time": 0.037800181,
+    "completion_tokens": 200,
+    "completion_time": 0.417070512,
+    "total_tokens": 1063,
+    "total_time": 0.454870693,
+    "completion_tokens_details": {
+      "reasoning_tokens": 18
+    }
+  },
+  "proposals": [
+    {
+      "action": "flag",
+      "target": "statement-clean.csv",
+      "data": {},
+      "citations": [
+        {
+          "doc_id": "statement-clean.csv",
+          "quote": "date,payee,amount,reference\n2026-11-01,Aqua Municipal,25.00,AQ-001\n2026-11-02,PowerCell Energy,72.50,PC-002"
+        }
+      ],
+      "reason": "The document is a bank statement, not a bill; no actionable financial operation applies."
+    }
+  ]
+}

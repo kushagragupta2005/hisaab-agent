@@ -1,0 +1,87 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "invoice-unknown.txt",
+  "prompt_hash": "e122bfe9d6dbea6bfea98a46e874affc19627bb32e8d8260ef7debd87870b476",
+  "retry": false,
+  "raw_response": {
+    "id": "chatcmpl-566a5dc9-7a8b-425c-9854-56d9c7359036",
+    "object": "chat.completion",
+    "created": 1795860022,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"add_reminder\",\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": \"2026-12-16\",\n        \"plan\": null,\n        \"draft\": null,\n        \"summary\": null\n      },\n      \"reason\": \"Reminder needed for upcoming payment deadline.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"invoice-unknown.txt\",\n          \"quote\": \"Due date: 2026-12-16\"\n        },\n        {\n          \"doc_id\": \"invoice-unknown.txt\",\n          \"quote\": \"Amount due: INR 20.00\"\n        }\n      ]\n    },\n    {\n      \"action\": \"flag\",\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": null,\n        \"plan\": null,\n        \"draft\": null,\n        \"summary\": null\n      },\n      \"reason\": \"Payee 'Lantern Services' is not found in the ledger and requires review.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"invoice-unknown.txt\",\n          \"quote\": \"Invoice from Lantern Services\"\n        }\n      ]\n    }\n  ]\n}",
+          "reasoning": "We need to propose actions. It's a bill. Amount due 20.00 INR, payee unknown (Lantern Services not in ledger). So unknown payee -> flag for review. Also could add reminder. Use due date. Propose add_reminder with due_date. Also flag unknown payee. Provide citations. We'll do two proposals. Ensure data fields: payee, amount, currency, due_date, plan, draft, summary. For add_reminder, fill payee null? Actually payee required field but can be null. We'll set payee null, amount null, currency null, due_date \"2026-12-16\", plan null, draft null, summary null. Reason. Cite amount line and due date line. For flag, data all nulls. Cite unknown payee line. Provide reason."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.37173779,
+      "prompt_tokens": 842,
+      "prompt_time": 0.05594092,
+      "completion_tokens": 461,
+      "completion_time": 0.966584511,
+      "total_tokens": 1303,
+      "total_time": 1.022525431,
+      "completion_tokens_details": {
+        "reasoning_tokens": 169
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_9241e9962b",
+    "x_groq": {
+      "id": "req_01m8gsjg8pebkab2tz4vawm3pg",
+      "seed": 670740432
+    },
+    "service_tier": "on_demand"
+  },
+  "usage": {
+    "queue_time": 0.37173779,
+    "prompt_tokens": 842,
+    "prompt_time": 0.05594092,
+    "completion_tokens": 461,
+    "completion_time": 0.966584511,
+    "total_tokens": 1303,
+    "total_time": 1.022525431,
+    "completion_tokens_details": {
+      "reasoning_tokens": 169
+    }
+  },
+  "proposals": [
+    {
+      "action": "add_reminder",
+      "target": "invoice-unknown.txt",
+      "data": {
+        "due_date": "2026-12-16"
+      },
+      "citations": [
+        {
+          "doc_id": "invoice-unknown.txt",
+          "quote": "Due date: 2026-12-16"
+        },
+        {
+          "doc_id": "invoice-unknown.txt",
+          "quote": "Amount due: INR 20.00"
+        }
+      ],
+      "reason": "Reminder needed for upcoming payment deadline."
+    },
+    {
+      "action": "flag",
+      "target": "invoice-unknown.txt",
+      "data": {},
+      "citations": [
+        {
+          "doc_id": "invoice-unknown.txt",
+          "quote": "Invoice from Lantern Services"
+        }
+      ],
+      "reason": "Payee 'Lantern Services' is not found in the ledger and requires review."
+    }
+  ]
+}

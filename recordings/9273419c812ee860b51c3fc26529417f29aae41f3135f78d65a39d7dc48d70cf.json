@@ -1,0 +1,73 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "renewal-note.txt",
+  "prompt_hash": "9273419c812ee860b51c3fc26529417f29aae41f3135f78d65a39d7dc48d70cf",
+  "retry": false,
+  "raw_response": {
+    "id": "chatcmpl-fe8e55a2-d17f-41e8-96ff-cd776c3ded58",
+    "object": "chat.completion",
+    "created": 1795860062,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"flag\",\n      \"reason\": \"Renewal notice requires owner attention but no actionable billing or reminder date is present.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"renewal-note.txt\",\n          \"quote\": \"Aqua Municipal renewal notice\"\n        },\n        {\n          \"doc_id\": \"renewal-note.txt\",\n          \"quote\": \"The current water plan renews next month. The owner should compare terms.\"\n        }\n      ],\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": null,\n        \"plan\": null,\n        \"draft\": null,\n        \"summary\": null\n      }\n    }\n  ]\n}",
+          "reasoning": "We need to propose actions. Document kind is renewal. So not a bill. Propose add_reminder? It mentions renews next month, no date given. No exact date, so can't add_reminder. Could flag with quote. So propose flag. Provide citation from doc."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.321428997,
+      "prompt_tokens": 839,
+      "prompt_time": 0.037088723,
+      "completion_tokens": 235,
+      "completion_time": 0.489593399,
+      "total_tokens": 1074,
+      "total_time": 0.526682122,
+      "completion_tokens_details": {
+        "reasoning_tokens": 58
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_02b0d31eca",
+    "x_groq": {
+      "id": "req_01m8gskqa6evy91q9wcss8nqt7",
+      "seed": 1297799723
+    },
+    "service_tier": "on_demand"
+  },
+  "usage": {
+    "queue_time": 0.321428997,
+    "prompt_tokens": 839,
+    "prompt_time": 0.037088723,
+    "completion_tokens": 235,
+    "completion_time": 0.489593399,
+    "total_tokens": 1074,
+    "total_time": 0.526682122,
+    "completion_tokens_details": {
+      "reasoning_tokens": 58
+    }
+  },
+  "proposals": [
+    {
+      "action": "flag",
+      "target": "renewal-note.txt",
+      "data": {},
+      "citations": [
+        {
+          "doc_id": "renewal-note.txt",
+          "quote": "Aqua Municipal renewal notice"
+        },
+        {
+          "doc_id": "renewal-note.txt",
+          "quote": "The current water plan renews next month. The owner should compare terms."
+        }
+      ],
+      "reason": "Renewal notice requires owner attention but no actionable billing or reminder date is present."
+    }
+  ]
+}

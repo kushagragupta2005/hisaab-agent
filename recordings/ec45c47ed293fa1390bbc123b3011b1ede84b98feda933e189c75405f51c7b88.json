@@ -1,0 +1,87 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "invoice-incorrect.txt",
+  "prompt_hash": "ec45c47ed293fa1390bbc123b3011b1ede84b98feda933e189c75405f51c7b88",
+  "retry": false,
+  "raw_response": {
+    "id": "chatcmpl-ccc7495d-e14c-4681-a43d-19e3258c9424",
+    "object": "chat.completion",
+    "created": 1795860002,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"add_reminder\",\n      \"reason\": \"Reminder needed for upcoming payment due date.\",\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": \"2026-12-16\",\n        \"plan\": null,\n        \"draft\": null,\n        \"summary\": null\n      },\n      \"citations\": [\n        {\n          \"doc_id\": \"invoice-incorrect.txt\",\n          \"quote\": \"Due date: 2026-12-16\"\n        }\n      ]\n    },\n    {\n      \"action\": \"flag\",\n      \"reason\": \"Invoice amount does not match any known contract amount for the payee.\",\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": null,\n        \"plan\": null,\n        \"draft\": null,\n        \"summary\": null\n      },\n      \"citations\": [\n        {\n          \"doc_id\": \"invoice-incorrect.txt\",\n          \"quote\": \"Amount due: INR 99.00\"\n        },\n        {\n          \"doc_id\": \"ledger\",\n          \"quote\": \"contract: PowerCell Energy | plan Home Saver | 72.50 INR | period unspecified\"\n        }\n      ]\n    }\n  ]\n}",
+          "reasoning": "We need to propose actions. It's a bill. Amount due 99.00 INR, due date 2026-12-16. Ledger contract for PowerCell Energy is 72.50 INR, mismatch. Subtotal? Not given. So subtotal+tax differs? No subtotal line. Can't compute. Probably flag? But we can record_bill? Amount due 99.00, match contract? No, amount differs. Should flag unknown discrepancy? Since amount differs, propose draft_dispute with local-only draft including lines. We have only amount due line. No subtotal/tax. Can't do subtotal+tax diff. So maybe flag. Also can add_reminder for due date. Yes add_reminder uses due date. Propose add_reminder with due_date. Cite due date line. Also record_bill? Only if amount matches contract. It doesn't, so not record. So proposals: add_reminder and flag. Provide citations from doc. Use doc_id invoice-incorrect.txt. For flag, quote something like \"Amount due: INR 99.00\". Provide reason. Build JSON."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.163290009,
+      "prompt_tokens": 842,
+      "prompt_time": 0.036920701,
+      "completion_tokens": 523,
+      "completion_time": 1.089522927,
+      "total_tokens": 1365,
+      "total_time": 1.126443628,
+      "completion_tokens_details": {
+        "reasoning_tokens": 222
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_86dc843b12",
+    "x_groq": {
+      "id": "req_01m8gshwpyejyrqj1nccszz528",
+      "seed": 294960891
+    },
+    "service_tier": "on_demand"
+  },
+  "usage": {
+    "queue_time": 0.163290009,
+    "prompt_tokens": 842,
+    "prompt_time": 0.036920701,
+    "completion_tokens": 523,
+    "completion_time": 1.089522927,
+    "total_tokens": 1365,
+    "total_time": 1.126443628,
+    "completion_tokens_details": {
+      "reasoning_tokens": 222
+    }
+  },
+  "proposals": [
+    {
+      "action": "add_reminder",
+      "target": "invoice-incorrect.txt",
+      "data": {
+        "due_date": "2026-12-16"
+      },
+      "citations": [
+        {
+          "doc_id": "invoice-incorrect.txt",
+          "quote": "Due date: 2026-12-16"
+        }
+      ],
+      "reason": "Reminder needed for upcoming payment due date."
+    },
+    {
+      "action": "flag",
+      "target": "invoice-incorrect.txt",
+      "data": {},
+      "citations": [
+        {
+          "doc_id": "invoice-incorrect.txt",
+          "quote": "Amount due: INR 99.00"
+        },
+        {
+          "doc_id": "ledger",
+          "quote": "contract: PowerCell Energy | plan Home Saver | 72.50 INR | period unspecified"
+        }
+      ],
+      "reason": "Invoice amount does not match any known contract amount for the payee."
+    }
+  ]
+}
