@@ -245,7 +245,7 @@ def run(
     started = time.monotonic()
     run_id = _new_run_id()
     monitor = Monitor(enabled=monitor_enabled)
-    if settings.llm == "groq":
+    if settings.llm in {"groq", "refresh"}:
         monitor.cost = None
     kill_switch = KillSwitch(settings.kill_path)
     kill_switch.install()
@@ -274,7 +274,7 @@ def run(
             rule_proposal = _proposal_for(document, ledger_document, ledger)
             proposals = [rule_proposal]
             model_proposal_ids: set[int] = set()
-            if settings.llm in {"groq", "replay"}:
+            if settings.llm in {"groq", "replay", "refresh"}:
                 from .llm.groq import analyse
                 try:
                     model_proposals, usage = analyse(document, kill_switch, settings.max_tokens - monitor.tokens, ledger_document, mode=settings.llm, recording_dir=settings.root / "recordings")

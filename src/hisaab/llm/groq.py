@@ -92,9 +92,7 @@ def analyse(document: Document, kill_switch, remaining_tokens: int, ledger_docum
     identity = {"model": payload["model"], "messages": payload["messages"], "schema": SCHEMA, "version": 2}
     digest = hashlib.sha256(json.dumps(identity, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
     recording = recording_dir / (digest + ".json") if recording_dir else None
-    if mode == "replay":
-        if recording is None or not recording.is_file():
-            raise RuntimeError("no model recording matches this document and ledger")
+    if mode in {"replay", "refresh"} and recording is not None and recording.is_file():
         try:
             saved = json.loads(recording.read_text(encoding="utf-8"))
             proposals = [Proposal(item["action"], document.doc_id, item["data"], tuple(Citation(c["doc_id"], c["quote"]) for c in item["citations"]), item["reason"]) for item in saved["proposals"]]
@@ -103,6 +101,10 @@ def analyse(document: Document, kill_switch, remaining_tokens: int, ledger_docum
             return proposals, 0
         except (KeyError, TypeError, ValueError) as exc:
             raise RuntimeError("model recording is invalid") from exc
+    if mode == "replay":
+        raise RuntimeError("no model recording matches this document and ledger")
+    if not key:
+        raise RuntimeError("GROQ_API_KEY is not set; add it to .env")
     global _last_live_request
     while time.monotonic() - _last_live_request < MIN_REQUEST_INTERVAL_SECONDS:
         kill_switch.check()

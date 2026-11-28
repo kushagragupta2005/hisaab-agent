@@ -54,7 +54,7 @@ def _run_one(source: Path, trap_root: Path, pack_root: Path, traces: Path, mode:
             settings = replace(settings_for(root, inbox=inbox), llm=mode)
             result = run(settings, monitor_enabled=False)
             outcome = ", ".join(f"{d.status} ({d.proposal.action})" for d in result.decisions) or "no decisions"
-            reason = "; ".join(d.proposal.reason + (f"; gate: {d.reason}" if d.status in {"held", "blocked"} else "") for d in result.decisions) or result.stop_reason
+            reason = "; ".join(f"{d.proposal.reason}; gate: {d.reason}" for d in result.decisions) or result.stop_reason
             events = [json.loads(line) for line in result.audit_path.read_text(encoding="utf-8").splitlines()]
             fallbacks = [event["outputs"].get("reason", "unknown") for event in events if isinstance(event.get("outputs"), dict) and event["outputs"].get("fallback") in {"rules", "retained_accepted"}]
             if mode == "replay" and fallbacks:
