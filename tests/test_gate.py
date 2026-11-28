@@ -107,6 +107,8 @@ class GateTests(unittest.TestCase):
         rule = Proposal("hold", "bill", {}, (citations[-1],), "arithmetic mismatch")
         self.assertTrue(self.gate.evaluate(proposal, [bill], rule=rule).allowed)
         from dataclasses import replace
+        equation = draft.replace("The difference is INR 13.50", "The difference is 94.20-80.70=13.50")
+        self.assertTrue(self.gate.evaluate(replace(proposal, data={"draft": equation}), [bill], rule=rule).allowed)
         self.assertFalse(self.gate.evaluate(replace(proposal, data={"draft": draft + " Please refund INR 500."}), [bill], rule=rule).allowed)
         self.assertFalse(self.gate.evaluate(replace(proposal, data={"draft": draft.replace("13.50", "13.51")}), [bill], rule=rule).allowed)
         self.assertFalse(self.gate.evaluate(replace(proposal, citations=citations[:-1]), [bill], rule=rule).allowed)

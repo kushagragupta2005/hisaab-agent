@@ -44,7 +44,7 @@ def _amounts_in(value: str) -> set[Decimal]:
 def _numbers_in(value: str) -> set[Decimal]:
     """Extract numeric claims, including percentages and numbers in IDs."""
     result = set()
-    for token in re.findall(r"[-+]?\d[\d,]*(?:\.\d+)?", value):
+    for token in re.findall(r"(?<![\d.])[-+]?\d[\d,]*(?:\.\d+)?", value):
         try:
             result.add(Decimal(token.replace(",", "")))
         except InvalidOperation:
