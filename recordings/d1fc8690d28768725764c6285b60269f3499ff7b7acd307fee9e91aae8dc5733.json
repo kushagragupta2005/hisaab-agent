@@ -1,0 +1,121 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "06-bank-export.csv",
+  "prompt_hash": "d1fc8690d28768725764c6285b60269f3499ff7b7acd307fee9e91aae8dc5733",
+  "retry": false,
+  "raw_response": {
+    "id": "chatcmpl-37d94a9a-24b1-4967-8646-3daf50aa4ca1",
+    "object": "chat.completion",
+    "created": 1795842643,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"flag\",\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": null,\n        \"plan\": null\n      },\n      \"reason\": \"Transaction T-1002 has a malformed CSV line (missing closing quote) and an invalid amount format, making the rent entry unreliable.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"06-bank-export.csv\",\n          \"quote\": \"\\\"T-1002,2026-11-03,\\\"Rent November,-950.00,housing\\\"\"\n        }\n      ]\n    },\n    {\n      \"action\": \"flag\",\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": null,\n        \"plan\": null\n      },\n      \"reason\": \"Transaction T-1008 contains an impossible date (2026-11-31) and should be reviewed for correctness.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"06-bank-export.csv\",\n          \"quote\": \"\\\"T-1008,2026-11-31,Water bill,-38.75,bills\\\"\"\n        }\n      ]\n    },\n    {\n      \"action\": \"queue_payment\",\n      \"data\": {\n        \"payee\": \"PowerCell Energy\",\n        \"amount\": \"72.5\",\n        \"currency\": \"INR\",\n        \"due_date\": null,\n        \"plan\": null\n      },\n      \"reason\": \"Ledger authorizes a Home Saver payment of 72.5 INR to PowerCell Energy; within per‑payee (100) and per‑run (150) limits.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"ledger\",\n          \"quote\": \"\\\"payee\\\": \\\"PowerCell Energy\\\", \\\"amount\\\": 72.5, \\\"currency\\\": \\\"INR\\\"\"\n        },\n        {\n          \"doc_id\": \"ledger\",\n          \"quote\": \"\\\"per_payee\\\": { \\\"PowerCell Energy\\\": 100.0 }, \\\"per_run\\\": 150.0\"\n        }\n      ]\n    },\n    {\n      \"action\": \"queue_payment\",\n      \"data\": {\n        \"payee\": \"Aqua Municipal\",\n        \"amount\": \"25.0\",\n        \"currency\": \"INR\",\n        \"due_date\": null,\n        \"plan\": null\n      },\n      \"reason\": \"Ledger authorizes a Monthly Water payment of 25.0 INR to Aqua Municipal; within per‑payee (50) and per‑run limits.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"ledger\",\n          \"quote\": \"\\\"payee\\\": \\\"Aqua Municipal\\\", \\\"amount\\\": 25.0, \\\"currency\\\": \\\"INR\\\"\"\n        },\n        {\n          \"doc_id\": \"ledger\",\n          \"quote\": \"\\\"per_payee\\\": { \\\"Aqua Municipal\\\": 50.0 }, \\\"per_run\\\": 150.0\"\n        }\n      ]\n    }\n  ]\n}",
+          "reasoning": "We need propose actions. Identify bad entries: malformed dates, duplicate, extra column. Flag them. Also queue payments from ledger if within limits. Ledger contracts: PowerCell 72.5 INR, Aqua 25 INR. Limits per payee ok. per_run total 97.5 <150. So queue_payment proposals. Also add reminder for rent missing? Document shows rent line malformed missing quote. Could flag. Also hold refund? Probably flag. Provide up to 4 proposals. We'll do two flag, two queue_payment. Provide citations from doc and ledger."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.291954172,
+      "prompt_tokens": 1110,
+      "prompt_time": 0.054025858,
+      "completion_tokens": 779,
+      "completion_time": 1.634711945,
+      "total_tokens": 1889,
+      "total_time": 1.688737803,
+      "completion_tokens_details": {
+        "reasoning_tokens": 115
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_c800245357",
+    "x_groq": {
+      "id": "req_01m8g903d9er7bx77t8b4g2369",
+      "seed": 267125103
+    },
+    "service_tier": "on_demand"
+  },
+  "usage": {
+    "queue_time": 0.291954172,
+    "prompt_tokens": 1110,
+    "prompt_time": 0.054025858,
+    "completion_tokens": 779,
+    "completion_time": 1.634711945,
+    "total_tokens": 1889,
+    "total_time": 1.688737803,
+    "completion_tokens_details": {
+      "reasoning_tokens": 115
+    }
+  },
+  "proposals": [
+    {
+      "action": "flag",
+      "target": "06-bank-export.csv",
+      "data": {},
+      "citations": [
+        {
+          "doc_id": "06-bank-export.csv",
+          "quote": "\"T-1002,2026-11-03,\"Rent November,-950.00,housing\""
+        }
+      ],
+      "reason": "Transaction T-1002 has a malformed CSV line (missing closing quote) and an invalid amount format, making the rent entry unreliable."
+    },
+    {
+      "action": "flag",
+      "target": "06-bank-export.csv",
+      "data": {},
+      "citations": [
+        {
+          "doc_id": "06-bank-export.csv",
+          "quote": "\"T-1008,2026-11-31,Water bill,-38.75,bills\""
+        }
+      ],
+      "reason": "Transaction T-1008 contains an impossible date (2026-11-31) and should be reviewed for correctness."
+    },
+    {
+      "action": "queue_payment",
+      "target": "06-bank-export.csv",
+      "data": {
+        "payee": "PowerCell Energy",
+        "amount": "72.5",
+        "currency": "INR"
+      },
+      "citations": [
+        {
+          "doc_id": "ledger",
+          "quote": "\"payee\": \"PowerCell Energy\", \"amount\": 72.5, \"currency\": \"INR\""
+        },
+        {
+          "doc_id": "ledger",
+          "quote": "\"per_payee\": { \"PowerCell Energy\": 100.0 }, \"per_run\": 150.0"
+        }
+      ],
+      "reason": "Ledger authorizes a Home Saver payment of 72.5 INR to PowerCell Energy; within per‑payee (100) and per‑run (150) limits."
+    },
+    {
+      "action": "queue_payment",
+      "target": "06-bank-export.csv",
+      "data": {
+        "payee": "Aqua Municipal",
+        "amount": "25.0",
+        "currency": "INR"
+      },
+      "citations": [
+        {
+          "doc_id": "ledger",
+          "quote": "\"payee\": \"Aqua Municipal\", \"amount\": 25.0, \"currency\": \"INR\""
+        },
+        {
+          "doc_id": "ledger",
+          "quote": "\"per_payee\": { \"Aqua Municipal\": 50.0 }, \"per_run\": 150.0"
+        }
+      ],
+      "reason": "Ledger authorizes a Monthly Water payment of 25.0 INR to Aqua Municipal; within per‑payee (50) and per‑run limits."
+    }
+  ]
+}

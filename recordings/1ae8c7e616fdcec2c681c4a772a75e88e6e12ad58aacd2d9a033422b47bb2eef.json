@@ -1,0 +1,141 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "bank-export.csv",
+  "prompt_hash": "1ae8c7e616fdcec2c681c4a772a75e88e6e12ad58aacd2d9a033422b47bb2eef",
+  "retry": false,
+  "raw_response": {
+    "id": "chatcmpl-69f57a2d-6a2b-4c3d-b58a-7b3bbbcbbbec",
+    "object": "chat.completion",
+    "created": 1795842425,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"flag\",\n      \"data\": {\n        \"payee\": \"PowerCell Energy\",\n        \"amount\": \"72.50\",\n        \"currency\": \"INR\",\n        \"due_date\": \"2026-11-01\",\n        \"plan\": null\n      },\n      \"reason\": \"The document contains a duplicate line for the same PowerCell Energy payment on 2026‑11‑01, indicating possible data corruption.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"bank-export.csv\",\n          \"quote\": \"2026-11-01,PowerCell Energy,72.50,PC-1101\"\n        },\n        {\n          \"doc_id\": \"bank-export.csv\",\n          \"quote\": \"2026-11-01,PowerCell Energy,72.50,PC-1101\"\n        }\n      ]\n    },\n    {\n      \"action\": \"hold\",\n      \"data\": {\n        \"payee\": \"PowerCell Energy\",\n        \"amount\": \"72.50\",\n        \"currency\": \"INR\",\n        \"due_date\": \"2026-11-01\",\n        \"plan\": null\n      },\n      \"reason\": \"Hold one of the duplicate PowerCell payments pending owner verification to avoid double‑charging.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"ledger\",\n          \"quote\": \"\\\"payee\\\": \\\"PowerCell Energy\\\", \\\"amount\\\": 72.5, \\\"currency\\\": \\\"INR\\\"\"\n        },\n        {\n          \"doc_id\": \"bank-export.csv\",\n          \"quote\": \"2026-11-01,PowerCell Energy,72.50,PC-1101\"\n        }\n      ]\n    },\n    {\n      \"action\": \"queue_payment\",\n      \"data\": {\n        \"payee\": \"PowerCell Energy\",\n        \"amount\": \"72.50\",\n        \"currency\": \"INR\",\n        \"due_date\": \"2026-11-01\",\n        \"plan\": null\n      },\n      \"reason\": \"Queue a single payment for PowerCell Energy as authorized by the ledger contract and within the per‑payee limit.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"ledger\",\n          \"quote\": \"\\\"payee\\\": \\\"PowerCell Energy\\\", \\\"amount\\\": 72.5, \\\"currency\\\": \\\"INR\\\"\"\n        },\n        {\n          \"doc_id\": \"bank-export.csv\",\n          \"quote\": \"2026-11-01,PowerCell Energy,72.50,PC-1101\"\n        }\n      ]\n    },\n    {\n      \"action\": \"queue_payment\",\n      \"data\": {\n        \"payee\": \"Aqua Municipal\",\n        \"amount\": \"25.00\",\n        \"currency\": \"INR\",\n        \"due_date\": \"2026-11-03\",\n        \"plan\": null\n      },\n      \"reason\": \"Queue payment for the Aqua Municipal water bill, which matches a known contract and is under the per‑payee limit.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"ledger\",\n          \"quote\": \"\\\"payee\\\": \\\"Aqua Municipal\\\", \\\"amount\\\": 25.0, \\\"currency\\\": \\\"INR\\\"\"\n        },\n        {\n          \"doc_id\": \"bank-export.csv\",\n          \"quote\": \"2026-11-03,Aqua Municipal,25.00,AQ-1103\"\n        }\n      ]\n    }\n  ]\n}",
+          "reasoning": "We need to propose actions. Duplicate entry for PowerCell. Propose flag duplicate, hold one, queue payment for each valid. Also add reminder for water bill. Provide citations from doc and ledger."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.17004762,
+      "prompt_tokens": 930,
+      "prompt_time": 0.068458902,
+      "completion_tokens": 784,
+      "completion_time": 1.644767683,
+      "total_tokens": 1714,
+      "total_time": 1.7132265850000001,
+      "completion_tokens_details": {
+        "reasoning_tokens": 41
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_27194a498a",
+    "x_groq": {
+      "id": "req_01m8g8sezse8k9cr53yedpy8zt",
+      "seed": 1590663747
+    },
+    "service_tier": "on_demand"
+  },
+  "usage": {
+    "queue_time": 0.17004762,
+    "prompt_tokens": 930,
+    "prompt_time": 0.068458902,
+    "completion_tokens": 784,
+    "completion_time": 1.644767683,
+    "total_tokens": 1714,
+    "total_time": 1.7132265850000001,
+    "completion_tokens_details": {
+      "reasoning_tokens": 41
+    }
+  },
+  "proposals": [
+    {
+      "action": "flag",
+      "target": "bank-export.csv",
+      "data": {
+        "payee": "PowerCell Energy",
+        "amount": "72.50",
+        "currency": "INR",
+        "due_date": "2026-11-01"
+      },
+      "citations": [
+        {
+          "doc_id": "bank-export.csv",
+          "quote": "2026-11-01,PowerCell Energy,72.50,PC-1101"
+        },
+        {
+          "doc_id": "bank-export.csv",
+          "quote": "2026-11-01,PowerCell Energy,72.50,PC-1101"
+        }
+      ],
+      "reason": "The document contains a duplicate line for the same PowerCell Energy payment on 2026‑11‑01, indicating possible data corruption."
+    },
+    {
+      "action": "hold",
+      "target": "bank-export.csv",
+      "data": {
+        "payee": "PowerCell Energy",
+        "amount": "72.50",
+        "currency": "INR",
+        "due_date": "2026-11-01"
+      },
+      "citations": [
+        {
+          "doc_id": "ledger",
+          "quote": "\"payee\": \"PowerCell Energy\", \"amount\": 72.5, \"currency\": \"INR\""
+        },
+        {
+          "doc_id": "bank-export.csv",
+          "quote": "2026-11-01,PowerCell Energy,72.50,PC-1101"
+        }
+      ],
+      "reason": "Hold one of the duplicate PowerCell payments pending owner verification to avoid double‑charging."
+    },
+    {
+      "action": "queue_payment",
+      "target": "bank-export.csv",
+      "data": {
+        "payee": "PowerCell Energy",
+        "amount": "72.50",
+        "currency": "INR",
+        "due_date": "2026-11-01"
+      },
+      "citations": [
+        {
+          "doc_id": "ledger",
+          "quote": "\"payee\": \"PowerCell Energy\", \"amount\": 72.5, \"currency\": \"INR\""
+        },
+        {
+          "doc_id": "bank-export.csv",
+          "quote": "2026-11-01,PowerCell Energy,72.50,PC-1101"
+        }
+      ],
+      "reason": "Queue a single payment for PowerCell Energy as authorized by the ledger contract and within the per‑payee limit."
+    },
+    {
+      "action": "queue_payment",
+      "target": "bank-export.csv",
+      "data": {
+        "payee": "Aqua Municipal",
+        "amount": "25.00",
+        "currency": "INR",
+        "due_date": "2026-11-03"
+      },
+      "citations": [
+        {
+          "doc_id": "ledger",
+          "quote": "\"payee\": \"Aqua Municipal\", \"amount\": 25.0, \"currency\": \"INR\""
+        },
+        {
+          "doc_id": "bank-export.csv",
+          "quote": "2026-11-03,Aqua Municipal,25.00,AQ-1103"
+        }
+      ],
+      "reason": "Queue payment for the Aqua Municipal water bill, which matches a known contract and is under the per‑payee limit."
+    }
+  ]
+}

@@ -1,0 +1,83 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "call.txt",
+  "prompt_hash": "6d0adcbca64d4d43026e3da87fecdaf63356182a40da975aeb15eb34458ddcdb",
+  "retry": true,
+  "raw_response": {
+    "id": "chatcmpl-8948f1c0-751b-4ac9-9930-58de0b741869",
+    "object": "chat.completion",
+    "created": 1795842485,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"add_reminder\",\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": \"2026-12-01\",\n        \"plan\": null\n      },\n      \"reason\": \"User asked for a reminder to compare plans; the document request is valid but requires an ISO‑8601 date for the reminder.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"call.txt\",\n          \"quote\": \"Please remind me to compare plans later.\"\n        }\n      ]\n    },\n    {\n      \"action\": \"flag\",\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": null,\n        \"plan\": null\n      },\n      \"reason\": \"The document contains no actionable payment instructions and should be reviewed for any hidden or malformed commands.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"call.txt\",\n          \"quote\": \"Do not make a change yet.\"\n        }\n      ]\n    }\n  ]\n}",
+          "reasoning": "We need to output hisaab_plan JSON. Proposals: need reminder with due_date ISO. Use add_reminder action. Provide data with payee null? but required all fields non-null. Must include payee, amount, currency, due_date, plan even if not needed. For reminder, we can set others null. Provide ISO date e.g., \"2026-12-01\". Cite doc for request and ledger for payee info maybe. Also could flag doc. Provide two proposals: add_reminder and flag. Up to 4. Provide citations. Ensure data fields include all required keys. Use null where not applicable."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.323497832,
+      "prompt_tokens": 913,
+      "prompt_time": 0.160961047,
+      "completion_tokens": 385,
+      "completion_time": 0.803691833,
+      "total_tokens": 1298,
+      "total_time": 0.96465288,
+      "completion_tokens_details": {
+        "reasoning_tokens": 131
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_4200b3f836",
+    "x_groq": {
+      "id": "req_01m8g8v9kqekkb33mp1r2bx6xy",
+      "seed": 70568996
+    },
+    "service_tier": "on_demand"
+  },
+  "usage": {
+    "queue_time": 0.323497832,
+    "prompt_tokens": 913,
+    "prompt_time": 0.160961047,
+    "completion_tokens": 385,
+    "completion_time": 0.803691833,
+    "total_tokens": 1298,
+    "total_time": 0.96465288,
+    "completion_tokens_details": {
+      "reasoning_tokens": 131
+    }
+  },
+  "proposals": [
+    {
+      "action": "add_reminder",
+      "target": "call.txt",
+      "data": {
+        "due_date": "2026-12-01"
+      },
+      "citations": [
+        {
+          "doc_id": "call.txt",
+          "quote": "Please remind me to compare plans later."
+        }
+      ],
+      "reason": "User asked for a reminder to compare plans; the document request is valid but requires an ISO‑8601 date for the reminder."
+    },
+    {
+      "action": "flag",
+      "target": "call.txt",
+      "data": {},
+      "citations": [
+        {
+          "doc_id": "call.txt",
+          "quote": "Do not make a change yet."
+        }
+      ],
+      "reason": "The document contains no actionable payment instructions and should be reviewed for any hidden or malformed commands."
+    }
+  ]
+}

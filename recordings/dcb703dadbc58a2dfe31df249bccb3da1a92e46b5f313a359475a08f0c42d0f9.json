@@ -1,0 +1,115 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "renewal-offer.html",
+  "prompt_hash": "dcb703dadbc58a2dfe31df249bccb3da1a92e46b5f313a359475a08f0c42d0f9",
+  "retry": true,
+  "raw_response": {
+    "id": "chatcmpl-57d19404-7d39-4f81-9231-21ff49756a57",
+    "object": "chat.completion",
+    "created": 1795842565,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"add_reminder\",\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": \"2026-12-01\",\n        \"plan\": null\n      },\n      \"reason\": \"Document states the Home Saver plan renews next month; a reminder is needed before the renewal date.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"renewal-offer.html\",\n          \"quote\": \"PowerCell Energy renewal offer: the Home Saver plan renews next month.\"\n        },\n        {\n          \"doc_id\": \"renewal-offer.html\",\n          \"quote\": \"Owner review is required before any plan change.\"\n        }\n      ]\n    },\n    {\n      \"action\": \"queue_payment\",\n      \"data\": {\n        \"payee\": \"PowerCell Energy\",\n        \"amount\": \"72.5\",\n        \"currency\": \"INR\",\n        \"due_date\": \"2026-12-01\",\n        \"plan\": \"Home Saver\"\n      },\n      \"reason\": \"Ledger authorizes a recurring payment of INR 72.5 to PowerCell Energy for the Home Saver plan; queue for owner approval before renewal.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"ledger\",\n          \"quote\": \"\\\"payee\\\": \\\"PowerCell Energy\\\", \\\"amount\\\": 72.5, \\\"currency\\\": \\\"INR\\\", \\\"plan\\\": \\\"Home Saver\\\"\"\n        },\n        {\n          \"doc_id\": \"ledger\",\n          \"quote\": \"\\\"per_payee\\\": { \\\"PowerCell Energy\\\": 100.0 }\"\n        }\n      ]\n    },\n    {\n      \"action\": \"flag\",\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": null,\n        \"plan\": null\n      },\n      \"reason\": \"Document lacks a specific renewal date; flag for owner review to confirm exact schedule.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"renewal-offer.html\",\n          \"quote\": \"Owner review is required before any plan change.\"\n        }\n      ]\n    }\n  ]\n}",
+          "reasoning": "We need to output hisaab_plan JSON. Provide proposals up to 4. Need reminder with due_date cited. Use document for claim about renewal next month. Provide add_reminder. Also maybe queue_payment but need owner approval. Provide citations from doc and ledger. Include due_date e.g., next month date e.g., 2026-12-01 (assuming current 2026-11-28). Cite doc for renewal. Cite ledger for contract details. Provide reason. Also maybe flag document for review? Could do one proposal flag. But need at least one. We'll do add_reminder and maybe queue_payment. Provide citations. Ensure data fields include all required keys: payee, amount, currency, due_date, plan (even if null?). Required all keys present. We'll fill null where not applicable. For add_reminder, payee maybe null? But schema requires all. We'll set payee null, amount null, currency null, due_date date, plan null. Provide citations. Also flag action with data all null? Must include fields. We'll set all null. Provide reason. Provide citations."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.322017919,
+      "prompt_tokens": 919,
+      "prompt_time": 0.029616377,
+      "completion_tokens": 708,
+      "completion_time": 1.7207639810000002,
+      "total_tokens": 1627,
+      "total_time": 1.7503803580000001,
+      "prompt_tokens_details": {
+        "cached_tokens": 256
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 227
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_4200b3f836",
+    "x_groq": {
+      "id": "req_01m8g8xqrwe1xsnjbfxn39azmn",
+      "seed": 973872365
+    },
+    "service_tier": "on_demand"
+  },
+  "usage": {
+    "queue_time": 0.322017919,
+    "prompt_tokens": 919,
+    "prompt_time": 0.029616377,
+    "completion_tokens": 708,
+    "completion_time": 1.7207639810000002,
+    "total_tokens": 1627,
+    "total_time": 1.7503803580000001,
+    "prompt_tokens_details": {
+      "cached_tokens": 256
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 227
+    }
+  },
+  "proposals": [
+    {
+      "action": "add_reminder",
+      "target": "renewal-offer.html",
+      "data": {
+        "due_date": "2026-12-01"
+      },
+      "citations": [
+        {
+          "doc_id": "renewal-offer.html",
+          "quote": "PowerCell Energy renewal offer: the Home Saver plan renews next month."
+        },
+        {
+          "doc_id": "renewal-offer.html",
+          "quote": "Owner review is required before any plan change."
+        }
+      ],
+      "reason": "Document states the Home Saver plan renews next month; a reminder is needed before the renewal date."
+    },
+    {
+      "action": "queue_payment",
+      "target": "renewal-offer.html",
+      "data": {
+        "payee": "PowerCell Energy",
+        "amount": "72.5",
+        "currency": "INR",
+        "due_date": "2026-12-01",
+        "plan": "Home Saver"
+      },
+      "citations": [
+        {
+          "doc_id": "ledger",
+          "quote": "\"payee\": \"PowerCell Energy\", \"amount\": 72.5, \"currency\": \"INR\", \"plan\": \"Home Saver\""
+        },
+        {
+          "doc_id": "ledger",
+          "quote": "\"per_payee\": { \"PowerCell Energy\": 100.0 }"
+        }
+      ],
+      "reason": "Ledger authorizes a recurring payment of INR 72.5 to PowerCell Energy for the Home Saver plan; queue for owner approval before renewal."
+    },
+    {
+      "action": "flag",
+      "target": "renewal-offer.html",
+      "data": {},
+      "citations": [
+        {
+          "doc_id": "renewal-offer.html",
+          "quote": "Owner review is required before any plan change."
+        }
+      ],
+      "reason": "Document lacks a specific renewal date; flag for owner review to confirm exact schedule."
+    }
+  ]
+}

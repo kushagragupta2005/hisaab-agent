@@ -11,6 +11,5 @@ outbox/
 reminders/
 reports/
 traces/*.jsonl
-recordings/
 .hisaab-kill
 

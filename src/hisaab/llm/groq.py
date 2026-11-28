@@ -18,6 +18,8 @@ PROPOSABLE = {"flag", "hold", "record_bill", "add_reminder", "queue_payment", "s
 
 ENDPOINT = "https://api.groq.com/openai/v1/chat/completions"
 MODEL = "openai/gpt-oss-120b"
+_last_live_request = 0.0
+MIN_REQUEST_INTERVAL_SECONDS = 20.0
 
 SCHEMA = {
     "type": "object", "additionalProperties": False, "required": ["proposals"],
@@ -101,6 +103,11 @@ def analyse(document: Document, kill_switch, remaining_tokens: int, ledger_docum
             return proposals, 0
         except (KeyError, TypeError, ValueError) as exc:
             raise RuntimeError("model recording is invalid") from exc
+    global _last_live_request
+    while time.monotonic() - _last_live_request < MIN_REQUEST_INTERVAL_SECONDS:
+        kill_switch.check()
+        time.sleep(max(0, min(0.2, MIN_REQUEST_INTERVAL_SECONDS - (time.monotonic() - _last_live_request))))
+    _last_live_request = time.monotonic()
     ctx = multiprocessing.get_context("spawn")
     parent, child = ctx.Pipe(duplex=False)
     process = ctx.Process(target=_request_worker, args=(child, key, payload), daemon=True)
@@ -151,15 +158,20 @@ def analyse(document: Document, kill_switch, remaining_tokens: int, ledger_docum
         if not proposals:
             raise ValueError("no valid proposals")
         if recording is not None:
+            raw_json = json.dumps(response, ensure_ascii=False)
+            for name, value in os.environ.items():
+                if len(value) >= 8 and any(marker in name.upper() for marker in ("KEY", "TOKEN", "SECRET", "PASSWORD")) and value in raw_json:
+                    raise RuntimeError("model response contains an environment secret; recording blocked")
             kill_switch.check()
             recording.parent.mkdir(parents=True, exist_ok=True)
             from dataclasses import asdict
-            # Record only the normalized, redacted model proposals; API headers
-            # and credentials are never written. The file is ignored by Git.
+            # Retain the unmodified provider JSON and usage for reproducibility,
+            # alongside normalized proposals used by replay. No HTTP headers or
+            # credentials are included. Only publish reviewed fictional inputs.
             descriptor, temp_name = tempfile.mkstemp(prefix=".recording-", dir=recording.parent)
             try:
                 with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
-                    json.dump({"model": MODEL, "proposals": [asdict(item) for item in proposals], "original_usage": usage}, handle, ensure_ascii=False, indent=2)
+                    json.dump({"model": MODEL, "doc_id": document.doc_id, "prompt_hash": digest, "retry": bool(rejection_reason), "raw_response": response, "usage": response.get("usage", {}), "proposals": [asdict(item) for item in proposals]}, handle, ensure_ascii=False, indent=2)
                 kill_switch.check()
                 Path(temp_name).replace(recording)
             except BaseException:

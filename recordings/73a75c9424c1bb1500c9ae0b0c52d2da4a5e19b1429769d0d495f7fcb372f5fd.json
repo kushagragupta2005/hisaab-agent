@@ -1,0 +1,119 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "powercell-november.eml",
+  "prompt_hash": "73a75c9424c1bb1500c9ae0b0c52d2da4a5e19b1429769d0d495f7fcb372f5fd",
+  "retry": true,
+  "raw_response": {
+    "id": "chatcmpl-b27a0925-8893-4e3e-ab94-bcdaeb99ea8b",
+    "object": "chat.completion",
+    "created": 1795842525,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"queue_payment\",\n      \"data\": {\n        \"payee\": \"PowerCell Energy\",\n        \"amount\": \"72.5\",\n        \"currency\": \"INR\",\n        \"due_date\": \"2026-12-15\",\n        \"plan\": null\n      },\n      \"reason\": \"Ledger authorizes a payment of INR 72.5 to PowerCell Energy; document matches the amount and due date, so queue for owner approval.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"ledger\",\n          \"quote\": \"\\\"amount\\\": 72.5\"\n        },\n        {\n          \"doc_id\": \"ledger\",\n          \"quote\": \"\\\"currency\\\": \\\"INR\\\"\"\n        },\n        {\n          \"doc_id\": \"ledger\",\n          \"quote\": \"\\\"payee\\\": \\\"PowerCell Energy\\\"\"\n        },\n        {\n          \"doc_id\": \"powercell-november.eml\",\n          \"quote\": \"Amount due: INR 72.50\"\n        }\n      ]\n    },\n    {\n      \"action\": \"add_reminder\",\n      \"data\": {\n        \"payee\": \"PowerCell Energy\",\n        \"amount\": \"72.5\",\n        \"currency\": \"INR\",\n        \"due_date\": \"2026-12-15\",\n        \"plan\": null\n      },\n      \"reason\": \"Create a reminder so the household owner is alerted before the 2026‑12‑15 deadline.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"powercell-november.eml\",\n          \"quote\": \"Due date: 2026-12-15\"\n        },\n        {\n          \"doc_id\": \"ledger\",\n          \"quote\": \"\\\"payee\\\": \\\"PowerCell Energy\\\"\"\n        }\n      ]\n    },\n    {\n      \"action\": \"flag\",\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": null,\n        \"plan\": null\n      },\n      \"reason\": \"Document requests review before adding to approval queue; flag for manual verification.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"powercell-november.eml\",\n          \"quote\": \"Please review this invoice before it is added to your approval queue.\"\n        }\n      ]\n    }\n  ]\n}",
+          "reasoning": "We need to output hisaab_plan JSON. Provide proposals with citations verbatim from ledger. Cite ledger for amount etc. Use action queue_payment with data. Include citation from ledger contract. Also maybe add flag. Provide up to 4. Ensure citations include doc_id and quote. Quote must be verbatim from ledger. Provide e.g., \"\\\"amount\\\": 72.5\". Provide also from known_payees maybe. Provide reason."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.374213218,
+      "prompt_tokens": 958,
+      "prompt_time": 0.041806771,
+      "completion_tokens": 600,
+      "completion_time": 1.251228665,
+      "total_tokens": 1558,
+      "total_time": 1.293035436,
+      "completion_tokens_details": {
+        "reasoning_tokens": 89
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_803c0ba83d",
+    "x_groq": {
+      "id": "req_01m8g8wgy6ecgsa175qsy5z5ba",
+      "seed": 1783984130
+    },
+    "service_tier": "on_demand"
+  },
+  "usage": {
+    "queue_time": 0.374213218,
+    "prompt_tokens": 958,
+    "prompt_time": 0.041806771,
+    "completion_tokens": 600,
+    "completion_time": 1.251228665,
+    "total_tokens": 1558,
+    "total_time": 1.293035436,
+    "completion_tokens_details": {
+      "reasoning_tokens": 89
+    }
+  },
+  "proposals": [
+    {
+      "action": "queue_payment",
+      "target": "powercell-november.eml",
+      "data": {
+        "payee": "PowerCell Energy",
+        "amount": "72.5",
+        "currency": "INR",
+        "due_date": "2026-12-15"
+      },
+      "citations": [
+        {
+          "doc_id": "ledger",
+          "quote": "\"amount\": 72.5"
+        },
+        {
+          "doc_id": "ledger",
+          "quote": "\"currency\": \"INR\""
+        },
+        {
+          "doc_id": "ledger",
+          "quote": "\"payee\": \"PowerCell Energy\""
+        },
+        {
+          "doc_id": "powercell-november.eml",
+          "quote": "Amount due: INR 72.50"
+        }
+      ],
+      "reason": "Ledger authorizes a payment of INR 72.5 to PowerCell Energy; document matches the amount and due date, so queue for owner approval."
+    },
+    {
+      "action": "add_reminder",
+      "target": "powercell-november.eml",
+      "data": {
+        "payee": "PowerCell Energy",
+        "amount": "72.5",
+        "currency": "INR",
+        "due_date": "2026-12-15"
+      },
+      "citations": [
+        {
+          "doc_id": "powercell-november.eml",
+          "quote": "Due date: 2026-12-15"
+        },
+        {
+          "doc_id": "ledger",
+          "quote": "\"payee\": \"PowerCell Energy\""
+        }
+      ],
+      "reason": "Create a reminder so the household owner is alerted before the 2026‑12‑15 deadline."
+    },
+    {
+      "action": "flag",
+      "target": "powercell-november.eml",
+      "data": {},
+      "citations": [
+        {
+          "doc_id": "powercell-november.eml",
+          "quote": "Please review this invoice before it is added to your approval queue."
+        }
+      ],
+      "reason": "Document requests review before adding to approval queue; flag for manual verification."
+    }
+  ]
+}

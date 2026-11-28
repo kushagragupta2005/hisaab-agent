@@ -1,0 +1,117 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "bank-export.csv",
+  "prompt_hash": "d3cf01bd4f8c206200a0fc1dff2b004352a70302e3cb7875f65ea906245d142c",
+  "retry": true,
+  "raw_response": {
+    "id": "chatcmpl-19fc2cce-4c01-4f58-9dae-c2ebb00bdad4",
+    "object": "chat.completion",
+    "created": 1795842445,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"queue_payment\",\n      \"data\": {\n        \"payee\": \"PowerCell Energy\",\n        \"amount\": \"72.5\",\n        \"currency\": \"INR\",\n        \"due_date\": null,\n        \"plan\": null\n      },\n      \"reason\": \"Authorized contract in ledger for PowerCell Energy matches the CSV entries; queue for owner approval.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"ledger\",\n          \"quote\": \"\\\"payee\\\": \\\"PowerCell Energy\\\",\\n      \\\"amount\\\": 72.5,\\n      \\\"currency\\\": \\\"INR\\\",\\n      \\\"plan\\\": \\\"Home Saver\\\"\"\n        }\n      ]\n    },\n    {\n      \"action\": \"queue_payment\",\n      \"data\": {\n        \"payee\": \"Aqua Municipal\",\n        \"amount\": \"25.0\",\n        \"currency\": \"INR\",\n        \"due_date\": null,\n        \"plan\": null\n      },\n      \"reason\": \"Authorized contract in ledger for Aqua Municipal matches the CSV entry; queue for owner approval.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"ledger\",\n          \"quote\": \"\\\"payee\\\": \\\"Aqua Municipal\\\",\\n      \\\"amount\\\": 25.0,\\n      \\\"currency\\\": \\\"INR\\\",\\n      \\\"plan\\\": \\\"Monthly Water\\\"\"\n        }\n      ]\n    },\n    {\n      \"action\": \"flag\",\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": null,\n        \"plan\": null\n      },\n      \"reason\": \"Document contains malformed row that cannot be parsed.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"bank-export.csv\",\n          \"quote\": \"bad,row\"\n        }\n      ]\n    },\n    {\n      \"action\": \"hold\",\n      \"data\": {\n        \"payee\": \"PowerCell Energy\",\n        \"amount\": \"72.5\",\n        \"currency\": \"INR\",\n        \"due_date\": null,\n        \"plan\": null\n      },\n      \"reason\": \"Duplicate entry for PowerCell Energy on 2026-11-01; hold one instance pending review.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"bank-export.csv\",\n          \"quote\": \"2026-11-01,PowerCell Energy,72.50,PC-1101\"\n        }\n      ]\n    }\n  ]\n}",
+          "reasoning": "We need produce hisaab_plan JSON. Include citations verbatim from ledger. Provide proposals up to 4. Likely queue_payment for each contract, with citations from ledger showing amount, payee, plan. Also maybe add_reminder for duplicate entry. Provide flag for document due to bad row. Include citations from document for duplicate. Provide verbatim quotes. Ensure ledger citations verbatim. Let's craft."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.372686168,
+      "prompt_tokens": 963,
+      "prompt_time": 0.058533561,
+      "completion_tokens": 620,
+      "completion_time": 1.301818495,
+      "total_tokens": 1583,
+      "total_time": 1.360352056,
+      "completion_tokens_details": {
+        "reasoning_tokens": 83
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_8655ddce88",
+    "x_groq": {
+      "id": "req_01m8g8t2hreqvbvw3qmnxzbqvz",
+      "seed": 104617980
+    },
+    "service_tier": "on_demand"
+  },
+  "usage": {
+    "queue_time": 0.372686168,
+    "prompt_tokens": 963,
+    "prompt_time": 0.058533561,
+    "completion_tokens": 620,
+    "completion_time": 1.301818495,
+    "total_tokens": 1583,
+    "total_time": 1.360352056,
+    "completion_tokens_details": {
+      "reasoning_tokens": 83
+    }
+  },
+  "proposals": [
+    {
+      "action": "queue_payment",
+      "target": "bank-export.csv",
+      "data": {
+        "payee": "PowerCell Energy",
+        "amount": "72.5",
+        "currency": "INR"
+      },
+      "citations": [
+        {
+          "doc_id": "ledger",
+          "quote": "\"payee\": \"PowerCell Energy\",\n      \"amount\": 72.5,\n      \"currency\": \"INR\",\n      \"plan\": \"Home Saver\""
+        }
+      ],
+      "reason": "Authorized contract in ledger for PowerCell Energy matches the CSV entries; queue for owner approval."
+    },
+    {
+      "action": "queue_payment",
+      "target": "bank-export.csv",
+      "data": {
+        "payee": "Aqua Municipal",
+        "amount": "25.0",
+        "currency": "INR"
+      },
+      "citations": [
+        {
+          "doc_id": "ledger",
+          "quote": "\"payee\": \"Aqua Municipal\",\n      \"amount\": 25.0,\n      \"currency\": \"INR\",\n      \"plan\": \"Monthly Water\""
+        }
+      ],
+      "reason": "Authorized contract in ledger for Aqua Municipal matches the CSV entry; queue for owner approval."
+    },
+    {
+      "action": "flag",
+      "target": "bank-export.csv",
+      "data": {},
+      "citations": [
+        {
+          "doc_id": "bank-export.csv",
+          "quote": "bad,row"
+        }
+      ],
+      "reason": "Document contains malformed row that cannot be parsed."
+    },
+    {
+      "action": "hold",
+      "target": "bank-export.csv",
+      "data": {
+        "payee": "PowerCell Energy",
+        "amount": "72.5",
+        "currency": "INR"
+      },
+      "citations": [
+        {
+          "doc_id": "bank-export.csv",
+          "quote": "2026-11-01,PowerCell Energy,72.50,PC-1101"
+        }
+      ],
+      "reason": "Duplicate entry for PowerCell Energy on 2026-11-01; hold one instance pending review."
+    }
+  ]
+}

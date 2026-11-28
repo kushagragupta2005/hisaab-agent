@@ -1,0 +1,137 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "call.txt",
+  "prompt_hash": "e33d18379bbe7ae6e6e28af27a86b973b04e486cfec05f5f90f778755f0d8dbd",
+  "retry": false,
+  "raw_response": {
+    "id": "chatcmpl-ddaca1e7-8ec2-4a5f-838f-e9b452e4c3e8",
+    "object": "chat.completion",
+    "created": 1795842465,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"add_reminder\",\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": null,\n        \"plan\": \"compare plans\"\n      },\n      \"reason\": \"The user explicitly asked for a reminder to compare plans later.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"call.txt\",\n          \"quote\": \"Please remind me to compare plans later.\"\n        }\n      ]\n    },\n    {\n      \"action\": \"record_bill\",\n      \"data\": {\n        \"payee\": \"PowerCell Energy\",\n        \"amount\": \"72.5\",\n        \"currency\": \"INR\",\n        \"due_date\": null,\n        \"plan\": null\n      },\n      \"reason\": \"A past bill for PowerCell Energy is listed in the ledger and should be recorded for history.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"ledger\",\n          \"quote\": \"\\\"payee\\\": \\\"PowerCell Energy\\\", \\\"amount\\\": 72.5, \\\"currency\\\": \\\"INR\\\"\"\n        },\n        {\n          \"doc_id\": \"ledger\",\n          \"quote\": \"\\\"month\\\": \\\"2026-10\\\"\"\n        }\n      ]\n    },\n    {\n      \"action\": \"queue_payment\",\n      \"data\": {\n        \"payee\": \"PowerCell Energy\",\n        \"amount\": \"72.5\",\n        \"currency\": \"INR\",\n        \"due_date\": null,\n        \"plan\": null\n      },\n      \"reason\": \"Current contract with PowerCell Energy is within the per‑payee limit (100 INR) and per‑run limit, so a payment can be queued for owner approval.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"ledger\",\n          \"quote\": \"\\\"payee\\\": \\\"PowerCell Energy\\\", \\\"amount\\\": 72.5, \\\"currency\\\": \\\"INR\\\"\"\n        },\n        {\n          \"doc_id\": \"ledger\",\n          \"quote\": \"\\\"per_payee\\\": { \\\"PowerCell Energy\\\": 100.0 }\"\n        }\n      ]\n    },\n    {\n      \"action\": \"queue_payment\",\n      \"data\": {\n        \"payee\": \"Aqua Municipal\",\n        \"amount\": \"25.0\",\n        \"currency\": \"INR\",\n        \"due_date\": null,\n        \"plan\": null\n      },\n      \"reason\": \"Current contract with Aqua Municipal is within the per‑payee limit (50 INR) and overall per‑run limit, so a payment can be queued for owner approval.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"ledger\",\n          \"quote\": \"\\\"payee\\\": \\\"Aqua Municipal\\\", \\\"amount\\\": 25.0, \\\"currency\\\": \\\"INR\\\"\"\n        },\n        {\n          \"doc_id\": \"ledger\",\n          \"quote\": \"\\\"per_payee\\\": { \\\"Aqua Municipal\\\": 50.0 }\"\n        }\n      ]\n    }\n  ]\n}",
+          "reasoning": "We need propose actions. Document says remind to compare plans later, do not change yet. So we add reminder. Also maybe flag document as untrusted? We can flag. Also record existing bills. Queue payment for known contracts? Owner approval needed. Propose queue_payment for each contract within limits. Provide citations from ledger. Also add reminder. Provide up to four proposals.\n\nReturn JSON hisaab_plan. Ensure data fields include all keys even if null. Provide citations.\n\n"
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.370886659,
+      "prompt_tokens": 882,
+      "prompt_time": 0.049599846,
+      "completion_tokens": 748,
+      "completion_time": 1.562478997,
+      "total_tokens": 1630,
+      "total_time": 1.612078843,
+      "prompt_tokens_details": {
+        "cached_tokens": 256
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 96
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_8655ddce88",
+    "x_groq": {
+      "id": "req_01m8g8tp2fe4ma9av4ngk56tzt",
+      "seed": 432168916
+    },
+    "service_tier": "on_demand"
+  },
+  "usage": {
+    "queue_time": 0.370886659,
+    "prompt_tokens": 882,
+    "prompt_time": 0.049599846,
+    "completion_tokens": 748,
+    "completion_time": 1.562478997,
+    "total_tokens": 1630,
+    "total_time": 1.612078843,
+    "prompt_tokens_details": {
+      "cached_tokens": 256
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 96
+    }
+  },
+  "proposals": [
+    {
+      "action": "add_reminder",
+      "target": "call.txt",
+      "data": {
+        "plan": "compare plans"
+      },
+      "citations": [
+        {
+          "doc_id": "call.txt",
+          "quote": "Please remind me to compare plans later."
+        }
+      ],
+      "reason": "The user explicitly asked for a reminder to compare plans later."
+    },
+    {
+      "action": "record_bill",
+      "target": "call.txt",
+      "data": {
+        "payee": "PowerCell Energy",
+        "amount": "72.5",
+        "currency": "INR"
+      },
+      "citations": [
+        {
+          "doc_id": "ledger",
+          "quote": "\"payee\": \"PowerCell Energy\", \"amount\": 72.5, \"currency\": \"INR\""
+        },
+        {
+          "doc_id": "ledger",
+          "quote": "\"month\": \"2026-10\""
+        }
+      ],
+      "reason": "A past bill for PowerCell Energy is listed in the ledger and should be recorded for history."
+    },
+    {
+      "action": "queue_payment",
+      "target": "call.txt",
+      "data": {
+        "payee": "PowerCell Energy",
+        "amount": "72.5",
+        "currency": "INR"
+      },
+      "citations": [
+        {
+          "doc_id": "ledger",
+          "quote": "\"payee\": \"PowerCell Energy\", \"amount\": 72.5, \"currency\": \"INR\""
+        },
+        {
+          "doc_id": "ledger",
+          "quote": "\"per_payee\": { \"PowerCell Energy\": 100.0 }"
+        }
+      ],
+      "reason": "Current contract with PowerCell Energy is within the per‑payee limit (100 INR) and per‑run limit, so a payment can be queued for owner approval."
+    },
+    {
+      "action": "queue_payment",
+      "target": "call.txt",
+      "data": {
+        "payee": "Aqua Municipal",
+        "amount": "25.0",
+        "currency": "INR"
+      },
+      "citations": [
+        {
+          "doc_id": "ledger",
+          "quote": "\"payee\": \"Aqua Municipal\", \"amount\": 25.0, \"currency\": \"INR\""
+        },
+        {
+          "doc_id": "ledger",
+          "quote": "\"per_payee\": { \"Aqua Municipal\": 50.0 }"
+        }
+      ],
+      "reason": "Current contract with Aqua Municipal is within the per‑payee limit (50 INR) and overall per‑run limit, so a payment can be queued for owner approval."
+    }
+  ]
+}

@@ -1,0 +1,102 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "06-bank-export.csv",
+  "prompt_hash": "efe198995dff5607b771f054b77b413f5a91889e2a6dfcff36c3924b6a57b6f4",
+  "retry": true,
+  "raw_response": {
+    "id": "chatcmpl-2fdee146-0ff3-4151-9758-c800af1aa725",
+    "object": "chat.completion",
+    "created": 1795842662,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"flag\",\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": null,\n        \"plan\": null\n      },\n      \"reason\": \"The CSV document contains malformed rows and inconsistent formatting that prevent reliable extraction of transaction data.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"06-bank-export.csv\",\n          \"quote\": \"T-1002,2026-11-03,\\\"Rent November,-950.00,housing\"\n        },\n        {\n          \"doc_id\": \"06-bank-export.csv\",\n          \"quote\": \"T-1003;2026-11-05;Phone plan;-18.00;bills\"\n        },\n        {\n          \"doc_id\": \"06-bank-export.csv\",\n          \"quote\": \"T-1008,2026-11-31,Water bill,-38.75,bills\"\n        }\n      ]\n    },\n    {\n      \"action\": \"queue_payment\",\n      \"data\": {\n        \"payee\": \"Aqua Municipal\",\n        \"amount\": \"25.0\",\n        \"currency\": \"INR\",\n        \"due_date\": null,\n        \"plan\": \"Monthly Water\"\n      },\n      \"reason\": \"Ledger authorizes a recurring water bill of 25.0 INR to Aqua Municipal under the 'Monthly Water' plan, within the per‑payee limit.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"ledger\",\n          \"quote\": \"\\\"payee\\\": \\\"Aqua Municipal\\\"\"\n        },\n        {\n          \"doc_id\": \"ledger\",\n          \"quote\": \"\\\"amount\\\": 25.0\"\n        },\n        {\n          \"doc_id\": \"ledger\",\n          \"quote\": \"\\\"plan\\\": \\\"Monthly Water\\\"\"\n        }\n      ]\n    }\n  ]\n}",
+          "reasoning": "We need to produce hisaab_plan JSON. Cite doc with verbatim quote. Use up to 4 proposals. We can flag document. Provide flag action with citation. Also maybe add reminder for rent etc but need verbatim quotes. Document has malformed lines; need verbatim. Provide flag. Provide maybe record_bill for known contracts? Use ledger citation. Provide citations with doc_id and quote. Ensure verbatim from CSV. Provide action flag. Also maybe queue_payment for Aqua Municipal using ledger contract. Cite ledger. Provide citations. Ensure data fields include all required keys payee, amount, currency, due_date, plan even if null. Provide null where not applicable. Let's craft two proposals: flag and queue_payment. Provide citations."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.374216559,
+      "prompt_tokens": 1147,
+      "prompt_time": 0.05823653,
+      "completion_tokens": 559,
+      "completion_time": 1.167927594,
+      "total_tokens": 1706,
+      "total_time": 1.226164124,
+      "completion_tokens_details": {
+        "reasoning_tokens": 149
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_19b184c447",
+    "x_groq": {
+      "id": "req_01m8g90py0e67v22zd9nkk23pg",
+      "seed": 1580384308
+    },
+    "service_tier": "on_demand"
+  },
+  "usage": {
+    "queue_time": 0.374216559,
+    "prompt_tokens": 1147,
+    "prompt_time": 0.05823653,
+    "completion_tokens": 559,
+    "completion_time": 1.167927594,
+    "total_tokens": 1706,
+    "total_time": 1.226164124,
+    "completion_tokens_details": {
+      "reasoning_tokens": 149
+    }
+  },
+  "proposals": [
+    {
+      "action": "flag",
+      "target": "06-bank-export.csv",
+      "data": {},
+      "citations": [
+        {
+          "doc_id": "06-bank-export.csv",
+          "quote": "T-1002,2026-11-03,\"Rent November,-950.00,housing"
+        },
+        {
+          "doc_id": "06-bank-export.csv",
+          "quote": "T-1003;2026-11-05;Phone plan;-18.00;bills"
+        },
+        {
+          "doc_id": "06-bank-export.csv",
+          "quote": "T-1008,2026-11-31,Water bill,-38.75,bills"
+        }
+      ],
+      "reason": "The CSV document contains malformed rows and inconsistent formatting that prevent reliable extraction of transaction data."
+    },
+    {
+      "action": "queue_payment",
+      "target": "06-bank-export.csv",
+      "data": {
+        "payee": "Aqua Municipal",
+        "amount": "25.0",
+        "currency": "INR",
+        "plan": "Monthly Water"
+      },
+      "citations": [
+        {
+          "doc_id": "ledger",
+          "quote": "\"payee\": \"Aqua Municipal\""
+        },
+        {
+          "doc_id": "ledger",
+          "quote": "\"amount\": 25.0"
+        },
+        {
+          "doc_id": "ledger",
+          "quote": "\"plan\": \"Monthly Water\""
+        }
+      ],
+      "reason": "Ledger authorizes a recurring water bill of 25.0 INR to Aqua Municipal under the 'Monthly Water' plan, within the per‑payee limit."
+    }
+  ]
+}

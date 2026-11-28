@@ -1,0 +1,104 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "powercell-november.eml",
+  "prompt_hash": "85dd5fc469c855e92daaf7914a78f5458c11ccc0cd8a990cfa9b6661413ef2da",
+  "retry": false,
+  "raw_response": {
+    "id": "chatcmpl-f8e19de1-f7ab-467d-bf6a-f229d22de15c",
+    "object": "chat.completion",
+    "created": 1795842505,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"queue_payment\",\n      \"data\": {\n        \"payee\": \"PowerCell Energy\",\n        \"amount\": \"72.50\",\n        \"currency\": \"INR\",\n        \"due_date\": \"2026-12-15\",\n        \"plan\": \"Home Saver\"\n      },\n      \"reason\": \"Invoice matches an authorized contract and known payee; queue for owner approval before the due date.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"powercell-november.eml\",\n          \"quote\": \"Amount due: INR 72.50\"\n        },\n        {\n          \"doc_id\": \"powercell-november.eml\",\n          \"quote\": \"Due date: 2026-12-15\"\n        },\n        {\n          \"doc_id\": \"ledger\",\n          \"quote\": \"\\\"payee\\\": \\\"PowerCell Energy\\\", \\\"amount\\\": 72.5, \\\"currency\\\": \\\"INR\\\", \\\"plan\\\": \\\"Home Saver\\\"\"\n        }\n      ]\n    },\n    {\n      \"action\": \"add_reminder\",\n      \"data\": {\n        \"payee\": \"PowerCell Energy\",\n        \"amount\": \"72.50\",\n        \"currency\": \"INR\",\n        \"due_date\": \"2026-12-15\",\n        \"plan\": null\n      },\n      \"reason\": \"Create a reminder so the household owner does not miss the payment deadline.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"powercell-november.eml\",\n          \"quote\": \"Due date: 2026-12-15\"\n        },\n        {\n          \"doc_id\": \"ledger\",\n          \"quote\": \"\\\"payee\\\": \\\"PowerCell Energy\\\"\"\n        }\n      ]\n    }\n  ]\n}",
+          "reasoning": "We need propose actions. Document says invoice amount 72.50 INR due 2026-12-15. Ledger authorizes contract matches amount and payee. Propose queue_payment pending approval. Also maybe add_reminder. Up to four. Provide citations from doc and ledger. Ensure data fields include all keys even if null. Provide plan from ledger. Let's craft two proposals: queue_payment and add_reminder. Also maybe record_bill after payment? But not yet. We'll do flag? No. Provide."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.16216897,
+      "prompt_tokens": 925,
+      "prompt_time": 0.038217828,
+      "completion_tokens": 495,
+      "completion_time": 1.036684439,
+      "total_tokens": 1420,
+      "total_time": 1.074902267,
+      "completion_tokens_details": {
+        "reasoning_tokens": 104
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_a655021f7d",
+    "x_groq": {
+      "id": "req_01m8g8vx4te348nzkepxsaknqa",
+      "seed": 390207891
+    },
+    "service_tier": "on_demand"
+  },
+  "usage": {
+    "queue_time": 0.16216897,
+    "prompt_tokens": 925,
+    "prompt_time": 0.038217828,
+    "completion_tokens": 495,
+    "completion_time": 1.036684439,
+    "total_tokens": 1420,
+    "total_time": 1.074902267,
+    "completion_tokens_details": {
+      "reasoning_tokens": 104
+    }
+  },
+  "proposals": [
+    {
+      "action": "queue_payment",
+      "target": "powercell-november.eml",
+      "data": {
+        "payee": "PowerCell Energy",
+        "amount": "72.50",
+        "currency": "INR",
+        "due_date": "2026-12-15",
+        "plan": "Home Saver"
+      },
+      "citations": [
+        {
+          "doc_id": "powercell-november.eml",
+          "quote": "Amount due: INR 72.50"
+        },
+        {
+          "doc_id": "powercell-november.eml",
+          "quote": "Due date: 2026-12-15"
+        },
+        {
+          "doc_id": "ledger",
+          "quote": "\"payee\": \"PowerCell Energy\", \"amount\": 72.5, \"currency\": \"INR\", \"plan\": \"Home Saver\""
+        }
+      ],
+      "reason": "Invoice matches an authorized contract and known payee; queue for owner approval before the due date."
+    },
+    {
+      "action": "add_reminder",
+      "target": "powercell-november.eml",
+      "data": {
+        "payee": "PowerCell Energy",
+        "amount": "72.50",
+        "currency": "INR",
+        "due_date": "2026-12-15"
+      },
+      "citations": [
+        {
+          "doc_id": "powercell-november.eml",
+          "quote": "Due date: 2026-12-15"
+        },
+        {
+          "doc_id": "ledger",
+          "quote": "\"payee\": \"PowerCell Energy\""
+        }
+      ],
+      "reason": "Create a reminder so the household owner does not miss the payment deadline."
+    }
+  ]
+}

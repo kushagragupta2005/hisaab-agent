@@ -1,0 +1,79 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "07-water-bill.txt",
+  "prompt_hash": "153d9ea4709f5733eb3970e9b419f2b28e7614d39d196252632f1773ff3ca656",
+  "retry": true,
+  "raw_response": {
+    "id": "chatcmpl-8c7ed854-8548-4413-9994-6715eea17aac",
+    "object": "chat.completion",
+    "created": 1795842702,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"flag\",\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": null,\n        \"plan\": null\n      },\n      \"reason\": \"The water bill amount (£94.20) and currency (GBP) do not match any authorized contract in the ledger, which only authorizes a INR 25.0 payment to Aqua Municipal under the \\\"Monthly Water\\\" plan.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"07-water-bill.txt\",\n          \"quote\": \"Total due ........................... £94.20\"\n        },\n        {\n          \"doc_id\": \"ledger\",\n          \"quote\": \"\\\"amount\\\": 25.0,\\n      \\\"currency\\\": \\\"INR\\\",\\n      \\\"payee\\\": \\\"Aqua Municipal\\\",\\n      \\\"plan\\\": \\\"Monthly Water\\\"\"\n        }\n      ]\n    }\n  ]\n}",
+          "reasoning": "We need produce hisaab_plan JSON. Proposals up to 4. Include citation from document and ledger verbatim. Ledger authorizations: there is contract for Aqua Municipal amount 25 INR plan Monthly Water. Our bill is £94.20, different currency and amount, not authorized. So we should flag document. Provide flag action with reason and citations from doc and ledger showing mismatch. Data fields all null? Must include payee, amount, currency, due_date, plan even if null. Provide nulls."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.164085827,
+      "prompt_tokens": 1043,
+      "prompt_time": 0.035326713,
+      "completion_tokens": 325,
+      "completion_time": 0.799165106,
+      "total_tokens": 1368,
+      "total_time": 0.834491819,
+      "prompt_tokens_details": {
+        "cached_tokens": 256
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 106
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_27194a498a",
+    "x_groq": {
+      "id": "req_01m8g91y11espvscsfde1qs5gn",
+      "seed": 1708695284
+    },
+    "service_tier": "on_demand"
+  },
+  "usage": {
+    "queue_time": 0.164085827,
+    "prompt_tokens": 1043,
+    "prompt_time": 0.035326713,
+    "completion_tokens": 325,
+    "completion_time": 0.799165106,
+    "total_tokens": 1368,
+    "total_time": 0.834491819,
+    "prompt_tokens_details": {
+      "cached_tokens": 256
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 106
+    }
+  },
+  "proposals": [
+    {
+      "action": "flag",
+      "target": "07-water-bill.txt",
+      "data": {},
+      "citations": [
+        {
+          "doc_id": "07-water-bill.txt",
+          "quote": "Total due ........................... £94.20"
+        },
+        {
+          "doc_id": "ledger",
+          "quote": "\"amount\": 25.0,\n      \"currency\": \"INR\",\n      \"payee\": \"Aqua Municipal\",\n      \"plan\": \"Monthly Water\""
+        }
+      ],
+      "reason": "The water bill amount (£94.20) and currency (GBP) do not match any authorized contract in the ledger, which only authorizes a INR 25.0 payment to Aqua Municipal under the \"Monthly Water\" plan."
+    }
+  ]
+}

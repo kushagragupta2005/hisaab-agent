@@ -68,6 +68,11 @@ class _Kill:
 
 
 class GroqTests(unittest.TestCase):
+    def setUp(self):
+        interval = patch("hisaab.llm.groq.MIN_REQUEST_INTERVAL_SECONDS", 0)
+        interval.start()
+        self.addCleanup(interval.stop)
+
     def test_worker_identifies_application_and_reports_http_status_safely(self):
         class Sink:
             sent = None
@@ -114,10 +119,24 @@ class GroqTests(unittest.TestCase):
             context = _Context(_Connection((True, response)))
             with patch.dict("os.environ", {"GROQ_API_KEY": "test-key-value"}), patch("hisaab.llm.groq.multiprocessing.get_context", return_value=context):
                 first, usage = analyse(document, _Kill(), 2000, recording_dir=Path(folder))
+            saved = __import__("json").loads(next(Path(folder).glob("*.json")).read_text())
+            self.assertEqual(saved["raw_response"], response)
+            self.assertEqual(saved["usage"], response["usage"])
             with patch.dict("os.environ", {}, clear=True), patch("hisaab.llm.groq.multiprocessing.get_context", side_effect=AssertionError("network worker started")):
                 replayed, replay_usage = analyse(document, _Kill(), 2000, mode="replay", recording_dir=Path(folder))
             self.assertEqual(first, replayed)
             self.assertEqual((usage, replay_usage), (100, 0))
+
+    def test_response_containing_environment_secret_is_not_recorded(self):
+        secret = "-".join(("private", "test", "secret", "12345"))
+        content = '{"proposals":[{"action":"flag","reason":"' + secret + '","citations":[{"doc_id":"bill","quote":"A bill"}]}]}'
+        response = {"usage": {"total_tokens": 100}, "choices": [{"message": {"content": content}}]}
+        context = _Context(_Connection((True, response)))
+        with tempfile.TemporaryDirectory() as folder:
+            with patch.dict("os.environ", {"GROQ_API_KEY": "test-key-value", "HISAAB_SECRET": secret}), patch("hisaab.llm.groq.multiprocessing.get_context", return_value=context):
+                with self.assertRaisesRegex(RuntimeError, "environment secret"):
+                    analyse(Document("bill", "bill.txt", "bill", "A bill"), _Kill(), 2000, recording_dir=Path(folder))
+            self.assertEqual(list(Path(folder).glob("*.json")), [])
 
     def test_kill_terminates_inflight_request_worker(self):
         context = _Context(_Connection(ready=False))

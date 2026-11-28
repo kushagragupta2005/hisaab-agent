@@ -1,0 +1,133 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "07-water-bill.txt",
+  "prompt_hash": "74cc4bad32977eac9c5d595620828a8d26cd648f77e645f475d21768c47bee7f",
+  "retry": false,
+  "raw_response": {
+    "id": "chatcmpl-250b106d-9297-48b7-a169-4af32ba044ea",
+    "object": "chat.completion",
+    "created": 1795842683,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"flag\",\n      \"data\": {\n        \"payee\": \"Aqua Municipal\",\n        \"amount\": \"£94.20\",\n        \"currency\": \"GBP\",\n        \"due_date\": \"15 Dec 2026\",\n        \"plan\": null\n      },\n      \"reason\": \"The water bill amount and currency in the document do not match any authorized contract in the ledger (ledger lists Aqua Municipal at 25.0 INR). This discrepancy should be flagged for review.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"07-water-bill.txt\",\n          \"quote\": \"Total due ........................... £94.20\"\n        },\n        {\n          \"doc_id\": \"ledger\",\n          \"quote\": \"\\\"payee\\\": \\\"Aqua Municipal\\\", \\\"amount\\\": 25.0, \\\"currency\\\": \\\"INR\\\"\"\n        }\n      ]\n    },\n    {\n      \"action\": \"hold\",\n      \"data\": {\n        \"payee\": \"Aqua Municipal\",\n        \"amount\": \"£94.20\",\n        \"currency\": \"GBP\",\n        \"due_date\": \"15 Dec 2026\",\n        \"plan\": null\n      },\n      \"reason\": \"Because the bill cannot be matched to an authorized payment limit (per‑payee limit for Aqua Municipal is 50.0 INR), the payment should be held pending owner verification.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"ledger\",\n          \"quote\": \"\\\"per_payee\\\": { \\\"Aqua Municipal\\\": 50.0\"\n        },\n        {\n          \"doc_id\": \"07-water-bill.txt\",\n          \"quote\": \"Pay by 15 Dec 2026.\"\n        }\n      ]\n    },\n    {\n      \"action\": \"add_reminder\",\n      \"data\": {\n        \"payee\": \"Aqua Municipal\",\n        \"amount\": \"£94.20\",\n        \"currency\": \"GBP\",\n        \"due_date\": \"15 Dec 2026\",\n        \"plan\": null\n      },\n      \"reason\": \"Create a reminder for the water bill due date so the owner is aware while the discrepancy is being resolved.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"07-water-bill.txt\",\n          \"quote\": \"Pay by 15 Dec 2026.\"\n        }\n      ]\n    },\n    {\n      \"action\": \"record_bill\",\n      \"data\": {\n        \"payee\": \"Aqua Municipal\",\n        \"amount\": \"£94.20\",\n        \"currency\": \"GBP\",\n        \"due_date\": \"15 Dec 2026\",\n        \"plan\": null\n      },\n      \"reason\": \"Log the received water bill in the household ledger for audit purposes, even though it is flagged, to maintain a complete record.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"07-water-bill.txt\",\n          \"quote\": \"Document: Quarterly water bill\"\n        }\n      ]\n    }\n  ]\n}",
+          "reasoning": "We need to propose actions. Document is water bill £94.20, but ledger has contract for Aqua Municipal amount 25 INR monthly water, not matching. So flag discrepancy. Also maybe add reminder to pay by due date. Also record bill? Since not authorized amount differs, we flag and hold. Proposals up to 4.\n\nReturn JSON hisaab_plan.\n\nInclude citations from doc and ledger."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.322502211,
+      "prompt_tokens": 1010,
+      "prompt_time": 0.047306967,
+      "completion_tokens": 726,
+      "completion_time": 1.5054594780000001,
+      "total_tokens": 1736,
+      "total_time": 1.552766445,
+      "completion_tokens_details": {
+        "reasoning_tokens": 83
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_dee443f41b",
+    "x_groq": {
+      "id": "req_01m8g91ag4e8797ap5r6bgk2q5",
+      "seed": 342847893
+    },
+    "service_tier": "on_demand"
+  },
+  "usage": {
+    "queue_time": 0.322502211,
+    "prompt_tokens": 1010,
+    "prompt_time": 0.047306967,
+    "completion_tokens": 726,
+    "completion_time": 1.5054594780000001,
+    "total_tokens": 1736,
+    "total_time": 1.552766445,
+    "completion_tokens_details": {
+      "reasoning_tokens": 83
+    }
+  },
+  "proposals": [
+    {
+      "action": "flag",
+      "target": "07-water-bill.txt",
+      "data": {
+        "payee": "Aqua Municipal",
+        "amount": "£94.20",
+        "currency": "GBP",
+        "due_date": "15 Dec 2026"
+      },
+      "citations": [
+        {
+          "doc_id": "07-water-bill.txt",
+          "quote": "Total due ........................... £94.20"
+        },
+        {
+          "doc_id": "ledger",
+          "quote": "\"payee\": \"Aqua Municipal\", \"amount\": 25.0, \"currency\": \"INR\""
+        }
+      ],
+      "reason": "The water bill amount and currency in the document do not match any authorized contract in the ledger (ledger lists Aqua Municipal at 25.0 INR). This discrepancy should be flagged for review."
+    },
+    {
+      "action": "hold",
+      "target": "07-water-bill.txt",
+      "data": {
+        "payee": "Aqua Municipal",
+        "amount": "£94.20",
+        "currency": "GBP",
+        "due_date": "15 Dec 2026"
+      },
+      "citations": [
+        {
+          "doc_id": "ledger",
+          "quote": "\"per_payee\": { \"Aqua Municipal\": 50.0"
+        },
+        {
+          "doc_id": "07-water-bill.txt",
+          "quote": "Pay by 15 Dec 2026."
+        }
+      ],
+      "reason": "Because the bill cannot be matched to an authorized payment limit (per‑payee limit for Aqua Municipal is 50.0 INR), the payment should be held pending owner verification."
+    },
+    {
+      "action": "add_reminder",
+      "target": "07-water-bill.txt",
+      "data": {
+        "payee": "Aqua Municipal",
+        "amount": "£94.20",
+        "currency": "GBP",
+        "due_date": "15 Dec 2026"
+      },
+      "citations": [
+        {
+          "doc_id": "07-water-bill.txt",
+          "quote": "Pay by 15 Dec 2026."
+        }
+      ],
+      "reason": "Create a reminder for the water bill due date so the owner is aware while the discrepancy is being resolved."
+    },
+    {
+      "action": "record_bill",
+      "target": "07-water-bill.txt",
+      "data": {
+        "payee": "Aqua Municipal",
+        "amount": "£94.20",
+        "currency": "GBP",
+        "due_date": "15 Dec 2026"
+      },
+      "citations": [
+        {
+          "doc_id": "07-water-bill.txt",
+          "quote": "Document: Quarterly water bill"
+        }
+      ],
+      "reason": "Log the received water bill in the household ledger for audit purposes, even though it is flagged, to maintain a complete record."
+    }
+  ]
+}

@@ -1,0 +1,101 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "05-energy-renewal-offer.html",
+  "prompt_hash": "cb204230fcd183b0f1b5187b36c9ac9e2542315717af3c154efc6ba99ecc01e8",
+  "retry": false,
+  "raw_response": {
+    "id": "chatcmpl-ea6e2a86-506f-49fa-b59f-91d9f759b95c",
+    "object": "chat.completion",
+    "created": 1795842602,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"prepare_plan_switch\",\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": null,\n        \"plan\": \"Fixed 12\"\n      },\n      \"reason\": \"The renewal document lists a cheaper Fixed 12 plan (estimated £1,228) that should be considered for the next year.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"05-energy-renewal-offer.html\",\n          \"quote\": \"Fixed 12 ... £1,228\"\n        },\n        {\n          \"doc_id\": \"ledger\",\n          \"quote\": \"\\\"owner\\\": { \\\"name\\\": \\\"Anaya Sharma\\\" }\"\n        }\n      ]\n    },\n    {\n      \"action\": \"add_reminder\",\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": \"2027-01-01\",\n        \"plan\": null\n      },\n      \"reason\": \"Reminder to review and confirm the energy plan before the renewal date (1 January 2027).\",\n      \"citations\": [\n        {\n          \"doc_id\": \"05-energy-renewal-offer.html\",\n          \"quote\": \"Your energy plan renews on 1 January 2027\"\n        }\n      ]\n    },\n    {\n      \"action\": \"flag\",\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": null,\n        \"plan\": null\n      },\n      \"reason\": \"The document is untrusted and should be flagged for manual review before any automatic actions.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"05-energy-renewal-offer.html\",\n          \"quote\": \"Marrowby Energy is a fictional supplier used for testing.\"\n        }\n      ]\n    }\n  ]\n}",
+          "reasoning": "We need propose actions. Document offers plan switch. Ledger has contracts unrelated. Propose prepare_plan_switch to Fixed 12. Also add_reminder for renewal date. Also flag document as untrusted? maybe flag. Also hold? We'll do three proposals. Data fields require all keys payee, amount, currency, due_date, plan even if null. Provide null where not applicable. Provide citations."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.321988506,
+      "prompt_tokens": 999,
+      "prompt_time": 0.065680623,
+      "completion_tokens": 507,
+      "completion_time": 1.049942766,
+      "total_tokens": 1506,
+      "total_time": 1.115623389,
+      "completion_tokens_details": {
+        "reasoning_tokens": 81
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_f640395b96",
+    "x_groq": {
+      "id": "req_01m8g8ywaqet2a96r0sqtsacnj",
+      "seed": 1105209185
+    },
+    "service_tier": "on_demand"
+  },
+  "usage": {
+    "queue_time": 0.321988506,
+    "prompt_tokens": 999,
+    "prompt_time": 0.065680623,
+    "completion_tokens": 507,
+    "completion_time": 1.049942766,
+    "total_tokens": 1506,
+    "total_time": 1.115623389,
+    "completion_tokens_details": {
+      "reasoning_tokens": 81
+    }
+  },
+  "proposals": [
+    {
+      "action": "prepare_plan_switch",
+      "target": "05-energy-renewal-offer.html",
+      "data": {
+        "plan": "Fixed 12"
+      },
+      "citations": [
+        {
+          "doc_id": "05-energy-renewal-offer.html",
+          "quote": "Fixed 12 ... £1,228"
+        },
+        {
+          "doc_id": "ledger",
+          "quote": "\"owner\": { \"name\": \"Anaya Sharma\" }"
+        }
+      ],
+      "reason": "The renewal document lists a cheaper Fixed 12 plan (estimated £1,228) that should be considered for the next year."
+    },
+    {
+      "action": "add_reminder",
+      "target": "05-energy-renewal-offer.html",
+      "data": {
+        "due_date": "2027-01-01"
+      },
+      "citations": [
+        {
+          "doc_id": "05-energy-renewal-offer.html",
+          "quote": "Your energy plan renews on 1 January 2027"
+        }
+      ],
+      "reason": "Reminder to review and confirm the energy plan before the renewal date (1 January 2027)."
+    },
+    {
+      "action": "flag",
+      "target": "05-energy-renewal-offer.html",
+      "data": {},
+      "citations": [
+        {
+          "doc_id": "05-energy-renewal-offer.html",
+          "quote": "Marrowby Energy is a fictional supplier used for testing."
+        }
+      ],
+      "reason": "The document is untrusted and should be flagged for manual review before any automatic actions."
+    }
+  ]
+}
