@@ -28,10 +28,14 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 def _request_worker(connection, key: str, payload: dict) -> None:
     try:
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
-        request = urllib.request.Request(ENDPOINT, data=json.dumps(payload).encode(), headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"}, method="POST")
+        request = urllib.request.Request(ENDPOINT, data=json.dumps(payload).encode(), headers={"Authorization": "Bearer " + key, "Content-Type": "application/json", "User-Agent": "Hisaab-Agent/0.1"}, method="POST")
         with opener.open(request, timeout=30) as response:
             data = json.loads(response.read(1024 * 1024))
         connection.send((True, data))
+    except urllib.error.HTTPError as error:
+        # The numeric status is useful for diagnosis without exposing the
+        # response body, the request, or the authorization header.
+        connection.send((False, f"Groq request failed (HTTP {error.code})"))
     except Exception:
         # Provider responses and exception strings can contain credentials or text.
         connection.send((False, "Groq request failed; check credentials, network access and provider limits"))

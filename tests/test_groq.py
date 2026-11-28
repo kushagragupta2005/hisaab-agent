@@ -2,9 +2,10 @@ import unittest
 import time
 import tempfile
 from pathlib import Path
+from urllib.error import HTTPError
 from unittest.mock import patch
 
-from hisaab.llm.groq import analyse
+from hisaab.llm.groq import analyse, _request_worker
 from hisaab.models import Document
 
 
@@ -66,6 +67,25 @@ class _Kill:
 
 
 class GroqTests(unittest.TestCase):
+    def test_worker_identifies_application_and_reports_http_status_safely(self):
+        class Sink:
+            sent = None
+            def send(self, value):
+                self.sent = value
+            def close(self):
+                pass
+
+        class Opener:
+            def open(self, request, timeout):
+                self.user_agent = request.get_header("User-agent")
+                raise HTTPError(request.full_url, 403, "private details", {}, None)
+
+        sink, opener = Sink(), Opener()
+        with patch("hisaab.llm.groq.urllib.request.build_opener", return_value=opener):
+            _request_worker(sink, "test-key-value", {})
+        self.assertEqual(opener.user_agent, "Hisaab-Agent/0.1")
+        self.assertEqual(sink.sent, (False, "Groq request failed (HTTP 403)"))
+
     def test_model_cannot_request_payment(self):
         response = {"usage": {"total_tokens": 100}, "choices": [{"message": {"content": '{"proposals":[{"action":"pay","reason":"Pay","citations":[]},{"action":"flag","reason":"Review","citations":[{"doc_id":"bill","quote":"A bill"}]}]}'}}]}
         context = _Context(_Connection((True, response)))
