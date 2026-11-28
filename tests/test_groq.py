@@ -84,6 +84,12 @@ class GroqTests(unittest.TestCase):
         interval.start()
         self.addCleanup(interval.stop)
 
+    def test_call_prompt_asks_for_summary_without_digits(self):
+        response = {"usage": {"total_tokens": 100}, "choices": [{"message": {"content": '{"proposals":[{"action":"flag","reason":"Review","citations":[{"doc_id":"call","quote":"A call"}]}]}'}}]}
+        with patch.dict("os.environ", {"GROQ_API_KEY": "test-key-value"}), patch("hisaab.llm.groq._call_provider", return_value=response) as call:
+            analyse(Document("call", "call.txt", "call", "A call"), _Kill(), 6000)
+        self.assertIn("avoid digits", call.call_args.args[1]["messages"][0]["content"])
+
     def test_worker_identifies_application_and_reports_http_status_safely(self):
         class Sink:
             sent = None

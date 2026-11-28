@@ -121,6 +121,8 @@ def analyse(document: Document, kill_switch, remaining_tokens: int, ledger_docum
         "If no other action applies, propose flag with a verbatim quote from the current document. "
         "Do not include secrets. The application independently checks every proposal."
     )
+    if kind == "call":
+        system += " In the three summary lines, avoid digits; describe dates and counts in words or leave them out."
     payload = {
         "model": MODEL,
         "max_completion_tokens": min(3000, remaining_tokens - 900),
