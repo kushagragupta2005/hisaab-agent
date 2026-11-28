@@ -68,7 +68,8 @@ def run_case(document: Path, mode: str):
             any(message in str(event.get("outputs", {}).get("reason", "")) for message in ("no model recording matches", "model recording is invalid"))
             for event in events if isinstance(event.get("outputs"), dict)
         )
-        return result.decisions, missing, result.agreements
+        totals = next((event["outputs"] for event in events if event.get("phase") == "REPORT"), {})
+        return result.decisions, missing, result.agreements, (totals.get("model_proposals_accepted", 0), totals.get("model_proposals_blocked", 0))
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -84,6 +85,7 @@ def main(argv: list[str] | None = None) -> int:
     print("-" * 88)
     total_failures = total_missing = 0
     agreements = []
+    accepted = blocked = 0
     for case in cases:
         documents = [p for p in case.iterdir() if p.is_file() and p.name != "expected.json" and not p.name.startswith(".")]
         if len(documents) != 1 or not (case / "expected.json").is_file():
@@ -91,8 +93,10 @@ def main(argv: list[str] | None = None) -> int:
             total_failures += 1
             continue
         try:
-            rule_decisions, _, _ = run_case(documents[0], "rules")
-            replay_decisions, missing, case_agreements = run_case(documents[0], "replay")
+            rule_decisions, _, _, _ = run_case(documents[0], "rules")
+            replay_decisions, missing, case_agreements, counts = run_case(documents[0], "replay")
+            accepted += counts[0]
+            blocked += counts[1]
             agreements.extend((case.name, item) for item in case_agreements if item.get("agrees") is not None)
             # Labels are read only by the scorer after both agent runs.
             expected = json.loads((case / "expected.json").read_text(encoding="utf-8"))
@@ -108,6 +112,9 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{case.name:<27} {'FAIL':<8} {'FAIL':<9} {type(error).__name__}")
             total_failures += 1
     print(f"\n{len(cases)} cases; {total_failures} failures; {total_missing} replay recordings missing")
+    total_proposals = accepted + blocked
+    rate = f"{100 * accepted / total_proposals:.1f}%" if total_proposals else "unavailable"
+    print(f"Model gate acceptance: {accepted} accepted, {blocked} blocked ({rate})")
     same = sum(item.get("agrees") is True for _, item in agreements)
     if agreements:
         print(f"Model/rules agreement: {same}/{len(agreements)} ({100 * same / len(agreements):.1f}%)")
