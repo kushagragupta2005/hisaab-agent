@@ -23,9 +23,10 @@ class EvalRunnerTests(unittest.TestCase):
             (case / "expected.json").write_text('{"required":[{"action":"flag"}]}')
             decision = Decision(Proposal("flag", "input.txt", {}, (), ""), "flagged", "", ())
             agreement = {"doc_id": "input.txt", "rules_action": "flag", "model_action": "hold", "agrees": False}
-            with patch.object(runner, "ROOT", root), patch.object(runner, "run_case", side_effect=[([decision], False, ()), ([decision], False, (agreement,))]), patch("sys.stdout", new_callable=io.StringIO) as output:
+            with patch.object(runner, "ROOT", root), patch.object(runner, "run_case", side_effect=[([decision], False, (), (0, 0)), ([decision], False, (agreement,), (2, 1))]), patch("sys.stdout", new_callable=io.StringIO) as output:
                 self.assertEqual(runner.main([]), 0)
             self.assertIn("Model/rules agreement: 0/1 (0.0%)", output.getvalue())
+            self.assertIn("Model gate acceptance: 2 accepted, 1 blocked (66.7%)", output.getvalue())
             self.assertIn("case01", output.getvalue())
             self.assertIn("hold", output.getvalue())
     def test_checks_action_status_and_amount_without_rounding_away_difference(self):
