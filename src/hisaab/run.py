@@ -277,7 +277,7 @@ def run(
             if settings.llm in {"groq", "replay", "refresh"}:
                 from .llm.groq import analyse
                 try:
-                    model_proposals, usage = analyse(document, kill_switch, settings.max_tokens - monitor.tokens, ledger_document, mode=settings.llm, recording_dir=settings.root / "recordings", rule_action=rule_proposal.action)
+                    model_proposals, usage = analyse(document, kill_switch, settings.max_tokens - monitor.tokens, ledger_document, mode=settings.llm, recording_dir=settings.root / "recordings")
                     monitor.tokens += usage
                     trial_gate = deepcopy(gate)
                     reserved: set[str] = set()
@@ -288,7 +288,7 @@ def run(
                         feedback = [{"action": item.action, "data": item.data, "citations": [{"doc_id": c.doc_id, "quote": c.quote} for c in item.citations], "rejection": reason} for item, reason in rejected]
                         audit.append("CHECK", {"document": document.doc_id, "attempt": 1}, {"status": "rejected", "reasons": [reason for _, reason in rejected]})
                         try:
-                            revised, usage = analyse(document, kill_switch, settings.max_tokens - monitor.tokens, ledger_document, mode=settings.llm, recording_dir=settings.root / "recordings", rejection_reason=json.dumps(feedback, ensure_ascii=False), rule_action=rule_proposal.action)
+                            revised, usage = analyse(document, kill_switch, settings.max_tokens - monitor.tokens, ledger_document, mode=settings.llm, recording_dir=settings.root / "recordings", rejection_reason=json.dumps(feedback, ensure_ascii=False))
                             monitor.tokens += usage
                             # A retry replaces rejected proposals only, not accepted
                             # proposals or additional unrequested actions.
