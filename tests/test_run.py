@@ -12,7 +12,8 @@ from unittest.mock import patch
 from hisaab.config import settings_for
 from hisaab.run import run
 from hisaab.run import _proposal_for, _matches_rule, _merge_rule_and_model
-from hisaab.models import Citation, Document, Proposal
+from hisaab.models import Citation, Decision, Document, Proposal
+from hisaab.report.morning import write_report
 
 PROJECT = Path(__file__).resolve().parents[1]
 
@@ -63,6 +64,16 @@ class RunTests(unittest.TestCase):
         self.assertIn("Rules found a discrepancy", merged[0].reason)
         self.assertIn("Model provided additional detail", merged[0].reason)
         self.assertIn(id(merged[0]), model_ids)
+
+    def test_merge_shows_both_reasons_when_the_rule_is_more_detailed(self) -> None:
+        rule = Proposal("flag", "doc", {"detail": "extra"}, (Citation("doc", "text"),), "Rules explanation")
+        model = Proposal("flag", "doc", {}, (Citation("doc", "text"),), "Model explanation")
+        merged, model_ids = _merge_rule_and_model(rule, [model])
+        self.assertEqual(merged[0].reason, "Rules: Rules explanation\nModel: Model explanation")
+        self.assertNotIn(id(merged[0]), model_ids)
+        with tempfile.TemporaryDirectory() as folder:
+            report = write_report(Path(folder), "test", [Decision(merged[0], "flagged", "verified")], "complete", 0, 0)
+            self.assertIn("Rules: Rules explanation\n\nModel: Model explanation", report.read_text())
     def _fixture_root(self, destination: Path) -> None:
         shutil.copytree(PROJECT / "fixtures", destination / "fixtures")
 

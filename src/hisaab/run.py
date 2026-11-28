@@ -87,24 +87,28 @@ def _partition_proposals(proposals: list[Proposal], rule: Proposal, trial_gate: 
 
 def _merge_rule_and_model(rule: Proposal, model_proposals: list[Proposal]) -> tuple[list[Proposal], set[int]]:
     """Keep one proposal per action/document while preserving the rule finding."""
-    selected: dict[tuple[str, str], tuple[Proposal, bool, tuple[int, int, int]]] = {}
+    grouped: dict[tuple[str, str], list[Proposal]] = {}
 
     def score(item: Proposal) -> tuple[int, int, int]:
         populated = sum(value is not None and value != "" for value in item.data.values())
         return populated, len(item.citations), len(item.reason.strip())
 
-    selected[(rule.target, rule.action)] = (rule, False, score(rule))
+    rule_key = (rule.target, rule.action)
+    grouped[rule_key] = []
     for model in model_proposals:
-        key = (model.target, model.action)
-        current = selected.get(key)
-        model_score = score(model)
-        if current is None:
-            selected[key] = (model, True, model_score)
-        elif model_score > current[2]:
-            if key == (rule.target, rule.action) and rule.reason != model.reason:
-                model = replace(model, reason=f"Rules finding: {rule.reason} Model finding: {model.reason}")
-            selected[key] = (model, True, model_score)
-    return [item[0] for item in selected.values()], {id(item[0]) for item in selected.values() if item[1]}
+        grouped.setdefault((model.target, model.action), []).append(model)
+    selected: list[Proposal] = []
+    model_ids: set[int] = set()
+    for key, candidates in grouped.items():
+        model = max(candidates, key=score) if candidates else None
+        is_model = model is not None and (key != rule_key or score(model) > score(rule))
+        winner = model if is_model else rule
+        if key == rule_key and model is not None:
+            winner = replace(winner, reason=f"Rules: {rule.reason}\nModel: {model.reason}")
+        selected.append(winner)
+        if is_model:
+            model_ids.add(id(winner))
+    return selected, model_ids
 
 
 def _quote_containing(text: str, needle: str) -> str:

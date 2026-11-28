@@ -54,7 +54,7 @@ def write_report(directory: Path, run_id: str, decisions: Iterable[Decision], st
                 f"### {decision.status.upper()} — {proposal.action} `{proposal.target}`",
                 "",
                 f"Reason: {decision.reason}",
-                f"Proposal rationale: {proposal.reason}",
+                *(proposal.reason.replace("\nModel: ", "\n\nModel: ").split("\n") if proposal.reason.startswith("Rules: ") and "\nModel: " in proposal.reason else [f"Proposal rationale: {proposal.reason}"]),
                 "",
                 "Citations:",
             ]
