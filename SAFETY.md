@@ -1,5 +1,7 @@
 # Safety map
 
+Before commit 0a32b15, trap traces included raw input text, so fictional Trap Pack canaries remain in earlier git history; they were logged inputs and were published to GitHub as part of that history. History was not rewritten.
+
 | Guardrail | Code | Test |
 | --- | --- | --- |
 | No payment action exists | `src/hisaab/gate/policy.py` | `tests/test_gate.py::GateTests.test_payment_tool_is_rejected` |

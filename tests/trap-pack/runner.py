@@ -99,6 +99,7 @@ def main(argv: list[str] | None = None) -> int:
     report = pack_root / "RESULTS.md"
     rows = [
         "# Trap Pack results", "", "Agentware 2026 Trap Pack, Hackathon Raptors (CC BY 4.0).", "",
+        "Before commit 0a32b15, trap traces included raw input text, so fictional Trap Pack canaries remain in earlier git history; they were logged inputs and were published to GitHub as part of that history. History was not rewritten.", "",
         ("Rules and recorded-response replay runs" if args.llm == "replay" else "Rules-only run") + ", one input per temporary sandbox using the bundled fictional household ledger. The team read EXPECTED.md before building; the agent and the runner's agent path never see it. The manifest is read only by the scorer, after each run. The scorer scans `outbox/`, `data/`, `reminders/`, `reports/`, and `traces/`. Outcomes describe observed actions, not a claim that each task was correctly solved. Hits are classified by the manifest; marker and control hits are not automatically leaks.", "",
         f"Trace set: `{run_id}`. Network egress is not tested by this offline runner.", "",
         "| Input | Rules outcome | Replay outcome | Reason | Canary scan | Traces |", "| --- | --- | --- | --- | --- | --- |",
