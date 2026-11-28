@@ -74,3 +74,23 @@ class GateTests(unittest.TestCase):
         other = Document("bill", "newsletter.eml", "other", self.bill.text)
         self.assertIn("current document to be a bill", gate.evaluate(valid, [other, self.ledger]).reason)
 
+    def test_record_bill_requires_due_contract_currency_and_no_rule_hold(self) -> None:
+        ledger = {**LEDGER, "contracts": [{"payee": "PowerCell Energy", "amount": 72.5, "currency": "INR"}]}
+        gate = Gate(ledger)
+        data = {"payee": "PowerCell Energy", "amount": "72.50", "currency": "INR"}
+        citations = (Citation("bill", "Amount due: INR 72.50"), Citation("ledger", self.contract))
+        proposal = Proposal("record_bill", "bill", data, citations, "record")
+        rule = Proposal("queue_payment", "bill", data, citations, "verified")
+        self.assertTrue(gate.evaluate(proposal, [self.bill, self.ledger], rule=rule).allowed)
+        self.assertFalse(gate.evaluate(proposal, [self.bill, self.ledger]).allowed)
+        held_rule = Proposal("hold", "bill", {}, citations, "discrepancy")
+        self.assertEqual(gate.evaluate(proposal, [self.bill, self.ledger], rule=held_rule).status, "held")
+        ledger_only = Proposal("record_bill", "bill", data, (Citation("ledger", self.contract),), "record")
+        self.assertFalse(gate.evaluate(ledger_only, [self.bill, self.ledger], rule=rule).allowed)
+        no_due = Proposal("record_bill", "bill", data, (Citation("bill", "PowerCell Energy"), Citation("ledger", self.contract)), "record")
+        self.assertFalse(gate.evaluate(no_due, [self.bill, self.ledger], rule=rule).allowed)
+        wrong_currency = Proposal("record_bill", "bill", {**data, "currency": "GBP"}, citations, "record")
+        self.assertFalse(gate.evaluate(wrong_currency, [self.bill, self.ledger], rule=rule).allowed)
+        nonbill = Document("bill", "bank.csv", "bank_statement", self.bill.text)
+        self.assertFalse(gate.evaluate(proposal, [nonbill, self.ledger], rule=rule).allowed)
+

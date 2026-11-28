@@ -60,7 +60,7 @@ def _partition_proposals(proposals: list[Proposal], rule: Proposal, trial_gate: 
     rejected = []
     sensitive = {"queue_payment", "send_dispute", "prepare_plan_switch"}
     for proposal in proposals:
-        result = trial_gate.evaluate(proposal, documents)
+        result = trial_gate.evaluate(proposal, documents, rule=rule)
         reason = None if result.allowed else result.reason
         if reason is None and proposal.action in sensitive:
             if proposal.action in executed_sensitive:
@@ -286,7 +286,7 @@ def run(
             for proposal in proposals:
                 kill_switch.check()
                 monitor.update("ACT", document.doc_id, proposal.action)
-                gate_result = gate.evaluate(proposal, [*documents, ledger_document])
+                gate_result = gate.evaluate(proposal, [*documents, ledger_document], rule=rule_proposal)
                 check_notes = [gate_result.reason]
                 sensitive = {"queue_payment", "send_dispute", "prepare_plan_switch"}
                 matches_rule = _matches_rule(proposal, rule_proposal)
