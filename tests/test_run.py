@@ -104,7 +104,9 @@ class RunTests(unittest.TestCase):
             self.assertTrue(path.exists())
             self.assertIn("Subtotal: INR 80.70", path.read_text())
             self.assertFalse(list((root / "outbox").glob("*.eml")))
-            self.assertIn(summary.data["summary"], result.report_path.read_text())
+            report = result.report_path.read_text()
+            self.assertIn("Owner summary:\n\n" + summary.data["summary"], report)
+            self.assertIn("Local dispute draft:\n\n" + draft, report)
 
     def test_model_queue_requires_independent_check_and_is_not_duplicated(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
