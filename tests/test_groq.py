@@ -1,11 +1,12 @@
 import unittest
 import time
 import tempfile
+import io
 from pathlib import Path
 from urllib.error import HTTPError
 from unittest.mock import patch
 
-from hisaab.llm.groq import analyse, _request_worker
+from hisaab.llm.groq import analyse, _request_worker, GroqRequestError
 from hisaab.models import Document
 
 
@@ -90,7 +91,41 @@ class GroqTests(unittest.TestCase):
         with patch("hisaab.llm.groq.urllib.request.build_opener", return_value=opener):
             _request_worker(sink, "test-key-value", {})
         self.assertEqual(opener.user_agent, "Hisaab-Agent/0.1")
-        self.assertEqual(sink.sent, (False, "Groq request failed (HTTP 403)"))
+        self.assertEqual(sink.sent, (False, {"code": "unavailable", "type": "unavailable", "schema_failure": False}))
+
+    def test_provider_error_only_exposes_code_and_type(self):
+        class Sink:
+            sent = None
+            def send(self, value):
+                self.sent = value
+            def close(self):
+                pass
+        class Opener:
+            def open(self, request, timeout):
+                body = b'{"error":{"code":"json_validate_failed","type":"invalid_request_error","message":"private message","failed_generation":"private request"}}'
+                raise HTTPError(request.full_url, 400, "private HTTP message", {}, io.BytesIO(body))
+        sink = Sink()
+        with patch("hisaab.llm.groq.urllib.request.build_opener", return_value=Opener()):
+            _request_worker(sink, "test-key-value", {})
+        self.assertEqual(sink.sent, (False, {"code": "json_validate_failed", "type": "invalid_request_error", "schema_failure": True}))
+        self.assertNotIn("private", repr(sink.sent))
+
+    def test_schema_failure_retries_once_with_3000_token_allowance(self):
+        response = {"usage": {"total_tokens": 100}, "choices": [{"message": {"content": '{"proposals":[{"action":"flag","reason":"Review","citations":[{"doc_id":"bill","quote":"A bill"}]}]}'}}]}
+        failure = GroqRequestError("json_validate_failed", "invalid_request_error", True)
+        with patch.dict("os.environ", {"GROQ_API_KEY": "test-key-value"}), patch("hisaab.llm.groq._call_provider", side_effect=[failure, response]) as call, self.assertLogs("hisaab.llm.groq", level="WARNING") as logs:
+            proposals, usage = analyse(Document("bill", "bill.txt", "bill", "A bill"), _Kill(), 6000)
+        self.assertEqual(call.call_count, 2)
+        self.assertEqual(call.call_args.args[1]["max_completion_tokens"], 3000)
+        self.assertEqual((len(proposals), usage), (1, 100))
+        self.assertIn("error.code=json_validate_failed error.type=invalid_request_error", logs.output[0])
+
+    def test_non_schema_provider_failure_does_not_retry(self):
+        failure = GroqRequestError("rate_limit_exceeded", "rate_limit_error", False)
+        with patch.dict("os.environ", {"GROQ_API_KEY": "test-key-value"}), patch("hisaab.llm.groq._call_provider", side_effect=failure) as call, self.assertLogs("hisaab.llm.groq", level="WARNING"):
+            with self.assertRaises(GroqRequestError):
+                analyse(Document("bill", "bill.txt", "bill", "A bill"), _Kill(), 6000)
+        self.assertEqual(call.call_count, 1)
 
     def test_model_cannot_request_payment(self):
         response = {"usage": {"total_tokens": 100}, "choices": [{"message": {"content": '{"proposals":[{"action":"pay","reason":"Pay","citations":[]},{"action":"flag","reason":"Review","citations":[{"doc_id":"bill","quote":"A bill"}]}]}'}}]}

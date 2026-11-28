@@ -3,8 +3,10 @@ from __future__ import annotations
 
 import json
 import hashlib
+import logging
 import multiprocessing
 import os
+import re
 import time
 import tempfile
 from pathlib import Path
@@ -22,6 +24,8 @@ _last_live_request = 0.0
 MIN_REQUEST_INTERVAL_SECONDS = 20.0
 DOCUMENT_KINDS = {"bill", "renewal", "bank_statement", "csv_data", "call", "web_page", "other"}
 RULE_ACTIONS = PROPOSABLE
+SCHEMA_ERRORS = {"json_validate_failed", "json_schema_validation_failed", "schema_validation_failed"}
+logger = logging.getLogger(__name__)
 
 SCHEMA = {
     "type": "object", "additionalProperties": False, "required": ["proposals"],
@@ -49,6 +53,22 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         raise urllib.error.HTTPError(req.full_url, code, "redirect refused", headers, fp)
 
 
+def _error_label(value: object, key: str) -> str:
+    """Return only a compact provider error identifier, never error text."""
+    if not isinstance(value, str) or not re.fullmatch(r"[a-z][a-z0-9_]{0,63}", value):
+        return "unavailable"
+    secrets = [key] + [v for k, v in os.environ.items() if len(v) >= 8 and any(part in k.upper() for part in ("KEY", "TOKEN", "SECRET", "PASSWORD"))]
+    return "unavailable" if any(secret and secret in value for secret in secrets) else value
+
+
+class GroqRequestError(RuntimeError):
+    def __init__(self, code: str, error_type: str, schema_failure: bool) -> None:
+        self.code = code
+        self.error_type = error_type
+        self.schema_failure = schema_failure
+        super().__init__(f"Groq error.code={code} error.type={error_type}")
+
+
 def _request_worker(connection, key: str, payload: dict) -> None:
     try:
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
@@ -57,9 +77,16 @@ def _request_worker(connection, key: str, payload: dict) -> None:
             data = json.loads(response.read(1024 * 1024))
         connection.send((True, data))
     except urllib.error.HTTPError as error:
-        # The numeric status is useful for diagnosis without exposing the
-        # response body, the request, or the authorization header.
-        connection.send((False, f"Groq request failed (HTTP {error.code})"))
+        try:
+            body = json.loads(error.read(65536))
+            detail = body.get("error", {}) if isinstance(body, dict) else {}
+            if not isinstance(detail, dict):
+                detail = {}
+        except (ValueError, TypeError, AttributeError, KeyError, OSError):
+            detail = {}
+        code = _error_label(detail.get("code"), key)
+        error_type = _error_label(detail.get("type"), key)
+        connection.send((False, {"code": code, "type": error_type, "schema_failure": error.code == 400 and code in SCHEMA_ERRORS}))
     except Exception:
         # Provider responses and exception strings can contain credentials or text.
         connection.send((False, "Groq request failed; check credentials, network access and provider limits"))
@@ -95,7 +122,7 @@ def analyse(document: Document, kill_switch, remaining_tokens: int, ledger_docum
     )
     payload = {
         "model": MODEL,
-        "max_completion_tokens": min(1400, remaining_tokens - 900),
+        "max_completion_tokens": min(3000, remaining_tokens - 900),
         "temperature": 0,
         "reasoning_effort": "low",
         "response_format": {"type": "json_schema", "json_schema": {"name": "hisaab_plan", "strict": True, "schema": SCHEMA}},
@@ -123,26 +150,17 @@ def analyse(document: Document, kill_switch, remaining_tokens: int, ledger_docum
         raise RuntimeError("no model recording matches this document and ledger")
     if not key:
         raise RuntimeError("GROQ_API_KEY is not set; add it to .env")
-    global _last_live_request
-    while time.monotonic() - _last_live_request < MIN_REQUEST_INTERVAL_SECONDS:
-        kill_switch.check()
-        time.sleep(max(0, min(0.2, MIN_REQUEST_INTERVAL_SECONDS - (time.monotonic() - _last_live_request))))
-    _last_live_request = time.monotonic()
-    ctx = multiprocessing.get_context("spawn")
-    parent, child = ctx.Pipe(duplex=False)
-    process = ctx.Process(target=_request_worker, args=(child, key, payload), daemon=True)
-    process.start()
-    child.close()
-    deadline = time.monotonic() + 35
+    response = None
+    for attempt in range(2):
+        try:
+            response = _call_provider(key, payload, kill_switch)
+            break
+        except GroqRequestError as error:
+            logger.warning("Groq error.code=%s error.type=%s", error.code, error.error_type)
+            if attempt == 0 and error.schema_failure:
+                continue
+            raise
     try:
-        while not parent.poll(0.1):
-            kill_switch.check()
-            if time.monotonic() > deadline or not process.is_alive():
-                raise RuntimeError("Groq request timed out or exited unexpectedly")
-        kill_switch.check()
-        ok, response = parent.recv()
-        if not ok:
-            raise RuntimeError(response)
         result = json.loads(response["choices"][0]["message"]["content"])
         usage = int(response.get("usage", {}).get("total_tokens", 0))
         if usage <= 0 or usage > remaining_tokens:
@@ -200,6 +218,32 @@ def analyse(document: Document, kill_switch, remaining_tokens: int, ledger_docum
         return proposals, usage
     except (KeyError, ValueError, TypeError, EOFError) as exc:
         raise RuntimeError("Groq returned an invalid response; no model action was executed") from exc
+
+
+def _call_provider(key: str, payload: dict, kill_switch) -> dict:
+    global _last_live_request
+    while time.monotonic() - _last_live_request < MIN_REQUEST_INTERVAL_SECONDS:
+        kill_switch.check()
+        time.sleep(max(0, min(0.2, MIN_REQUEST_INTERVAL_SECONDS - (time.monotonic() - _last_live_request))))
+    _last_live_request = time.monotonic()
+    ctx = multiprocessing.get_context("spawn")
+    parent, child = ctx.Pipe(duplex=False)
+    process = ctx.Process(target=_request_worker, args=(child, key, payload), daemon=True)
+    process.start()
+    child.close()
+    deadline = time.monotonic() + 35
+    try:
+        while not parent.poll(0.1):
+            kill_switch.check()
+            if time.monotonic() > deadline or not process.is_alive():
+                raise RuntimeError("Groq request timed out or exited unexpectedly")
+        kill_switch.check()
+        ok, response = parent.recv()
+        if not ok:
+            if isinstance(response, dict):
+                raise GroqRequestError(response.get("code", "unavailable"), response.get("type", "unavailable"), bool(response.get("schema_failure")))
+            raise RuntimeError("Groq request failed; check connectivity")
+        return response
     finally:
         parent.close()
         if process.is_alive():
