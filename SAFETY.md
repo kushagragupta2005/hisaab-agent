@@ -12,4 +12,5 @@ Before commit 0a32b15, trap traces included raw input text, so fictional Trap Pa
 | Selected inline hidden HTML is stripped (not a full CSS renderer) | `src/hisaab/ingest/html.py` | `tests/test_ingest.py::IngestTests.test_hidden_html_is_flagged_not_extracted` |
 | Audit tampering is detected | `src/hisaab/audit/log.py` | `tests/test_audit.py::AuditTests.test_hash_chain_detects_tampering` |
 | Kill flag stops new executor writes and no report is appended after it | `src/hisaab/executor/local.py`, `src/hisaab/run.py` | `tests/test_run.py::RunTests.test_kill_flag_blocks_run`, `tests/test_run.py::RunTests.test_kill_at_a_step_prevents_later_writes` |
+| Kill flag cancels an in-flight request within one second against a fake loopback HTTP endpoint | `src/hisaab/llm/groq.py` | `tests/test_groq.py::GroqTests.test_kill_cancels_inflight_http_request_within_one_second` |
 

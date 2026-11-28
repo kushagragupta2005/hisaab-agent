@@ -2,6 +2,9 @@ import unittest
 import time
 import tempfile
 import io
+import os
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.error import HTTPError
 from unittest.mock import patch
@@ -13,6 +16,13 @@ from hisaab.models import Document
 def _slow_worker(connection, key, payload):
     time.sleep(20)
     connection.close()
+
+
+def _local_http_worker(connection, key, payload):
+    """Use the real HTTP worker against a loopback endpoint in this test only."""
+    import hisaab.llm.groq as groq
+    groq.ENDPOINT = os.environ["HISAAB_TEST_ENDPOINT"]
+    groq._request_worker(connection, key, payload)
 
 
 class _Connection:
@@ -205,3 +215,39 @@ class GroqTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "kill switch"):
                 analyse(Document("bill", "bill.txt", "bill", "A bill"), _Kill(True), 2000)
         self.assertLess(time.monotonic() - started, 2)
+
+    def test_kill_cancels_inflight_http_request_within_one_second(self):
+        started = threading.Event()
+        release = threading.Event()
+
+        class SlowHandler(BaseHTTPRequestHandler):
+            def do_POST(self):
+                self.server.received_at = time.monotonic()
+                started.set()
+                release.wait(timeout=5)
+
+            def log_message(self, _format, *args):
+                pass
+
+        class StopAfterRequest:
+            def check(self):
+                if started.is_set():
+                    raise RuntimeError("kill switch is active")
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), SlowHandler)
+        server.daemon_threads = True
+        thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True)
+        thread.start()
+        endpoint = f"http://127.0.0.1:{server.server_port}/slow"
+        try:
+            with patch.dict("os.environ", {"GROQ_API_KEY": "test-key-value", "HISAAB_TEST_ENDPOINT": endpoint}), patch("hisaab.llm.groq._request_worker", _local_http_worker):
+                with self.assertRaisesRegex(RuntimeError, "kill switch"):
+                    analyse(Document("bill", "bill.txt", "bill", "A bill"), StopAfterRequest(), 6000)
+            elapsed = time.monotonic() - server.received_at
+            self.assertTrue(started.is_set(), "the fake endpoint must receive the request first")
+            self.assertLess(elapsed, 1.0, f"cancellation took {elapsed:.3f}s")
+        finally:
+            release.set()
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=1)
