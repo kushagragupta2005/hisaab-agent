@@ -38,6 +38,17 @@ def _new_run_id() -> str:
     return datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + secrets.token_hex(3)
 
 
+def _stance(actions: list[str]) -> str | None:
+    """Classify the complete initial plan, prioritizing any proposed payment."""
+    if not actions:
+        return None
+    if "queue_payment" in actions:
+        return "pay"
+    if any(action in {"hold", "draft_dispute", "send_dispute"} for action in actions):
+        return "stop"
+    return "info"
+
+
 def _matches_rule(proposal: Proposal, rule: Proposal) -> bool:
     """Compare only the fields that identify the requested sensitive action."""
     if proposal.action != rule.action:
@@ -275,6 +286,7 @@ def run(
             proposals = [rule_proposal]
             model_proposal_ids: set[int] = set()
             model_main_action: str | None = None
+            model_actions: list[str] = []
             if settings.llm in {"groq", "replay", "refresh"}:
                 from .llm.groq import analyse
                 try:
@@ -282,6 +294,7 @@ def run(
                     monitor.tokens += usage
                     if model_proposals:
                         model_main_action = model_proposals[0].action
+                        model_actions = [item.action for item in model_proposals]
                     trial_gate = deepcopy(gate)
                     reserved: set[str] = set()
                     accepted, rejected = _partition_proposals(model_proposals, rule_proposal, trial_gate, [*documents, ledger_document], reserved)
@@ -315,9 +328,11 @@ def run(
                         raise
                     # Fail closed for this document and continue with the next.
                     audit.append("PLAN", {"document": document.doc_id}, {"fallback": "rules", "reason": str(error)})
-            agreement = {"doc_id": document.doc_id, "rules_action": rule_proposal.action, "model_action": model_main_action, "agrees": model_main_action == rule_proposal.action if model_main_action is not None else None}
+            rules_stance = _stance([rule_proposal.action])
+            model_stance = _stance(model_actions)
+            agreement = {"doc_id": document.doc_id, "rules_action": rule_proposal.action, "model_action": model_main_action, "model_actions": model_actions, "rules_stance": rules_stance, "model_stance": model_stance, "agrees": model_stance == rules_stance if model_stance is not None else None}
             agreements.append(agreement)
-            audit.append("CHECK", {"document": document.doc_id, "check": "model_rules_agreement"}, {"rules_action": rule_proposal.action, "model_action": model_main_action, "agrees": agreement["agrees"]})
+            audit.append("CHECK", {"document": document.doc_id, "check": "model_rules_agreement"}, {"rules_action": rule_proposal.action, "model_actions": model_actions, "rules_stance": rules_stance, "model_stance": model_stance, "agrees": agreement["agrees"]})
             executed_sensitive: set[str] = set()
             for proposal in proposals:
                 kill_switch.check()

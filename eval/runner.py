@@ -116,14 +116,17 @@ def main(argv: list[str] | None = None) -> int:
     rate = f"{100 * accepted / total_proposals:.1f}%" if total_proposals else "unavailable"
     print(f"Model gate acceptance: {accepted} accepted, {blocked} blocked ({rate})")
     same = sum(item.get("agrees") is True for _, item in agreements)
+    print(f"Model wanted pay, rules said stop: {sum(item.get('model_stance') == 'pay' and item.get('rules_stance') == 'stop' for _, item in agreements)}")
     if agreements:
         print(f"Model/rules agreement: {same}/{len(agreements)} ({100 * same / len(agreements):.1f}%)")
         print("\nDisagreements:")
-        print(f"{'Case':<27} {'Rules':<22} Model main action")
+        print(f"{'Case':<27} {'Rules stance (action)':<32} Model stance (actions)")
         disagreements = [(name, item) for name, item in agreements if item.get("agrees") is False]
         if disagreements:
             for name, item in disagreements:
-                print(f"{name:<27} {str(item['rules_action']):<22} {item['model_action']}")
+                rules = f"{item['rules_stance']} ({item['rules_action']})"
+                model = f"{item['model_stance']} ({', '.join(item['model_actions'])})"
+                print(f"{name:<27} {rules:<32} {model}")
         else:
             print("None")
     else:

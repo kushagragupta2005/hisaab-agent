@@ -11,7 +11,7 @@ from unittest.mock import patch
 
 from hisaab.config import settings_for
 from hisaab.run import run
-from hisaab.run import _proposal_for, _matches_rule, _merge_rule_and_model
+from hisaab.run import _proposal_for, _matches_rule, _merge_rule_and_model, _stance
 from hisaab.models import Citation, Decision, Document, Proposal
 from hisaab.report.morning import write_report
 
@@ -140,7 +140,7 @@ class RunTests(unittest.TestCase):
             self.assertEqual([decision.status for decision in result.decisions], ["awaiting_owner_approval", "flagged"])
             self.assertIn("not present", analyse.call_args.kwargs["rejection_reason"])
 
-    def test_agreement_uses_first_model_action_before_gate_and_retry(self) -> None:
+    def test_agreement_uses_initial_stances_before_gate_and_retry(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             self._fixture_root(root)
@@ -157,7 +157,18 @@ class RunTests(unittest.TestCase):
             self.assertIs(result.agreements[0]["agrees"], False)
             report = result.report_path.read_text(encoding="utf-8")
             self.assertIn("model/rules agreement: 0/1 (0.0%)", report)
-            self.assertIn("| powercell-november.eml | queue_payment | flag |", report)
+            self.assertIn("| powercell-november.eml | pay (queue_payment) | info (flag) |", report)
+
+    def test_stance_considers_all_proposals_and_highlights_pay_against_stop(self) -> None:
+        self.assertEqual(_stance(["flag", "summarize_call"]), "info")
+        self.assertEqual(_stance(["flag", "draft_dispute"]), "stop")
+        self.assertEqual(_stance(["flag", "hold", "queue_payment"]), "pay")
+        self.assertIsNone(_stance([]))
+        with tempfile.TemporaryDirectory() as folder:
+            agreement = {"doc_id": "bill", "rules_action": "hold", "model_actions": ["flag", "queue_payment"], "rules_stance": "stop", "model_stance": "pay", "agrees": False}
+            report = write_report(Path(folder), "test", [], "complete", 0, 0, agreements=[agreement]).read_text()
+            self.assertIn("model wanted pay, rules said stop: 1", report)
+            self.assertIn("stop (hold) | pay (flag, queue_payment)", report)
 
     def test_accepted_proposals_survive_rejected_retry(self) -> None:
         with tempfile.TemporaryDirectory() as folder:

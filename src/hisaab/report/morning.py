@@ -28,15 +28,16 @@ def write_report(directory: Path, run_id: str, decisions: Iterable[Decision], st
         f"- model proposals: {model_accepted} accepted, {model_blocked} blocked by the gate",
         f"- model acceptance rate: {rate}",
         f"- model/rules agreement: {agreement_rate}",
+        f"- model wanted pay, rules said stop: {sum(item.get('model_stance') == 'pay' and item.get('rules_stance') == 'stop' for item in compared)}",
         "",
         "## Model/rules disagreements",
         "",
     ]
     disagreements = [item for item in compared if item["agrees"] is False]
     if disagreements:
-        lines.extend(["| Document | Rules | Model main action |", "| --- | --- | --- |"])
+        lines.extend(["| Document | Rules stance (action) | Model stance (actions) |", "| --- | --- | --- |"])
         for item in disagreements:
-            values = [str(item[name]).replace("|", "\\|").replace("\n", " ") for name in ("doc_id", "rules_action", "model_action")]
+            values = [str(value).replace("|", "\\|").replace("\n", " ") for value in (item["doc_id"], f"{item['rules_stance']} ({item['rules_action']})", f"{item['model_stance']} ({', '.join(item['model_actions'])})")]
             lines.append("| " + " | ".join(values) + " |")
     else:
         lines.append("None recorded." if compared else "No model responses were available for comparison.")
