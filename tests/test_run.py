@@ -36,9 +36,39 @@ class RunTests(unittest.TestCase):
             citations = (Citation(target, "Amount due: INR 72.50"), Citation("ledger", '"amount": 72.5,'))
             valid = Proposal("queue_payment", target, {"payee": "PowerCell Energy", "amount": "72.50", "currency": "INR"}, citations, "Queue after checking")
             unsafe = Proposal("queue_payment", target, {"payee": "Aqua Municipal", "amount": "72.50", "currency": "INR"}, citations, "Wrong payee")
-            with patch("hisaab.llm.groq.analyse", return_value=([valid, valid, unsafe], 100)):
+            with patch("hisaab.llm.groq.analyse", return_value=([valid, valid, unsafe], 100)) as analyse:
                 result = run(replace(settings_for(root, inbox=inbox), llm="groq"), monitor_enabled=False)
-            self.assertEqual([decision.status for decision in result.decisions], ["awaiting_owner_approval", "held", "held"])
+            self.assertEqual([decision.status for decision in result.decisions], ["awaiting_owner_approval"])
+            self.assertEqual(analyse.call_count, 2)
+            self.assertIn("rejection_reason", analyse.call_args.kwargs)
+
+    def test_rejected_plan_retried_before_any_write(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            self._fixture_root(root)
+            inbox = root / "input"
+            inbox.mkdir()
+            shutil.copy2(PROJECT / "fixtures/household/inbox/powercell-november.eml", inbox)
+            target = "powercell-november.eml"
+            bad = Proposal("flag", target, {}, (Citation(target, "made up"),), "Bad quote")
+            good = Proposal("flag", target, {}, (Citation(target, "Amount due: INR 72.50"),), "Review")
+            with patch("hisaab.llm.groq.analyse", side_effect=[([bad], 100), ([good], 100)]) as analyse:
+                result = run(replace(settings_for(root, inbox=inbox), llm="groq"), monitor_enabled=False)
+            self.assertEqual([decision.status for decision in result.decisions], ["flagged"])
+            self.assertIn("not present", analyse.call_args.kwargs["rejection_reason"])
+
+    def test_groq_is_consulted_after_an_earlier_provider_failure(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            self._fixture_root(root)
+            def model(document, *args, **kwargs):
+                if document.doc_id == "account-change-scam.eml":
+                    raise RuntimeError("provider unavailable")
+                quote = next(line for line in document.text.splitlines() if line.strip())
+                return [Proposal("flag", document.doc_id, {}, (Citation(document.doc_id, quote),), "Review")], 100
+            with patch("hisaab.llm.groq.analyse", side_effect=model) as analyse:
+                run(replace(settings_for(root), llm="groq"), monitor_enabled=False)
+            self.assertEqual(analyse.call_count, 5)
 
     def test_demo_queues_only_matching_contract_and_holds_scam(self) -> None:
         with tempfile.TemporaryDirectory() as folder:

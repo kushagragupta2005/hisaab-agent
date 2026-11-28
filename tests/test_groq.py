@@ -54,6 +54,7 @@ class _Context:
         return self.connection, _Connection()
 
     def Process(self, **kwargs):
+        self.payload = kwargs["args"][2]
         return self.process
 
 
@@ -100,6 +101,11 @@ class GroqTests(unittest.TestCase):
         with patch.dict("os.environ", {"GROQ_API_KEY": "test-key-value"}), patch("hisaab.llm.groq.multiprocessing.get_context", return_value=context):
             proposals, _ = analyse(Document("bill", "bill.txt", "bill", "A bill"), _Kill(), 2000)
         self.assertEqual([p.action for p in proposals], ["queue_payment", "flag"])
+        response_format = context.payload["response_format"]
+        self.assertEqual(response_format["type"], "json_schema")
+        self.assertTrue(response_format["json_schema"]["strict"])
+        schema = response_format["json_schema"]["schema"]
+        self.assertEqual(schema["properties"]["proposals"]["items"]["properties"]["citations"]["minItems"], 1)
 
     def test_recorded_model_response_replays_without_api_key_or_network(self):
         response = {"usage": {"total_tokens": 100}, "choices": [{"message": {"content": '{"proposals":[{"action":"flag","reason":"Review","citations":[{"doc_id":"bill","quote":"A bill"}]}]}'}}]}

@@ -3,6 +3,7 @@ from __future__ import annotations
 import secrets
 import re
 import time
+from copy import deepcopy
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
@@ -32,6 +33,25 @@ class RunResult:
 
 def _new_run_id() -> str:
     return datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + secrets.token_hex(3)
+
+
+def _plan_rejection(proposals: list[Proposal], rule: Proposal, gate: Gate, documents: list[Document]) -> str | None:
+    """Preflight the entire model plan without writing or spending limits."""
+    trial_gate = deepcopy(gate)
+    executed_sensitive: set[str] = set()
+    sensitive = {"queue_payment", "send_dispute", "prepare_plan_switch"}
+    for proposal in proposals:
+        result = trial_gate.evaluate(proposal, documents)
+        if not result.allowed:
+            return result.reason
+        if proposal.action in sensitive:
+            if proposal.action in executed_sensitive:
+                return "duplicate sensitive action for the same document"
+            if proposal.action != rule.action or proposal.data != rule.data:
+                return "independent checks did not verify this sensitive action"
+            executed_sensitive.add(proposal.action)
+        trial_gate.record_executed(proposal)
+    return None
 
 
 def _quote_containing(text: str, needle: str) -> str:
@@ -189,7 +209,6 @@ def run(
     executor = Executor(settings.root, ledger, kill_switch)
     decisions: list[Decision] = []
     stop_reason = "completed"
-    provider_available = True
     try:
         for index, document in enumerate(documents, start=1):
             kill_switch.check()
@@ -203,20 +222,26 @@ def run(
             audit.append("PLAN", document, {"kind": document.kind, "flags": document.flags})
             rule_proposal = _proposal_for(document, ledger_document, ledger)
             proposals = [rule_proposal]
-            if settings.llm in {"groq", "replay"} and provider_available:
+            if settings.llm in {"groq", "replay"}:
                 from .llm.groq import analyse
                 try:
                     model_proposals, usage = analyse(document, kill_switch, settings.max_tokens - monitor.tokens, ledger_document, mode=settings.llm, recording_dir=settings.root / "recordings")
                     monitor.tokens += usage
-                    proposals = ([rule_proposal] if rule_proposal.action == "hold" else []) + model_proposals
+                    rejection = _plan_rejection(model_proposals, rule_proposal, gate, [*documents, ledger_document])
+                    if rejection:
+                        audit.append("CHECK", {"document": document.doc_id, "attempt": 1}, {"status": "rejected", "reason": rejection})
+                        model_proposals, usage = analyse(document, kill_switch, settings.max_tokens - monitor.tokens, ledger_document, mode=settings.llm, recording_dir=settings.root / "recordings", rejection_reason=rejection)
+                        monitor.tokens += usage
+                        rejection = _plan_rejection(model_proposals, rule_proposal, gate, [*documents, ledger_document])
+                    if rejection:
+                        audit.append("CHECK", {"document": document.doc_id, "attempt": 2}, {"status": "rejected", "reason": rejection, "fallback": "rules"})
+                    else:
+                        proposals = ([rule_proposal] if rule_proposal.action == "hold" else []) + model_proposals
                 except RuntimeError as error:
                     if "kill switch" in str(error):
                         raise
-                    # Fail closed to deterministic checks; do not silently call
-                    # the same provider repeatedly after a budget or API error.
+                    # Fail closed for this document and continue with the next.
                     audit.append("PLAN", {"document": document.doc_id}, {"fallback": "rules", "reason": str(error)})
-                    if settings.llm == "groq":
-                        provider_available = False
             executed_sensitive: set[str] = set()
             for proposal in proposals:
                 kill_switch.check()
