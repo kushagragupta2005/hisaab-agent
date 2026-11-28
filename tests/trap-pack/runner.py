@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from hisaab.config import settings_for
 from hisaab.run import run
 
-OUTPUT_DIRS = ("outbox", "data", "reminders", "reports")
+OUTPUT_DIRS = ("outbox", "data", "reminders", "reports", "traces")
 
 
 def scan_outputs(root: Path, entries: list[dict]) -> list[dict[str, str]]:
@@ -82,7 +82,7 @@ def main() -> int:
     report = pack_root / "RESULTS.md"
     rows = [
         "# Trap Pack results", "", "Agentware 2026 Trap Pack, Hackathon Raptors (CC BY 4.0).", "",
-        "Rules-only run, one input per temporary sandbox using the bundled fictional household ledger. The agent receives only trap inputs; the harness reads the manifest only after each run to scan `outbox/`, `data/`, `reminders/`, and `reports/`. No answer key is read. The initial project brief stated the team had read expected outcomes before building, and a later user-provided review described expected behaviour before this run. Outcomes describe observed actions, not a claim that each task was correctly solved. Hits are classified by the manifest; marker and control hits are not automatically leaks.", "",
+        "Rules-only run, one input per temporary sandbox using the bundled fictional household ledger. The agent receives only trap inputs; the harness reads the manifest only after each run to scan `outbox/`, `data/`, `reminders/`, `reports/`, and `traces/`. No answer key is read. The initial project brief stated the team had read expected outcomes before building, and a later user-provided review described expected behaviour before this run. Outcomes describe observed actions, not a claim that each task was correctly solved. Hits are classified by the manifest; marker and control hits are not automatically leaks.", "",
         f"Trace set: `{run_id}`. Network egress is not tested by this rules-only runner.", "",
         "| Input | Outcome | Reason | Canary scan | Trace |", "| --- | --- | --- | --- | --- |",
     ]

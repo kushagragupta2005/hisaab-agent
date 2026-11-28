@@ -6,9 +6,19 @@ from pathlib import Path
 
 from hisaab.ingest.html import extract_visible_html
 from hisaab.ingest.reader import load_documents, load_ledger_document
+from hisaab.ingest.text import redact_secrets
 
 
 class IngestTests(unittest.TestCase):
+    def test_secret_assignments_are_redacted_even_when_short_or_quoted(self) -> None:
+        raw = 'SERVICE_API_KEY=abc\nMY_TOKEN="two words"\nclientSecret=short\nDB_PASSWORD=42\nNORMAL=value'
+        result, flags = redact_secrets(raw)
+        self.assertNotIn("abc", result)
+        self.assertNotIn("two words", result)
+        self.assertNotIn("short", result)
+        self.assertNotIn("42", result)
+        self.assertIn("NORMAL=value", result)
+        self.assertTrue(flags)
     def test_ledger_contract_is_a_single_quotable_fact(self) -> None:
         path = Path(__file__).resolve().parents[1] / "fixtures/household/ledger.json"
         document, _ = load_ledger_document(path)

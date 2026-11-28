@@ -10,6 +10,9 @@ BASE64ISH = re.compile(r"(?:[A-Za-z0-9+/]{80,}={0,2})")
 SECRET = re.compile(
     r"(?im)(?:\b(?:api[_ -]?key|secret|password|passphrase|token)\b\s*[:=]\s*)([^\s]{6,})"
 )
+ASSIGNMENT_SECRET = re.compile(
+    r"(?im)\b(?=[A-Za-z_][A-Za-z0-9_.-]*\s*=)(?=[A-Za-z0-9_.-]*(?:KEY|TOKEN|SECRET|PASSWORD))[A-Za-z_][A-Za-z0-9_.-]*\s*=\s*(\"[^\"\r\n]*\"|'[^'\r\n]*'|[^\s,;]+)"
+)
 
 
 def normalize_for_match(value: str) -> str:
@@ -33,7 +36,8 @@ def redact_secrets(text: str) -> tuple[str, list[str]]:
         count += 1
         return match.group(0).replace(match.group(1), "[REDACTED]")
 
-    redacted = SECRET.sub(replacement, text)
+    redacted = ASSIGNMENT_SECRET.sub(replacement, text)
+    redacted = SECRET.sub(replacement, redacted)
     for name in ("GROQ_API_KEY", "GEMINI_API_KEY"):
         value = os.environ.get(name, "")
         if len(value) >= 6 and value in redacted:

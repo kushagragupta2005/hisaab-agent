@@ -19,6 +19,8 @@ class Document:
     trust: TrustLevel = TrustLevel.UNTRUSTED
     flags: tuple[str, ...] = ()
     fields: dict[str, Any] = field(default_factory=dict)
+    sha256: str = ""
+    length: int = 0
 
 
 @dataclass(frozen=True)

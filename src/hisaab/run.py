@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import secrets
 import json
+import hashlib
 import re
 import time
 from copy import deepcopy
@@ -238,7 +239,7 @@ def run(
                 stop_reason = "time limit reached"
                 break
             monitor.update("PLAN", document.doc_id, "extracting fields")
-            audit.append("PLAN", document, {"kind": document.kind, "flags": document.flags})
+            audit.append("PLAN", {"doc_id": document.doc_id, "sha256": document.sha256, "length": document.length, "kind": document.kind, "flags": document.flags}, {"status": "ingested"})
             rule_proposal = _proposal_for(document, ledger_document, ledger)
             proposals = [rule_proposal]
             if settings.llm in {"groq", "replay"}:
@@ -299,7 +300,7 @@ def run(
                         monitor.blocked += 1
                     decision = Decision(proposal, gate_result.status, gate_result.reason, tuple(check_notes))
                 decisions.append(decision)
-                audit.append("ACT", proposal, decision)
+                audit.append("ACT", {"action": proposal.action, "target": proposal.target, "fields": sorted(proposal.data), "citations": [{"doc_id": c.doc_id, "quote_sha256": hashlib.sha256(c.quote.encode("utf-8")).hexdigest()} for c in proposal.citations]}, {"status": decision.status, "reason": decision.reason})
                 monitor.update("CHECK", document.doc_id, decision.status)
                 audit.append("CHECK", {"proposal": proposal.target}, {"status": decision.status, "checks": decision.checks})
                 if on_decision is not None:

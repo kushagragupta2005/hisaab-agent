@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import shutil
+import hashlib
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -16,6 +18,23 @@ PROJECT = Path(__file__).resolve().parents[1]
 
 
 class RunTests(unittest.TestCase):
+    def test_audit_records_document_metadata_without_body_or_quotes(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            self._fixture_root(root)
+            inbox = root / "input"
+            inbox.mkdir()
+            raw = b"Unique private content for owner\nAPP_KEY=tiny\n"
+            (inbox / "note.txt").write_bytes(raw)
+            result = run(settings_for(root, inbox=inbox), monitor_enabled=False)
+            text = result.audit_path.read_text(encoding="utf-8")
+            self.assertNotIn("Unique private content", text)
+            self.assertNotIn("tiny", text)
+            events = [json.loads(line) for line in text.splitlines()]
+            plan = next(event["inputs"] for event in events if event["phase"] == "PLAN")
+            self.assertEqual(plan["sha256"], hashlib.sha256(raw).hexdigest())
+            self.assertEqual(plan["length"], len(raw))
+            self.assertEqual(plan["doc_id"], "note.txt")
     def test_sensitive_match_normalizes_amount_and_ignores_extra_fields(self) -> None:
         rule = Proposal("queue_payment", "bill", {"payee": "PowerCell Energy", "amount": "72.50", "currency": "INR"}, (), "")
         matching = Proposal("queue_payment", "bill", {"payee": "powercell energy", "amount": "72.5", "currency": "inr", "extra": "note"}, (), "")

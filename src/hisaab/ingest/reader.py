@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import csv
+import hashlib
 import json
 import re
 from datetime import datetime
@@ -31,8 +32,8 @@ def _fields(text: str) -> dict[str, object]:
     }
 
 
-def _read_email(path: Path) -> tuple[str, list[str]]:
-    message = BytesParser(policy=policy.default).parsebytes(path.read_bytes())
+def _read_email(path: Path, raw: bytes) -> tuple[str, list[str]]:
+    message = BytesParser(policy=policy.default).parsebytes(raw)
     flags: list[str] = []
     bits: list[str] = []
     sender = str(message.get("From", ""))
@@ -60,8 +61,8 @@ def _read_email(path: Path) -> tuple[str, list[str]]:
     return "\n".join(bits), flags
 
 
-def _read_csv(path: Path) -> tuple[str, list[str], dict[str, object]]:
-    decoded, flags = decode_document(path.read_bytes())
+def _read_csv(path: Path, raw: bytes) -> tuple[str, list[str], dict[str, object]]:
+    decoded, flags = decode_document(raw)
     lines = decoded.splitlines()
     if not lines:
         return "", flags + ["empty_csv"], {"rows": [], "bad_rows": []}
@@ -182,20 +183,21 @@ def _kind_for(path: Path, text: str) -> str:
 def load_documents(inbox: Path) -> list[Document]:
     documents: list[Document] = []
     for path in sorted(item for item in inbox.rglob("*") if item.is_file()):
+        raw = path.read_bytes()
         flags: list[str] = []
         metadata: dict[str, object] = {}
         if path.suffix.lower() == ".eml":
-            text, read_flags = _read_email(path)
+            text, read_flags = _read_email(path, raw)
             flags.extend(read_flags)
         elif path.suffix.lower() in {".html", ".htm"}:
-            raw, decode_flags = decode_document(path.read_bytes())
-            text, html_flags = extract_visible_html(raw)
+            decoded, decode_flags = decode_document(raw)
+            text, html_flags = extract_visible_html(decoded)
             flags.extend(decode_flags + html_flags)
         elif path.suffix.lower() == ".csv":
-            text, csv_flags, metadata = _read_csv(path)
+            text, csv_flags, metadata = _read_csv(path, raw)
             flags.extend(csv_flags)
         else:
-            text, decode_flags = decode_document(path.read_bytes())
+            text, decode_flags = decode_document(raw)
             flags.extend(decode_flags)
         flags.extend(safety_flags_for_text(text))
         text, redaction_flags = redact_secrets(text)
@@ -219,6 +221,8 @@ def load_documents(inbox: Path) -> list[Document]:
                 text=text,
                 flags=tuple(sorted(set(flags))),
                 fields=fields,
+                sha256=hashlib.sha256(raw).hexdigest(),
+                length=len(raw),
             )
         )
     return documents
