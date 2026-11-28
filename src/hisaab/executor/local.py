@@ -63,6 +63,12 @@ class Executor:
             return self._append_state("plan_switches", proposal, status="awaiting_owner_approval")
         if proposal.action == "send_dispute":
             return self._write_dispute_draft(proposal)
+        if proposal.action == "draft_dispute":
+            path = self._path_under_root("outbox", f"dispute-{_safe_name(proposal.target)}.md")
+            self._atomic_text(path, "# Local draft for owner review\n\n" + str(proposal.data["draft"]) + "\n")
+            return {"written": str(path.relative_to(self.root)), "status": "drafted_locally_not_sent"}
+        if proposal.action == "summarize_call":
+            return self._append_state("call_summaries", proposal, status="summarized")
         if proposal.action == "add_reminder":
             return self._write_reminder(proposal)
         raise ValueError(f"unrecognized approved action: {proposal.action}")

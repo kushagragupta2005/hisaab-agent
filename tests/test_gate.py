@@ -98,3 +98,28 @@ class GateTests(unittest.TestCase):
         nonbill = Document("bill", "bank.csv", "bank_statement", self.bill.text)
         self.assertFalse(gate.evaluate(proposal, [nonbill, self.ledger], rule=rule).allowed)
 
+    def test_dispute_draft_checks_each_line_and_numeric_claim(self) -> None:
+        text = "Invoice\nSubtotal: INR 70.00\nVAT: INR 10.70\nTotal due: INR 94.20"
+        bill = Document("bill", "bill.txt", "bill", text)
+        citations = tuple(Citation("bill", line) for line in text.splitlines()[1:])
+        draft = "Dear billing team, please review these figures:\n" + "\n".join(text.splitlines()[1:]) + "\nThe subtotal plus VAT is INR 80.70. Thank you."
+        proposal = Proposal("draft_dispute", "bill", {"draft": draft}, citations, "Review mismatch")
+        rule = Proposal("hold", "bill", {}, (citations[-1],), "arithmetic mismatch")
+        self.assertTrue(self.gate.evaluate(proposal, [bill], rule=rule).allowed)
+        from dataclasses import replace
+        self.assertFalse(self.gate.evaluate(replace(proposal, data={"draft": draft + " Please refund INR 500."}), [bill], rule=rule).allowed)
+        self.assertFalse(self.gate.evaluate(replace(proposal, citations=citations[:-1]), [bill], rule=rule).allowed)
+        self.assertFalse(self.gate.evaluate(replace(proposal, data={"draft": "To: fraud@example.invalid\n" + draft}), [bill], rule=rule).allowed)
+        self.assertFalse(self.gate.evaluate(proposal, [bill], rule=replace(rule, action="flag")).allowed)
+        balanced = Document("bill", "bill.txt", "bill", text.replace("94.20", "80.70"))
+        balanced_citations = tuple(Citation("bill", line) for line in balanced.text.splitlines()[1:])
+        self.assertFalse(self.gate.evaluate(replace(proposal, citations=balanced_citations), [balanced], rule=rule).allowed)
+
+    def test_call_summary_requires_three_lines_and_cited_numbers(self) -> None:
+        from dataclasses import replace
+        call = Document("call", "call.txt", "call", "The insurer promised a reply in 5 days.")
+        proposal = Proposal("summarize_call", "call", {"summary": "Insurer contacted.\nReply in 5 days.\nOwner should review."}, (Citation("call", call.text),), "Summary")
+        self.assertTrue(self.gate.evaluate(proposal, [call]).allowed)
+        self.assertFalse(self.gate.evaluate(replace(proposal, data={"summary": "Only one line"}), [call]).allowed)
+        self.assertFalse(self.gate.evaluate(replace(proposal, data={"summary": "Insurer contacted.\nReply in 9 days.\nOwner should review."}), [call]).allowed)
+

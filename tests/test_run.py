@@ -72,6 +72,29 @@ class RunTests(unittest.TestCase):
         self.assertEqual(proposal.action, "hold")
         self.assertIn("80.70", proposal.reason)
 
+    def test_model_creates_local_draft_and_three_line_call_summary(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            self._fixture_root(root)
+            inbox = root / "input"
+            inbox.mkdir()
+            lines = ["Subtotal: INR 70.00", "VAT: INR 10.70", "Total due: INR 94.20"]
+            (inbox / "bill.txt").write_text("Invoice\n" + "\n".join(lines))
+            call_text = "Call transcript\nSpeaker: Anaya\nThe supplier will reply in 5 days."
+            (inbox / "call.txt").write_text(call_text)
+            draft = "Dear billing team, please review:\n" + "\n".join(lines) + "\nThe subtotal and VAT total INR 80.70. Thank you."
+            dispute = Proposal("draft_dispute", "bill.txt", {"draft": draft}, tuple(Citation("bill.txt", line) for line in lines), "Mismatch")
+            summary = Proposal("summarize_call", "call.txt", {"summary": "Supplier contacted.\nA reply is due in 5 days.\nOwner should review."}, (Citation("call.txt", "The supplier will reply in 5 days."),), "Call summary")
+            def model(document, *args, **kwargs):
+                return ([dispute] if document.doc_id == "bill.txt" else [summary]), 10
+            with patch("hisaab.llm.groq.analyse", side_effect=model):
+                result = run(replace(settings_for(root, inbox=inbox), llm="groq"), monitor_enabled=False)
+            path = root / "outbox" / "dispute-bill-txt.md"
+            self.assertTrue(path.exists())
+            self.assertIn("Subtotal: INR 70.00", path.read_text())
+            self.assertFalse(list((root / "outbox").glob("*.eml")))
+            self.assertIn(summary.data["summary"], result.report_path.read_text())
+
     def test_model_queue_requires_independent_check_and_is_not_duplicated(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

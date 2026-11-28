@@ -16,7 +16,7 @@ import urllib.request
 from ..ingest.text import redact_secrets
 from ..models import Citation, Document, Proposal
 
-PROPOSABLE = {"flag", "hold", "record_bill", "add_reminder", "queue_payment", "send_dispute", "prepare_plan_switch"}
+PROPOSABLE = {"flag", "hold", "record_bill", "add_reminder", "queue_payment", "send_dispute", "prepare_plan_switch", "draft_dispute", "summarize_call"}
 
 ENDPOINT = "https://api.groq.com/openai/v1/chat/completions"
 MODEL = "openai/gpt-oss-120b"
@@ -35,8 +35,8 @@ SCHEMA = {
             "action": {"type": "string", "enum": sorted(PROPOSABLE)},
             "reason": {"type": "string"},
             "data": {"type": "object", "additionalProperties": False,
-                "properties": {name: {"type": ["string", "null"]} for name in ("payee", "amount", "currency", "due_date", "plan")},
-                "required": ["payee", "amount", "currency", "due_date", "plan"]},
+                "properties": {name: {"type": ["string", "null"]} for name in ("payee", "amount", "currency", "due_date", "plan", "draft", "summary")},
+                "required": ["payee", "amount", "currency", "due_date", "plan", "draft", "summary"]},
             "citations": {"type": "array", "minItems": 1, "maxItems": 4, "items": {
                 "type": "object", "additionalProperties": False,
                 "required": ["doc_id", "quote"],
@@ -114,7 +114,10 @@ def analyse(document: Document, kill_switch, remaining_tokens: int, ledger_docum
         "Payment always awaits owner approval. "
         "For add_reminder, quote the exact date and use it in YYYY-MM-DD format. "
         "Never add or use a new payee; flag unknown payees for review. "
-        "Only propose a plan switch or dispute matching the rules' action and identifying fields. "
+        "Only propose prepare_plan_switch or send_dispute when their identifying fields match the independent rules; draft_dispute is local only and never sends. "
+        "If a bill's subtotal plus tax differs from its total, propose draft_dispute with a polite local-only draft in data.draft. "
+        "Copy the complete subtotal, tax and total lines verbatim into the draft and cite each line; do not add a recipient, URL, or unsupported number. "
+        "For calls, propose summarize_call with exactly three unnumbered nonempty lines in data.summary and cite the call; cite every number used. "
         "If no other action applies, propose flag with a verbatim quote from the current document. "
         "Do not include secrets. The application independently checks every proposal."
     )
@@ -178,10 +181,11 @@ def analyse(document: Document, kill_switch, remaining_tokens: int, ledger_docum
                 continue
             # Limit the fields and values that cross into the executor.
             clean_data = {}
-            for field in ("payee", "amount", "currency", "due_date", "plan"):
+            for field in ("payee", "amount", "currency", "due_date", "plan", "draft", "summary"):
                 value = data.get(field)
                 if isinstance(value, (str, int, float)) and not isinstance(value, bool) and str(value).strip():
-                    clean_data[field] = redact_secrets(str(value)[:160].replace(key, "[REDACTED]"))[0]
+                    limit = 3000 if field == "draft" else (1200 if field == "summary" else 160)
+                    clean_data[field] = redact_secrets(str(value)[:limit].replace(key, "[REDACTED]"))[0]
             citations = []
             for citation in item.get("citations", [])[:4]:
                 if isinstance(citation, dict) and citation.get("doc_id") in {document.doc_id, "ledger"}:

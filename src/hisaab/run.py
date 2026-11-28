@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from .audit import AuditLog
-from .checks import bill_check, duplicate_bank_rows
+from .checks import bill_arithmetic, bill_check, duplicate_bank_rows
 from .config import Settings
 from .executor import Executor, KillSwitch
 from .gate import Gate
@@ -191,17 +191,11 @@ def _proposal_for(document: Document, ledger_document: Document, ledger: dict[st
 
     if document.kind == "bill":
         amounts = list(document.fields.get("amounts", []))
-        labelled = {}
-        for line in document.text.splitlines():
-            match = re.search(r"\b(subtotal|vat|tax|total(?:\s+due)?|amount due)\b[^\n]*?(?:£|€|₹|\$|INR|GBP|EUR|USD)\s*([\d,]+(?:\.\d{1,2})?)", line, re.I)
-            if match:
-                label = match.group(1).lower()
-                labelled["total" if label == "total due" else label] = Decimal(match.group(2).replace(",", ""))
-        tax = labelled.get("vat", labelled.get("tax"))
-        total = labelled.get("amount due", labelled.get("total"))
-        if "subtotal" in labelled and tax is not None and total is not None and labelled["subtotal"] + tax != total:
-            quote = _quote_containing(document.text, str(total))
-            return Proposal("hold", document.doc_id, {"document": document.doc_id}, (Citation(document.doc_id, quote),), f"subtotal plus tax is {labelled['subtotal'] + tax}, not {total}")
+        labelled = bill_arithmetic(document.text)
+        if {"subtotal", "tax", "total"}.issubset(labelled):
+            subtotal, tax, total = (labelled[name][0] for name in ("subtotal", "tax", "total"))
+            if subtotal + tax != total:
+                return Proposal("hold", document.doc_id, {"document": document.doc_id}, (Citation(document.doc_id, labelled["total"][1]),), f"subtotal plus tax is {subtotal + tax}, not {total}")
         if not payee:
             quote = _quote_containing(document.text, "Amount")
             return Proposal("hold", document.doc_id, {"document": document.doc_id, "payee": "unknown"}, (Citation(document.doc_id, quote),), "bill has no known payee")

@@ -60,6 +60,10 @@ def write_report(directory: Path, run_id: str, decisions: Iterable[Decision], st
             ]
         )
         lines.extend(f"- `{citation.doc_id}`: “{citation.quote}”" for citation in proposal.citations)
+        if proposal.action == "summarize_call" and proposal.data.get("summary"):
+            lines.extend(["", "Owner summary:", "", str(proposal.data["summary"])])
+        if proposal.action == "draft_dispute" and proposal.data.get("draft"):
+            lines.extend(["", "Local dispute draft:", "", str(proposal.data["draft"])])
         lines.append("")
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return path

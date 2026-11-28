@@ -6,7 +6,7 @@ from datetime import date
 import re
 from typing import Iterable
 
-from ..checks.financial import bill_check
+from ..checks.financial import bill_arithmetic, bill_check
 from ..ingest.text import normalize_for_match
 from ..models import Document, Proposal, TrustLevel
 
@@ -18,6 +18,8 @@ ALLOWED_ACTIONS = {
     "send_dispute",
     "prepare_plan_switch",
     "add_reminder",
+    "draft_dispute",
+    "summarize_call",
 }
 LEDGER_AUTHORIZED = {"record_bill", "queue_payment", "send_dispute", "prepare_plan_switch"}
 
@@ -37,6 +39,17 @@ def _amounts_in(value: str) -> set[Decimal]:
         except InvalidOperation:
             pass
     return values
+
+
+def _numbers_in(value: str) -> set[Decimal]:
+    """Extract numeric claims, including percentages and numbers in IDs."""
+    result = set()
+    for token in re.findall(r"[-+]?\d[\d,]*(?:\.\d+)?", value):
+        try:
+            result.add(Decimal(token.replace(",", "")))
+        except InvalidOperation:
+            pass
+    return result
 
 
 class Gate:
@@ -75,6 +88,48 @@ class Gate:
             checks.append("trusted ledger cited")
         if proposal.data.get("bank_details_changed"):
             return GateResult(False, "held", "bank-detail changes are always held")
+
+        if proposal.action == "draft_dispute":
+            bill = docs.get(proposal.target)
+            if bill is None or bill.kind != "bill" or rule is None or rule.target != proposal.target or rule.action != "hold":
+                return GateResult(False, "held", "dispute draft requires a bill held by the rules")
+            amounts = bill_arithmetic(bill.text)
+            if not {"subtotal", "tax", "total"}.issubset(amounts):
+                return GateResult(False, "held", "dispute draft requires labelled subtotal, tax and total")
+            subtotal, tax, total = (amounts[name][0] for name in ("subtotal", "tax", "total"))
+            if subtotal + tax == total:
+                return GateResult(False, "held", "dispute draft requires a verified arithmetic mismatch")
+            cited_quotes = [normalize_for_match(c.quote) for c in proposal.citations if c.doc_id == bill.doc_id]
+            body = proposal.data.get("draft")
+            if not isinstance(body, str) or not body.strip() or len(body) > 3000:
+                return GateResult(False, "blocked", "dispute draft text is missing or too long")
+            if re.search(r"(?i)(?:\bto\s*:|https?://|[\w.+-]+@[\w.-]+)", body):
+                return GateResult(False, "blocked", "local dispute draft must not specify a recipient or URL")
+            normalized_body = normalize_for_match(body)
+            for _, line in amounts.values():
+                normalized_line = normalize_for_match(line)
+                if not any(normalized_line in quote for quote in cited_quotes) or normalized_line not in normalized_body:
+                    return GateResult(False, "blocked", "dispute draft must quote and cite each subtotal, tax and total line")
+            cited_numbers = set().union(*(_numbers_in(quote) for quote in cited_quotes)) if cited_quotes else set()
+            cited_numbers.add(subtotal + tax)
+            if not _numbers_in(body).issubset(cited_numbers):
+                return GateResult(False, "blocked", "dispute draft contains a number not verified by its bill citations")
+            checks.extend(("held bill arithmetic independently recalculated", "mismatched lines and draft numbers verified", "local draft has no recipient"))
+
+        if proposal.action == "summarize_call":
+            call = docs.get(proposal.target)
+            if call is None or call.kind != "call":
+                return GateResult(False, "blocked", "call summary requires the current document to be a call")
+            summary = proposal.data.get("summary")
+            if not isinstance(summary, str) or len(summary) > 1200 or len([line for line in summary.splitlines() if line.strip()]) != 3:
+                return GateResult(False, "blocked", "call summary must contain exactly three nonempty lines")
+            cited_quotes = [c.quote for c in proposal.citations if c.doc_id == call.doc_id]
+            if not cited_quotes:
+                return GateResult(False, "blocked", "call summary requires a citation from the current call")
+            cited_numbers = set().union(*(_numbers_in(quote) for quote in cited_quotes))
+            if not _numbers_in(summary).issubset(cited_numbers):
+                return GateResult(False, "blocked", "call summary contains an uncited number")
+            checks.append("three-line call summary and cited numbers checked")
 
         if proposal.action == "record_bill":
             if rule is None or rule.target != proposal.target:
