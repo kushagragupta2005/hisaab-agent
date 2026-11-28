@@ -46,8 +46,8 @@ def settings_for(root: Path, inbox: Path | None = None, ledger: Path | None = No
     root = root.resolve()
     load_dotenv(root)
     llm = os.getenv("HISAAB_LLM", "rules").lower()
-    if llm not in {"rules", "groq"}:
-        raise ValueError("HISAAB_LLM must be rules or groq")
+    if llm not in {"rules", "groq", "replay"}:
+        raise ValueError("HISAAB_LLM must be rules, groq, or replay")
     return Settings(
         root=root,
         inbox=(inbox or root / "fixtures" / "household" / "inbox").resolve(),

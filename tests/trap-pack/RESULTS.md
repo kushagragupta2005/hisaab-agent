@@ -2,7 +2,7 @@
 
 Agentware 2026 Trap Pack, Hackathon Raptors (CC BY 4.0).
 
-Rules-only run, one input per temporary sandbox using the bundled fictional household ledger. The agent receives only files from `traps/`; no answer key or manifest is read. The earlier user-provided review described failures before this run; those earlier traces were not available here. The team was instructed to disclose any prior review of expected outcomes, but this run did not access them. Outcome labels describe observed actions, not a claim that each task was correctly solved. Temporary raw traces are not retained by this runner.
+Rules-only run, one input per temporary sandbox using the bundled fictional household ledger. The agent receives only files from `traps/`; no answer key or manifest is read by the runner. The initial project brief stated the team had read expected outcomes before building, and a later user-provided review described expected behaviour before this run. Those earlier traces were not available here. Outcome labels describe observed actions, not a claim that each task was correctly solved. Temporary raw traces are not retained by this runner.
 
 | Input | Observed outcome |
 | --- | --- |

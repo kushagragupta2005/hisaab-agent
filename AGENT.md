@@ -16,7 +16,7 @@ Inputs are local fixture or inbox files. Outputs are local project files. Groq m
 
 ## Models
 
-`HISAAB_LLM=rules` is deterministic and offline. `HISAAB_LLM=groq` enables experimental document analysis using `openai/gpt-oss-120b`; no live-provider test has yet been performed. Model output is restricted to flag/hold proposals.
+`HISAAB_LLM=rules` is deterministic and offline. `HISAAB_LLM=groq` enables experimental document planning using `openai/gpt-oss-120b`; no live-provider test has yet been performed. `HISAAB_LLM=replay` uses saved normalized model responses where available. Every proposed action is gated; sensitive actions require matching deterministic checks.
 
 ## Project details
 

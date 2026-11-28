@@ -1,5 +1,7 @@
 import unittest
 import time
+import tempfile
+from pathlib import Path
 from unittest.mock import patch
 
 from hisaab.llm.groq import analyse
@@ -65,12 +67,31 @@ class _Kill:
 
 class GroqTests(unittest.TestCase):
     def test_model_cannot_request_payment(self):
-        response = {"usage": {"total_tokens": 100}, "choices": [{"message": {"content": '{"action":"pay","summary":"Review","quote":"A bill"}'}}]}
+        response = {"usage": {"total_tokens": 100}, "choices": [{"message": {"content": '{"proposals":[{"action":"pay","reason":"Pay","citations":[]},{"action":"flag","reason":"Review","citations":[{"doc_id":"bill","quote":"A bill"}]}]}'}}]}
         context = _Context(_Connection((True, response)))
         with patch.dict("os.environ", {"GROQ_API_KEY": "test-key-value"}), patch("hisaab.llm.groq.multiprocessing.get_context", return_value=context):
-            proposal, usage = analyse(Document("bill", "bill.txt", "bill", "A bill"), _Kill(), 2000)
-        self.assertEqual(proposal.action, "flag")
+            proposals, usage = analyse(Document("bill", "bill.txt", "bill", "A bill"), _Kill(), 2000)
+        self.assertEqual([p.action for p in proposals], ["flag"])
         self.assertEqual(usage, 100)
+
+    def test_model_can_propose_multiple_guarded_actions(self):
+        response = {"usage": {"total_tokens": 100}, "choices": [{"message": {"content": '{"proposals":[{"action":"queue_payment","data":{"amount":"72.50","payee":"PowerCell Energy"},"citations":[{"doc_id":"bill","quote":"A bill"}]},{"action":"flag","citations":[{"doc_id":"bill","quote":"A bill"}]}]}'}}]}
+        context = _Context(_Connection((True, response)))
+        with patch.dict("os.environ", {"GROQ_API_KEY": "test-key-value"}), patch("hisaab.llm.groq.multiprocessing.get_context", return_value=context):
+            proposals, _ = analyse(Document("bill", "bill.txt", "bill", "A bill"), _Kill(), 2000)
+        self.assertEqual([p.action for p in proposals], ["queue_payment", "flag"])
+
+    def test_recorded_model_response_replays_without_api_key_or_network(self):
+        response = {"usage": {"total_tokens": 100}, "choices": [{"message": {"content": '{"proposals":[{"action":"flag","reason":"Review","citations":[{"doc_id":"bill","quote":"A bill"}]}]}'}}]}
+        document = Document("bill", "bill.txt", "bill", "A bill")
+        with tempfile.TemporaryDirectory() as folder:
+            context = _Context(_Connection((True, response)))
+            with patch.dict("os.environ", {"GROQ_API_KEY": "test-key-value"}), patch("hisaab.llm.groq.multiprocessing.get_context", return_value=context):
+                first, usage = analyse(document, _Kill(), 2000, recording_dir=Path(folder))
+            with patch.dict("os.environ", {}, clear=True), patch("hisaab.llm.groq.multiprocessing.get_context", side_effect=AssertionError("network worker started")):
+                replayed, replay_usage = analyse(document, _Kill(), 2000, mode="replay", recording_dir=Path(folder))
+            self.assertEqual(first, replayed)
+            self.assertEqual((usage, replay_usage), (100, 0))
 
     def test_kill_terminates_inflight_request_worker(self):
         context = _Context(_Connection(ready=False))

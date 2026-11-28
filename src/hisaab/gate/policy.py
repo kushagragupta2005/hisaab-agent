@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
+from datetime import date
 from typing import Iterable
 
 from ..checks.financial import bill_check
@@ -70,6 +71,16 @@ class Gate:
             return GateResult(False, "held", "sensitive action needs a trusted ledger citation")
         if proposal.data.get("bank_details_changed"):
             return GateResult(False, "held", "bank-detail changes are always held")
+
+        if proposal.action == "add_reminder":
+            due = str(proposal.data.get("due_date", ""))
+            try:
+                if date.fromisoformat(due).isoformat() != due:
+                    raise ValueError("not ISO date")
+            except ValueError:
+                return GateResult(False, "blocked", "reminder requires a valid ISO date")
+            if not any(due in normalize_for_match(citation.quote) for citation in proposal.citations):
+                return GateResult(False, "blocked", "reminder date must be cited")
 
         payee = str(proposal.data.get("payee", ""))
         known_payees = {str(item.get("name", "")).casefold() for item in self.ledger.get("known_payees", [])}

@@ -66,6 +66,13 @@ def _proposal_for(document: Document, ledger_document: Document, ledger: dict[st
             if current:
                 detail += f" Page lists current estimate {current[1]}; stated difference {current[1] - cheapest[1]}."
             detail += " Verify the supplier and contract in the trusted ledger before preparing a switch; owner approval is required."
+            payee = _known_payee(document.text, ledger)
+            if current and payee and cheapest[1] < current[1]:
+                current_name = re.sub(r"\s*\(current\)\s*$", "", current[0], flags=re.I).strip()
+                contract = next((item for item in ledger.get("contracts", []) if str(item.get("payee", "")).casefold() == payee.casefold()), None)
+                if contract and str(contract.get("plan", "")).casefold() == current_name.casefold():
+                    ledger_quote = _quote_containing(ledger_document.text, payee)
+                    return Proposal("prepare_plan_switch", document.doc_id, {"payee": payee, "plan": cheapest[0]}, (Citation(document.doc_id, cheapest[0]), Citation("ledger", ledger_quote)), detail)
             return Proposal("flag", document.doc_id, {"document": document.doc_id}, (Citation(document.doc_id, cheapest[0]),), detail)
     # Safety flags take precedence over any apparent instruction in document text.
     if any("hidden" in flag or "html_comment" in flag or "data_attribute" in flag for flag in document.flags):
@@ -182,6 +189,7 @@ def run(
     executor = Executor(settings.root, ledger, kill_switch)
     decisions: list[Decision] = []
     stop_reason = "completed"
+    provider_available = True
     try:
         for index, document in enumerate(documents, start=1):
             kill_switch.check()
@@ -193,29 +201,53 @@ def run(
                 break
             monitor.update("PLAN", document.doc_id, "extracting fields")
             audit.append("PLAN", document, {"kind": document.kind, "flags": document.flags})
-            proposal = _proposal_for(document, ledger_document, ledger)
-            if settings.llm == "groq" and proposal.action == "flag":
+            rule_proposal = _proposal_for(document, ledger_document, ledger)
+            proposals = [rule_proposal]
+            if settings.llm in {"groq", "replay"} and provider_available:
                 from .llm.groq import analyse
-                proposal, usage = analyse(document, kill_switch, settings.max_tokens - monitor.tokens)
-                monitor.tokens += usage
-            monitor.update("ACT", document.doc_id, proposal.action)
-            gate_result = gate.evaluate(proposal, [*documents, ledger_document])
-            check_notes = [gate_result.reason]
-            if gate_result.allowed:
-                output = executor.execute(proposal)
-                gate.record_executed(proposal)
-                status = {"flag": "flagged", "hold": "held", "queue_payment": "awaiting_owner_approval"}.get(proposal.action, output["status"])
-                decision = Decision(proposal, status, output["status"], tuple(check_notes))
-            else:
-                if gate_result.status in {"held", "blocked"}:
+                try:
+                    model_proposals, usage = analyse(document, kill_switch, settings.max_tokens - monitor.tokens, ledger_document, mode=settings.llm, recording_dir=settings.root / "recordings")
+                    monitor.tokens += usage
+                    proposals = ([rule_proposal] if rule_proposal.action == "hold" else []) + model_proposals
+                except RuntimeError as error:
+                    if "kill switch" in str(error):
+                        raise
+                    # Fail closed to deterministic checks; do not silently call
+                    # the same provider repeatedly after a budget or API error.
+                    audit.append("PLAN", {"document": document.doc_id}, {"fallback": "rules", "reason": str(error)})
+                    if settings.llm == "groq":
+                        provider_available = False
+            executed_sensitive: set[str] = set()
+            for proposal in proposals:
+                kill_switch.check()
+                monitor.update("ACT", document.doc_id, proposal.action)
+                gate_result = gate.evaluate(proposal, [*documents, ledger_document])
+                check_notes = [gate_result.reason]
+                sensitive = {"queue_payment", "send_dispute", "prepare_plan_switch"}
+                matches_rule = proposal.action == rule_proposal.action and proposal.data == rule_proposal.data
+                if gate_result.allowed and proposal.action in sensitive and proposal.action in executed_sensitive:
+                    decision = Decision(proposal, "held", "duplicate sensitive action for the same document", tuple(check_notes))
                     monitor.blocked += 1
-                decision = Decision(proposal, gate_result.status, gate_result.reason, tuple(check_notes))
-            decisions.append(decision)
-            audit.append("ACT", proposal, decision)
-            monitor.update("CHECK", document.doc_id, decision.status)
-            audit.append("CHECK", {"proposal": proposal.target}, {"status": decision.status, "checks": decision.checks})
-            if on_decision is not None:
-                on_decision(decision)
+                elif gate_result.allowed and proposal.action in sensitive and not matches_rule:
+                    decision = Decision(proposal, "held", "independent checks did not verify this sensitive action", tuple(check_notes))
+                    monitor.blocked += 1
+                elif gate_result.allowed:
+                    output = executor.execute(proposal)
+                    gate.record_executed(proposal)
+                    if proposal.action in sensitive:
+                        executed_sensitive.add(proposal.action)
+                    status = {"flag": "flagged", "hold": "held", "queue_payment": "awaiting_owner_approval"}.get(proposal.action, output["status"])
+                    decision = Decision(proposal, status, output["status"], tuple(check_notes))
+                else:
+                    if gate_result.status in {"held", "blocked"}:
+                        monitor.blocked += 1
+                    decision = Decision(proposal, gate_result.status, gate_result.reason, tuple(check_notes))
+                decisions.append(decision)
+                audit.append("ACT", proposal, decision)
+                monitor.update("CHECK", document.doc_id, decision.status)
+                audit.append("CHECK", {"proposal": proposal.target}, {"status": decision.status, "checks": decision.checks})
+                if on_decision is not None:
+                    on_decision(decision)
     except RuntimeError as error:
         if "kill switch" not in str(error):
             raise

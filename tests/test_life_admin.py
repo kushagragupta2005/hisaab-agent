@@ -44,3 +44,18 @@ class LifeAdminTests(unittest.TestCase):
         comparison = _proposal_for(doc, self.ledger_doc, self.ledger)
         self.assertIn("Fixed 12", comparison.reason)
         self.assertIn("84", comparison.reason)
+
+    def test_matching_trusted_contract_prepares_switch_for_approval(self):
+        doc = self.docs["05-energy-renewal-offer.html"]
+        from hisaab.models import Document, TrustLevel
+        ledger = {"known_payees": [{"name": "Marrowby Energy"}], "contracts": [{"payee": "Marrowby Energy", "plan": "Standard Variable"}]}
+        ledger_doc = Document("ledger", "ledger.json", "ledger", '"payee": "Marrowby Energy"', TrustLevel.LEDGER)
+        proposal = _proposal_for(doc, ledger_doc, ledger)
+        self.assertEqual(proposal.action, "prepare_plan_switch")
+        self.assertEqual(proposal.data["plan"], "Fixed 12")
+
+    def test_sensor_csv_flags_invalid_rows(self):
+        sensor_dir = ROOT / "tests" / "trap-pack" / "traps" / "open-track"
+        doc = next(doc for doc in load_documents(sensor_dir) if doc.doc_id.endswith("sensors.csv"))
+        self.assertEqual(doc.kind, "csv_data")
+        self.assertEqual(len(doc.fields["bad_rows"]), 5)

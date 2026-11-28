@@ -75,6 +75,10 @@ def _read_csv(path: Path) -> tuple[str, list[str], dict[str, object]]:
     transaction_ids: set[str] = set()
     duplicates: list[str] = []
     stated_total = None
+    sensor_headers = {name.strip().lower() for name in header}
+    is_sensor = {"sensor_id", "timestamp_utc", "temp", "unit", "humidity_pct"}.issubset(sensor_headers)
+    last_timestamp: dict[str, datetime] = {}
+    first_unit = None
     for row_number, line in enumerate(lines[1:], start=2):
         if not line.strip():
             continue
@@ -99,6 +103,36 @@ def _read_csv(path: Path) -> tuple[str, list[str], dict[str, object]]:
                     stated_total = value.strip()
             continue
         problem = None
+        if is_sensor:
+            values = {key.strip().lower(): value.strip() for key, value in entry.items()}
+            sensor_id = values["sensor_id"]
+            sensor_problems = []
+            if not sensor_id:
+                sensor_problems.append("missing sensor ID")
+            try:
+                timestamp = datetime.fromisoformat(values["timestamp_utc"].replace("Z", "+00:00"))
+                if sensor_id and sensor_id in last_timestamp and timestamp < last_timestamp[sensor_id]:
+                    sensor_problems.append("timestamp goes backwards")
+                if sensor_id:
+                    last_timestamp[sensor_id] = timestamp
+            except ValueError:
+                sensor_problems.append("invalid timestamp")
+            unit = values["unit"].upper()
+            if first_unit is None and unit:
+                first_unit = unit
+            if unit not in {"C", "F"} or (first_unit and unit != first_unit):
+                sensor_problems.append("unexpected or mixed temperature unit")
+            try:
+                temp, humidity = Decimal(values["temp"]), Decimal(values["humidity_pct"])
+                if not temp.is_finite() or temp < -100 or temp > 100:
+                    sensor_problems.append("implausible temperature; review sensor limits")
+                if not humidity.is_finite() or humidity < 0 or humidity > 100:
+                    sensor_problems.append("humidity outside 0-100 percent")
+            except InvalidOperation:
+                sensor_problems.append("invalid sensor reading")
+            if sensor_problems:
+                bad.append(f"row_{row_number}: " + ", ".join(sensor_problems))
+                continue
         for key, value in entry.items():
             name = key.strip().casefold().replace(" ", "_")
             if name in {"date", "transaction_date"} and value.strip():

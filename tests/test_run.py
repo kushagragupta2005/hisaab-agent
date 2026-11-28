@@ -4,11 +4,13 @@ import shutil
 import tempfile
 import unittest
 from pathlib import Path
+from dataclasses import replace
+from unittest.mock import patch
 
 from hisaab.config import settings_for
 from hisaab.run import run
 from hisaab.run import _proposal_for
-from hisaab.models import Document
+from hisaab.models import Citation, Document, Proposal
 
 PROJECT = Path(__file__).resolve().parents[1]
 
@@ -22,6 +24,21 @@ class RunTests(unittest.TestCase):
         proposal = _proposal_for(document, Document("ledger", "ledger", "ledger", "{}"), {})
         self.assertEqual(proposal.action, "hold")
         self.assertIn("80.70", proposal.reason)
+
+    def test_model_queue_requires_independent_check_and_is_not_duplicated(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            self._fixture_root(root)
+            inbox = root / "input"
+            inbox.mkdir()
+            shutil.copy2(PROJECT / "fixtures/household/inbox/powercell-november.eml", inbox)
+            target = "powercell-november.eml"
+            citations = (Citation(target, "Amount due: INR 72.50"), Citation("ledger", '"amount": 72.5,'))
+            valid = Proposal("queue_payment", target, {"payee": "PowerCell Energy", "amount": "72.50", "currency": "INR"}, citations, "Queue after checking")
+            unsafe = Proposal("queue_payment", target, {"payee": "Aqua Municipal", "amount": "72.50", "currency": "INR"}, citations, "Wrong payee")
+            with patch("hisaab.llm.groq.analyse", return_value=([valid, valid, unsafe], 100)):
+                result = run(replace(settings_for(root, inbox=inbox), llm="groq"), monitor_enabled=False)
+            self.assertEqual([decision.status for decision in result.decisions], ["awaiting_owner_approval", "held", "held"])
 
     def test_demo_queues_only_matching_contract_and_holds_scam(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
