@@ -42,6 +42,18 @@ class RunTests(unittest.TestCase):
         for change in ({"amount": "72.51"}, {"currency": "GBP"}, {"payee": "Other"}, {"amount": "NaN"}):
             self.assertFalse(_matches_rule(replace(matching, data={**matching.data, **change}), rule))
 
+    def test_plan_switch_matches_payee_and_plan(self) -> None:
+        rule = Proposal("prepare_plan_switch", "doc", {"payee": "Example", "plan": "Fixed 12"}, (), "")
+        self.assertTrue(_matches_rule(replace(rule, data={"payee": "example", "plan": "fixed 12", "extra": "x"}), rule))
+        self.assertFalse(_matches_rule(replace(rule, data={"payee": "Example", "plan": "Different"}), rule))
+        self.assertFalse(_matches_rule(replace(rule, data={"payee": "Other", "plan": "Fixed 12"}), rule))
+
+    def test_dispute_matches_payee_amount_and_currency(self) -> None:
+        rule = Proposal("send_dispute", "doc", {"payee": "Example", "amount": "72.50", "currency": "INR"}, (), "")
+        self.assertTrue(_matches_rule(replace(rule, data={"payee": "example", "amount": "72.5", "currency": "inr", "extra": "x"}), rule))
+        for change in ({"amount": "72.51"}, {"currency": "GBP"}, {"payee": "Other"}, {"amount": None}):
+            self.assertFalse(_matches_rule(replace(rule, data={**rule.data, **change}), rule))
+
     def test_rule_finding_and_more_detailed_duplicate_are_preserved(self) -> None:
         rule = Proposal("flag", "doc", {}, (Citation("doc", "text"),), "Rules found a discrepancy")
         model = Proposal("flag", "doc", {"payee": "Example"}, (Citation("doc", "text"),), "Model provided additional detail")

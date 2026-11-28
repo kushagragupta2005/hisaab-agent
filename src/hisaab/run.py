@@ -38,15 +38,22 @@ def _new_run_id() -> str:
 
 
 def _matches_rule(proposal: Proposal, rule: Proposal) -> bool:
-    """Compare action, payee, numeric amount and currency, not extra fields."""
+    """Compare only the fields that identify the requested sensitive action."""
     if proposal.action != rule.action:
         return False
-    for key in ("payee", "currency"):
-        if normalize_for_match(str(proposal.data.get(key, ""))).casefold() != normalize_for_match(str(rule.data.get(key, ""))).casefold():
+    if proposal.action not in {"queue_payment", "prepare_plan_switch", "send_dispute"}:
+        return False
+    text_fields = ("payee", "plan") if proposal.action == "prepare_plan_switch" else ("payee", "currency")
+    for key in text_fields:
+        actual = normalize_for_match(str(proposal.data.get(key) or "")).casefold()
+        expected = normalize_for_match(str(rule.data.get(key) or "")).casefold()
+        if not actual or actual != expected:
             return False
+    if proposal.action == "prepare_plan_switch":
+        return True
     left, right = proposal.data.get("amount"), rule.data.get("amount")
     if left is None or right is None:
-        return left is None and right is None
+        return False
     try:
         left_amount, right_amount = Decimal(str(left)), Decimal(str(right))
         return left_amount.is_finite() and right_amount.is_finite() and left_amount == right_amount
