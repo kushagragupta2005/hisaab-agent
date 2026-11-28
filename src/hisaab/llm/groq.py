@@ -87,7 +87,7 @@ def analyse(document: Document, kill_switch, remaining_tokens: int, ledger_docum
         ],
     }
     if rejection_reason:
-        payload["messages"].append({"role": "user", "content": "The independent gate rejected the previous plan: " + rejection_reason[:500] + ". Produce a corrected plan, or flag the document for review."})
+        payload["messages"].append({"role": "user", "content": "The independent gate rejected only these proposals; do not repeat or replace any others. Retry each rejected proposal at most once with corrected citations or data: " + rejection_reason[:4000]})
     # The input/output budget is run-specific, not part of the prompt identity.
     identity = {"model": payload["model"], "messages": payload["messages"], "schema": SCHEMA, "version": 2}
     digest = hashlib.sha256(json.dumps(identity, sort_keys=True, ensure_ascii=False).encode()).hexdigest()

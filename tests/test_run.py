@@ -57,6 +57,24 @@ class RunTests(unittest.TestCase):
             self.assertEqual([decision.status for decision in result.decisions], ["flagged"])
             self.assertIn("not present", analyse.call_args.kwargs["rejection_reason"])
 
+    def test_accepted_proposals_survive_rejected_retry(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            self._fixture_root(root)
+            inbox = root / "input"
+            inbox.mkdir()
+            shutil.copy2(PROJECT / "fixtures/household/inbox/powercell-november.eml", inbox)
+            target = "powercell-november.eml"
+            good = Proposal("flag", target, {}, (Citation(target, "Amount due: INR 72.50"),), "Accepted original")
+            bad = Proposal("hold", target, {}, (Citation(target, "not in the bill"),), "Rejected original")
+            retry_bad = Proposal("hold", target, {}, (Citation(target, "still not there"),), "Rejected retry")
+            with patch("hisaab.llm.groq.analyse", side_effect=[([good, bad], 100), ([retry_bad], 100)]) as analyse:
+                result = run(replace(settings_for(root, inbox=inbox), llm="groq"), monitor_enabled=False)
+            self.assertEqual([(d.proposal.reason, d.status) for d in result.decisions], [("Accepted original", "flagged")])
+            feedback = analyse.call_args.kwargs["rejection_reason"]
+            self.assertIn("not in the bill", feedback)
+            self.assertNotIn("Accepted original", feedback)
+
     def test_groq_is_consulted_after_an_earlier_provider_failure(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

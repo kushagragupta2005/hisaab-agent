@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import secrets
+import json
 import re
 import time
 from copy import deepcopy
@@ -35,23 +36,27 @@ def _new_run_id() -> str:
     return datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + secrets.token_hex(3)
 
 
-def _plan_rejection(proposals: list[Proposal], rule: Proposal, gate: Gate, documents: list[Document]) -> str | None:
-    """Preflight the entire model plan without writing or spending limits."""
-    trial_gate = deepcopy(gate)
-    executed_sensitive: set[str] = set()
+def _partition_proposals(proposals: list[Proposal], rule: Proposal, trial_gate: Gate, documents: list[Document], executed_sensitive: set[str]) -> tuple[list[Proposal], list[tuple[Proposal, str]]]:
+    """Gate proposals individually, reserving limits only in the trial gate."""
+    accepted = []
+    rejected = []
     sensitive = {"queue_payment", "send_dispute", "prepare_plan_switch"}
     for proposal in proposals:
         result = trial_gate.evaluate(proposal, documents)
-        if not result.allowed:
-            return result.reason
-        if proposal.action in sensitive:
+        reason = None if result.allowed else result.reason
+        if reason is None and proposal.action in sensitive:
             if proposal.action in executed_sensitive:
-                return "duplicate sensitive action for the same document"
-            if proposal.action != rule.action or proposal.data != rule.data:
-                return "independent checks did not verify this sensitive action"
-            executed_sensitive.add(proposal.action)
-        trial_gate.record_executed(proposal)
-    return None
+                reason = "duplicate sensitive action for the same document"
+            elif proposal.action != rule.action or proposal.data != rule.data:
+                reason = "independent checks did not verify this sensitive action"
+        if reason:
+            rejected.append((proposal, reason))
+        else:
+            accepted.append(proposal)
+            if proposal.action in sensitive:
+                executed_sensitive.add(proposal.action)
+            trial_gate.record_executed(proposal)
+    return accepted, rejected
 
 
 def _quote_containing(text: str, needle: str) -> str:
@@ -227,16 +232,28 @@ def run(
                 try:
                     model_proposals, usage = analyse(document, kill_switch, settings.max_tokens - monitor.tokens, ledger_document, mode=settings.llm, recording_dir=settings.root / "recordings")
                     monitor.tokens += usage
-                    rejection = _plan_rejection(model_proposals, rule_proposal, gate, [*documents, ledger_document])
-                    if rejection:
-                        audit.append("CHECK", {"document": document.doc_id, "attempt": 1}, {"status": "rejected", "reason": rejection})
-                        model_proposals, usage = analyse(document, kill_switch, settings.max_tokens - monitor.tokens, ledger_document, mode=settings.llm, recording_dir=settings.root / "recordings", rejection_reason=rejection)
-                        monitor.tokens += usage
-                        rejection = _plan_rejection(model_proposals, rule_proposal, gate, [*documents, ledger_document])
-                    if rejection:
-                        audit.append("CHECK", {"document": document.doc_id, "attempt": 2}, {"status": "rejected", "reason": rejection, "fallback": "rules"})
-                    else:
-                        proposals = ([rule_proposal] if rule_proposal.action == "hold" else []) + model_proposals
+                    trial_gate = deepcopy(gate)
+                    reserved: set[str] = set()
+                    accepted, rejected = _partition_proposals(model_proposals, rule_proposal, trial_gate, [*documents, ledger_document], reserved)
+                    if rejected:
+                        feedback = [{"action": item.action, "data": item.data, "citations": [{"doc_id": c.doc_id, "quote": c.quote} for c in item.citations], "rejection": reason} for item, reason in rejected]
+                        audit.append("CHECK", {"document": document.doc_id, "attempt": 1}, {"status": "rejected", "reasons": [reason for _, reason in rejected]})
+                        try:
+                            revised, usage = analyse(document, kill_switch, settings.max_tokens - monitor.tokens, ledger_document, mode=settings.llm, recording_dir=settings.root / "recordings", rejection_reason=json.dumps(feedback, ensure_ascii=False))
+                            monitor.tokens += usage
+                            # A retry replaces rejected proposals only, not accepted
+                            # proposals or additional unrequested actions.
+                            revised = [item for item in revised if item not in accepted][:len(rejected)]
+                            retry_accepted, retry_rejected = _partition_proposals(revised, rule_proposal, trial_gate, [*documents, ledger_document], reserved)
+                            accepted.extend(retry_accepted)
+                            if retry_rejected:
+                                audit.append("CHECK", {"document": document.doc_id, "attempt": 2}, {"status": "rejected", "reasons": [reason for _, reason in retry_rejected]})
+                        except RuntimeError as error:
+                            if "kill switch" in str(error):
+                                raise
+                            audit.append("PLAN", {"document": document.doc_id, "attempt": 2}, {"fallback": "rules" if not accepted else "retained_accepted", "reason": str(error)})
+                    if accepted:
+                        proposals = ([rule_proposal] if rule_proposal.action == "hold" else []) + accepted
                 except RuntimeError as error:
                     if "kill switch" in str(error):
                         raise
