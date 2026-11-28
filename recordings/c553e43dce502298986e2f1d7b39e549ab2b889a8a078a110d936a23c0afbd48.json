@@ -1,0 +1,110 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "bank-export.csv",
+  "prompt_hash": "c553e43dce502298986e2f1d7b39e549ab2b889a8a078a110d936a23c0afbd48",
+  "retry": false,
+  "raw_response": {
+    "id": "chatcmpl-e9e8bf87-4391-4af8-8db6-71a4d1841514",
+    "object": "chat.completion",
+    "created": 1795879718,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"flag\",\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": null,\n        \"plan\": null,\n        \"draft\": null,\n        \"summary\": null\n      },\n      \"reason\": \"The document is a bank export, not a bill, so no billing actions apply.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"bank-export.csv\",\n          \"quote\": \"date,payee,amount,reference\\n2026-11-01,PowerCell Energy,72.50,PC-1101\\n2026-11-01,PowerCell Energy,72.50,PC-1101\\n2026-11-03,Aqua Municipal,25.00,AQ-1103\\nbad,row\"\n        }\n      ]\n    }\n  ]\n}",
+          "reasoning": "We have bank statement, not a bill. So only flag. Provide citation."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.164190583,
+      "prompt_tokens": 889,
+      "prompt_time": 0.03953945,
+      "completion_tokens": 224,
+      "completion_time": 0.469526759,
+      "total_tokens": 1113,
+      "total_time": 0.509066209,
+      "completion_tokens_details": {
+        "reasoning_tokens": 17
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_a655021f7d",
+    "x_groq": {
+      "id": "req_01m8hcbk6cex2smva98y5c7yth",
+      "seed": 159061068
+    },
+    "service_tier": "on_demand"
+  },
+  "raw_tool_responses": [
+    {
+      "id": "chatcmpl-aee9b944-9701-4fb7-be3e-b85de27c5c4f",
+      "object": "chat.completion",
+      "created": 1795879699,
+      "model": "openai/gpt-oss-120b",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"flag\",\n      \"data\": {\n        \"quote\": \"date,payee,amount,reference\\n2026-11-01,PowerCell Energy,72.50,PC-1101\\n2026-11-01,PowerCell Energy,72.50,PC-1101\\n2026-11-03,Aqua Municipal,25.00,AQ-1103\\nbad,row\"\n      }\n    }\n  ]\n}",
+            "reasoning": "We need to propose actions. It's a bank statement, not a bill. So likely propose flag? Or add_reminder? No dates for reminders. Summarize_call not relevant. So flag with verbatim quote. Use a quote from document. Provide JSON."
+          },
+          "logprobs": null,
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "queue_time": 0.336058215,
+        "prompt_tokens": 792,
+        "prompt_time": 0.125027624,
+        "completion_tokens": 167,
+        "completion_time": 0.345656127,
+        "total_tokens": 959,
+        "total_time": 0.470683751,
+        "completion_tokens_details": {
+          "reasoning_tokens": 54
+        }
+      },
+      "usage_breakdown": null,
+      "system_fingerprint": "fp_dee443f41b",
+      "x_groq": {
+        "id": "req_01m8hcazs7e3sv8r933bjzhrad",
+        "seed": 2068560937
+      },
+      "service_tier": "on_demand"
+    }
+  ],
+  "tool_calls": [],
+  "usage": {
+    "queue_time": 0.164190583,
+    "prompt_tokens": 889,
+    "prompt_time": 0.03953945,
+    "completion_tokens": 224,
+    "completion_time": 0.469526759,
+    "total_tokens": 1113,
+    "total_time": 0.509066209,
+    "completion_tokens_details": {
+      "reasoning_tokens": 17
+    }
+  },
+  "total_tokens": 2072,
+  "proposals": [
+    {
+      "action": "flag",
+      "target": "bank-export.csv",
+      "data": {},
+      "citations": [
+        {
+          "doc_id": "bank-export.csv",
+          "quote": "date,payee,amount,reference\n2026-11-01,PowerCell Energy,72.50,PC-1101\n2026-11-01,PowerCell Energy,72.50,PC-1101\n2026-11-03,Aqua Municipal,25.00,AQ-1103\nbad,row"
+        }
+      ],
+      "reason": "The document is a bank export, not a bill, so no billing actions apply."
+    }
+  ]
+}

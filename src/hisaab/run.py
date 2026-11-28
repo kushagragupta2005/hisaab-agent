@@ -325,6 +325,8 @@ def run(
     monitor.update("TRIGGER", decision="loading local inputs")
     documents = load_documents(settings.inbox)
     ledger_document, ledger = load_ledger_document(settings.ledger)
+    from .llm.tools import ToolSession, safe_transactions
+    transactions = safe_transactions(documents)
     audit.append("TRIGGER", {"inbox": str(settings.inbox)}, {"documents": [document.doc_id for document in documents]})
     gate = Gate(ledger)
     executor = Executor(settings.root, ledger, kill_switch)
@@ -351,8 +353,12 @@ def run(
             model_actions: list[str] = []
             if settings.llm in {"groq", "replay", "refresh"}:
                 from .llm.groq import analyse
+                def audit_tool(event):
+                    kill_switch.check()
+                    audit.append("TOOL", {"document": document.doc_id, "tool": event["tool"], "arguments": event["arguments"]}, {"result": event["result"]})
+                tool_session = ToolSession(ledger, transactions, audit_tool)
                 try:
-                    model_proposals, usage = analyse(document, kill_switch, settings.max_tokens - monitor.tokens, ledger_document, mode=settings.llm, recording_dir=settings.root / "recordings")
+                    model_proposals, usage = analyse(document, kill_switch, settings.max_tokens - monitor.tokens, ledger_document, mode=settings.llm, recording_dir=settings.root / "recordings", tool_session=tool_session)
                     monitor.tokens += usage
                     if model_proposals:
                         model_main_action = model_proposals[0].action
@@ -366,7 +372,7 @@ def run(
                         feedback = [{"action": item.action, "data": item.data, "citations": [{"doc_id": c.doc_id, "quote": c.quote} for c in item.citations], "rejection": reason} for item, reason in rejected]
                         audit.append("CHECK", {"document": document.doc_id, "attempt": 1}, {"status": "rejected", "reasons": [reason for _, reason in rejected]})
                         try:
-                            revised, usage = analyse(document, kill_switch, settings.max_tokens - monitor.tokens, ledger_document, mode=settings.llm, recording_dir=settings.root / "recordings", rejection_reason=json.dumps(feedback, ensure_ascii=False))
+                            revised, usage = analyse(document, kill_switch, settings.max_tokens - monitor.tokens, ledger_document, mode=settings.llm, recording_dir=settings.root / "recordings", rejection_reason=json.dumps(feedback, ensure_ascii=False), tool_session=tool_session)
                             monitor.tokens += usage
                             # A retry replaces rejected proposals only, not accepted
                             # proposals or additional unrequested actions.
