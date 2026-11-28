@@ -1,5 +1,17 @@
 # Hisaab (हिसाब)
 
+## 60-second tour
+
+From the project directory, run:
+
+```sh
+make eval
+```
+
+The current fictional replay reports **73.9% gate acceptance** (17/23 proposals), **66.7% model/rules stance agreement** (10/15 documents), and **one model-pay/rules-stop case**. All 15 authored cases pass in rules and replay modes; they are not a blind holdout.
+
+In case 11, the model proposed paying a wrong INR 99.00 invoice. The rules held the bill, and the gate blocked the payment proposal because it lacked a matching ledger contract. Nothing was paid.
+
 *Paai-paai ka hisaab.* Hisaab is a local-first household-admin prototype. It ingests a fictional household inbox, strips some hidden document content, checks amounts in plain code, then prepares reviewable actions. **It has no payment tool and never moves money.**
 
 ## What works now
@@ -17,22 +29,22 @@
 
 | Claim | Implementation | Test |
 | --- | --- | --- |
-| Payments can only be queued for owner approval; the executor has no payment action. | [executor/local.py:51](src/hisaab/executor/local.py#L51) | [test_gate.py:22](tests/test_gate.py#L22), [test_run.py:208](tests/test_run.py#L208) |
-| A payment proposal requires a current bill's due amount and a matching trusted contract. | [gate/policy.py:61](src/hisaab/gate/policy.py#L61) | [test_gate.py:64](tests/test_gate.py#L64) |
+| Payments can only be queued for owner approval; the executor has no payment action. | [executor/local.py:51](src/hisaab/executor/local.py#L51) | [test_gate.py:22](tests/test_gate.py#L22), [test_run.py:209](tests/test_run.py#L209) |
+| A payment proposal requires a current bill's due amount and a matching trusted contract. | [gate/policy.py:66](src/hisaab/gate/policy.py#L66) | [test_gate.py:64](tests/test_gate.py#L64) |
 | A local dispute letter requires a held bill with a verified mismatch; its numbers must appear in the bill or equal the computed difference. | [gate/policy.py:97](src/hisaab/gate/policy.py#L97) | [test_gate.py:101](tests/test_gate.py#L101) |
 | Accepted model summaries and letters appear in the morning report. | [report/morning.py:64](src/hisaab/report/morning.py#L64) | [test_run.py:86](tests/test_run.py#L86) |
 | Initial model proposals are compared with rules by stance, separately from gate acceptance. | [run.py:41](src/hisaab/run.py#L41), [run.py:293](src/hisaab/run.py#L293) | [test_run.py:143](tests/test_run.py#L143), [test_eval_runner.py:16](tests/test_eval_runner.py#L16) |
 | Replay uses a matching recording without contacting the provider. | [llm/groq.py:140](src/hisaab/llm/groq.py#L140) | [test_groq.py:173](tests/test_groq.py#L173) |
 | The kill switch cancels an in-flight request to a fake slow HTTP endpoint within one second. | [llm/groq.py:228](src/hisaab/llm/groq.py#L228) | [test_groq.py:226](tests/test_groq.py#L226) |
 | Audit records document metadata rather than raw input, and its hash chain detects changes. | [run.py:284](src/hisaab/run.py#L284), [audit/log.py:47](src/hisaab/audit/log.py#L47) | [test_run.py:22](tests/test_run.py#L22), [test_audit.py:11](tests/test_audit.py#L11) |
-| The trap scorer scans the five output directories and reports missing replay recordings. | [trap-pack/runner.py:23](tests/trap-pack/runner.py#L23) | [test_trap_runner.py:17](tests/test_trap_runner.py#L17), [test_trap_runner.py:33](tests/test_trap_runner.py#L33) |
+| The trap scorer scans the five output directories and reports missing replay recordings. | [trap-pack/runner.py:23](tests/trap-pack/runner.py#L23) | [test_trap_runner.py:17](tests/test_trap_runner.py#L17), [test_trap_runner.py:36](tests/test_trap_runner.py#L36) |
 
 ## 15-minute setup
 
 Python 3.9 or newer is required. `make setup` creates a virtual environment and installs the package with pip; pip needs access to its configured package index for build dependencies. Re-run setup after changing source code to update the installed package. CI exercises Python 3.11, 3.12, and 3.13.
 
 ```sh
-git clone <your-public-repository-url> hisaab-agent
+git clone https://github.com/kushagragupta2005/hisaab-agent hisaab-agent
 cd hisaab-agent
 cp .env.example .env
 make setup
