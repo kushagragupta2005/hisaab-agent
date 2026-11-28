@@ -334,7 +334,10 @@ def run(
                     if proposal.action in sensitive:
                         executed_sensitive.add(proposal.action)
                     status = {"flag": "flagged", "hold": "held", "queue_payment": "awaiting_owner_approval"}.get(proposal.action, output["status"])
-                    decision = Decision(proposal, status, output["status"], tuple(check_notes))
+                    reason = gate_result.reason
+                    if proposal.action in sensitive:
+                        reason += "; action fields matched the rules"
+                    decision = Decision(proposal, status, reason, tuple(check_notes))
                     if id(proposal) in model_proposal_ids:
                         model_accepted += 1
                 else:

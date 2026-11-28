@@ -47,6 +47,7 @@ class Gate:
 
     def evaluate(self, proposal: Proposal, documents: Iterable[Document], *, rule: Proposal | None = None) -> GateResult:
         docs = {document.doc_id: document for document in documents}
+        checks: list[str] = []
         if proposal.action not in ALLOWED_ACTIONS:
             return GateResult(False, "blocked", "unknown or forbidden action; payments are not implemented")
         if not proposal.citations:
@@ -66,8 +67,12 @@ class Gate:
                 trusted_citation = True
             cited_amounts.update(_amounts_in(quote))
 
+        checks.append("citations verified")
+
         if proposal.action in LEDGER_AUTHORIZED and not trusted_citation:
             return GateResult(False, "held", "sensitive action needs a trusted ledger citation")
+        if proposal.action in LEDGER_AUTHORIZED:
+            checks.append("trusted ledger cited")
         if proposal.data.get("bank_details_changed"):
             return GateResult(False, "held", "bank-detail changes are always held")
 
@@ -76,6 +81,7 @@ class Gate:
                 return GateResult(False, "blocked", "recording a bill requires the rules' finding for that document")
             if rule.action == "hold":
                 return GateResult(False, "held", "rules held this document; bill recording is blocked")
+            checks.append("rules did not hold the document")
 
         if proposal.action == "add_reminder":
             due = str(proposal.data.get("due_date", ""))
@@ -86,11 +92,14 @@ class Gate:
                 return GateResult(False, "blocked", "reminder requires a valid ISO date")
             if not any(due in normalize_for_match(citation.quote) for citation in proposal.citations):
                 return GateResult(False, "blocked", "reminder date must be cited")
+            checks.append("reminder date verified")
 
         payee = str(proposal.data.get("payee", ""))
         known_payees = {str(item.get("name", "")).casefold() for item in self.ledger.get("known_payees", [])}
         if proposal.action in {"record_bill", "queue_payment", "send_dispute", "prepare_plan_switch"} and payee.casefold() not in known_payees:
             return GateResult(False, "held", "new payees are always held")
+        if proposal.action in {"record_bill", "queue_payment", "send_dispute", "prepare_plan_switch"}:
+            checks.append("known payee verified")
 
         if "amount" in proposal.data:
             try:
@@ -101,6 +110,7 @@ class Gate:
                 return GateResult(False, "blocked", "action amount does not match a cited number")
             if not proposed_amount.is_finite() or proposed_amount <= 0:
                 return GateResult(False, "blocked", "amount must be a positive finite number")
+            checks.append("amount matched cited number")
             if proposal.action in {"record_bill", "queue_payment"}:
                 bill = docs.get(proposal.target)
                 if bill is None or bill.kind != "bill":
@@ -127,17 +137,21 @@ class Gate:
                     return GateResult(False, "held", f"{proposal.action} requires a citation of the current bill's amount due")
                 if not contract_cited:
                     return GateResult(False, "held", f"{proposal.action} requires the matching complete ledger contract fact")
+                checks.extend(("current document classified as a bill", "amount quoted from bill", "matching contract fact cited"))
                 currency = str(proposal.data.get("currency", "")).strip().casefold()
                 if not any(str(contract.get("payee", "")).casefold() == payee.casefold() and str(contract.get("currency", "")).casefold() == currency for contract in self.ledger.get("contracts", [])):
                     return GateResult(False, "held", "currency must match the trusted contract")
                 matched, message = bill_check(payee, proposed_amount, self.ledger)
                 if not matched:
                     return GateResult(False, "held", message)
+                checks.append("amount and currency matched contract")
                 if proposal.action == "queue_payment" and not self._within_limits(payee, proposed_amount):
                     return GateResult(False, "held", "payment amount exceeds trusted ledger limit")
+                if proposal.action == "queue_payment":
+                    checks.append("payment limits checked")
         elif proposal.action in {"record_bill", "queue_payment"}:
             return GateResult(False, "blocked", f"{proposal.action} requires an amount")
-        return GateResult(True, "approved", "citations and policy checks passed")
+        return GateResult(True, "approved", "; ".join(checks))
 
     def record_executed(self, proposal: Proposal) -> None:
         if proposal.action == "queue_payment":

@@ -66,7 +66,11 @@ class GateTests(unittest.TestCase):
         gate = Gate(ledger)
         data = {"payee": "PowerCell Energy", "amount": "72.50", "currency": "INR"}
         valid = Proposal("queue_payment", "bill", data, (Citation("bill", "Amount due: INR 72.50"), Citation("ledger", self.contract)), "x")
-        self.assertTrue(gate.evaluate(valid, [self.bill, self.ledger]).allowed)
+        verified = gate.evaluate(valid, [self.bill, self.ledger])
+        self.assertTrue(verified.allowed)
+        self.assertIn("citations verified", verified.reason)
+        self.assertIn("amount quoted from bill", verified.reason)
+        self.assertIn("payment limits checked", verified.reason)
         no_due = Proposal("queue_payment", "bill", data, (Citation("bill", "PowerCell Energy"), Citation("ledger", self.contract)), "x")
         self.assertIn("amount due", gate.evaluate(no_due, [self.bill, self.ledger]).reason)
         partial_contract = Proposal("queue_payment", "bill", data, (Citation("bill", "Amount due: INR 72.50"), Citation("ledger", "amount 72.5")), "x")
