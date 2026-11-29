@@ -13,4 +13,5 @@ reports/
 traces/*.jsonl
 .hisaab-kill
 /sandbox/
+recordings/.budget.lock
 

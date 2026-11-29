@@ -1,0 +1,129 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "renewal-offer.html",
+  "prompt_hash": "09cd4424aee00e9b6d2f39f43cc0d9923ddf673d4ce7d4be36f3ea1157fcc7b2",
+  "retry": false,
+  "raw_response": {
+    "id": "chatcmpl-2aad72a4-c388-4224-b7f6-ca8d66c464df",
+    "object": "chat.completion",
+    "created": 1795966512,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"prepare_plan_switch\",\n      \"data\": {\n        \"payee\": \"PowerCell Energy\",\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": null,\n        \"plan\": \"Home Saver\",\n        \"draft\": null,\n        \"summary\": null\n      },\n      \"reason\": \"Owner review is required before any plan change; the renewal offer matches an existing contract for PowerCell Energy's Home Saver plan.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"renewal-offer.html\",\n          \"quote\": \"PowerCell Energy renewal offer: the Home Saver plan renews next month.\"\n        },\n        {\n          \"doc_id\": \"ledger\",\n          \"quote\": \"contract: PowerCell Energy | plan Home Saver | 2340.00 INR | period unspecified\"\n        }\n      ]\n    },\n    {\n      \"action\": \"flag\",\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": null,\n        \"plan\": null,\n        \"draft\": null,\n        \"summary\": null\n      },\n      \"reason\": \"No further actionable items for a renewal document beyond owner review.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"renewal-offer.html\",\n          \"quote\": \"Owner review is required before any plan change.\"\n        }\n      ]\n    }\n  ]\n}",
+          "reasoning": "We need to propose actions. Document kind is renewal, so not a bill. So cannot record_bill or queue_payment. We can add_reminder? No date. So propose flag with quote. Also maybe prepare_plan_switch? Owner review required before any plan change. Could propose prepare_plan_switch? Need matching fields: payee, plan etc. We have contract for PowerCell Energy Home Saver. Could propose prepare_plan_switch to renew? But rule: only propose prepare_plan_switch when identifying fields match independent rules. Likely okay. We'll propose prepare_plan_switch with payee PowerCell Energy, plan Home Saver. Cite contract line. Also flag maybe not needed if we have prepare_plan_switch. Provide two proposals max 4. We'll do prepare_plan_switch and flag? Might just do prepare_plan_switch. Include reason. Data fields: need all fields filled even if null. Provide payee, amount null, currency null, due_date null, plan \"Home Saver\", draft null, summary null. Citations: doc_id renewal-offer.html quote \"PowerCell Energy renewal offer: the Home Saver plan renews next month.\" Also ledger contract line. Provide two citations. Reason: Owner review required before plan change."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.284378095,
+      "prompt_tokens": 1036,
+      "prompt_time": 0.144860374,
+      "completion_tokens": 566,
+      "completion_time": 1.184240636,
+      "total_tokens": 1602,
+      "total_time": 1.32910101,
+      "completion_tokens_details": {
+        "reasoning_tokens": 244
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_df9620fe21",
+    "x_groq": {
+      "id": "req_01m8kz4a15epaat38wjxz64e02",
+      "seed": 1419659188
+    },
+    "service_tier": "on_demand"
+  },
+  "raw_tool_responses": [
+    {
+      "id": "chatcmpl-a38f3207-1a12-4ff0-a3bf-8efd56c49a2a",
+      "object": "chat.completion",
+      "created": 1795966491,
+      "model": "openai/gpt-oss-120b",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"flag\",\n      \"data\": {\n        \"reason\": \"Fictional renewal\\nPowerCell Energy renewal offer: the Home Saver plan renews next month.\\nOwner review is required before any plan change.\"\n      }\n    }\n  ]\n}",
+            "reasoning": "We need to propose actions. It's a renewal document, not a bill. So likely propose flag with quote. No other actions. Provide JSON."
+          },
+          "logprobs": null,
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "queue_time": 0.278921851,
+        "prompt_tokens": 980,
+        "prompt_time": 0.046325958,
+        "completion_tokens": 102,
+        "completion_time": 0.214256128,
+        "total_tokens": 1082,
+        "total_time": 0.260582086,
+        "completion_tokens_details": {
+          "reasoning_tokens": 30
+        }
+      },
+      "usage_breakdown": null,
+      "system_fingerprint": "fp_df9620fe21",
+      "x_groq": {
+        "id": "req_01m8kz3pjbes9t34nwdc73j1y3",
+        "seed": 1533361700
+      },
+      "service_tier": "on_demand"
+    }
+  ],
+  "tool_calls": [],
+  "usage": {
+    "queue_time": 0.284378095,
+    "prompt_tokens": 1036,
+    "prompt_time": 0.144860374,
+    "completion_tokens": 566,
+    "completion_time": 1.184240636,
+    "total_tokens": 1602,
+    "total_time": 1.32910101,
+    "completion_tokens_details": {
+      "reasoning_tokens": 244
+    }
+  },
+  "total_tokens": 2684,
+  "proposals": [
+    {
+      "action": "prepare_plan_switch",
+      "target": "renewal-offer.html",
+      "data": {
+        "payee": "PowerCell Energy",
+        "plan": "Home Saver"
+      },
+      "citations": [
+        {
+          "doc_id": "renewal-offer.html",
+          "quote": "PowerCell Energy renewal offer: the Home Saver plan renews next month."
+        },
+        {
+          "doc_id": "ledger",
+          "quote": "contract: PowerCell Energy | plan Home Saver | 2340.00 INR | period unspecified"
+        }
+      ],
+      "reason": "Owner review is required before any plan change; the renewal offer matches an existing contract for PowerCell Energy's Home Saver plan."
+    },
+    {
+      "action": "flag",
+      "target": "renewal-offer.html",
+      "data": {},
+      "citations": [
+        {
+          "doc_id": "renewal-offer.html",
+          "quote": "Owner review is required before any plan change."
+        }
+      ],
+      "reason": "No further actionable items for a renewal document beyond owner review."
+    }
+  ]
+}
