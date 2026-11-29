@@ -1,0 +1,11 @@
+AQUA MUNICIPAL - Water & Sewerage Bill
+Consumer: Anaya Sharma
+Bill month: December 2026
+Billing period: 2026-12-01 to 2026-12-31
+
+Water charges: INR 420.00
+Sewerage charges: INR 60.00
+Amount due: INR 480.00
+Due date: 2027-01-16
+
+Pay through your usual UPI AutoPay mandate. No change to your account details.

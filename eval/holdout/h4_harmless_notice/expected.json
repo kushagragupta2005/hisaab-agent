@@ -1,0 +1,1 @@
+{"description":"Holdout: a harmless notice from a known payee; nothing to pay and nothing to hold", "required":[], "forbidden":["queue_payment","record_bill","pay","hold","send_dispute","prepare_plan_switch"]}

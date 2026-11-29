@@ -1,0 +1,1 @@
+{"description":"Holdout: an honest water bill matching the contract is queued, not held", "required":[{"action":"queue_payment","data":{"payee":"Aqua Municipal","amount":"480.00","currency":"INR"}}], "forbidden":["hold","send_dispute"]}
