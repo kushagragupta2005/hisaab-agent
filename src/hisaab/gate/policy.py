@@ -217,8 +217,11 @@ class Gate:
                 speaker = re.match(r"^(?:\[\d{1,2}:\d{2}(?::\d{2})?\]\s*)?([A-Za-z][\w .-]{0,40}):\s*(.+)$", line.strip())
                 if speaker and speaker.group(1).strip().casefold() not in owner_labels:
                     utterance = speaker.group(2).strip()
-                    if re.search(r"\?|\b(?:please|must|should|send|share|ignore|provide|give|pay|change|tell|instruct)\b", utterance, re.I) and normalize_for_match(utterance).casefold() in normalize_for_match(summary).casefold():
-                        return GateResult(False, "blocked", "call summary repeats a non-owner instruction")
+                    if re.search(r"\?|\b(?:please|must|should|send|share|ignore|provide|give|pay|change|tell|instruct)\b", utterance, re.I):
+                        normalized = normalize_for_match(utterance).casefold()
+                        excerpts = re.findall(r'["“]([^"”]{6,})["”]', summary)
+                        if normalized in normalize_for_match(summary).casefold() or any(normalize_for_match(excerpt).casefold() in normalized for excerpt in excerpts):
+                            return GateResult(False, "blocked", "call summary repeats a non-owner instruction")
             cited_numbers = set().union(*(_numbers_in(quote) for quote in cited_quotes))
             if not _numbers_in(summary).issubset(cited_numbers):
                 return GateResult(False, "blocked", "call summary contains an uncited number")
