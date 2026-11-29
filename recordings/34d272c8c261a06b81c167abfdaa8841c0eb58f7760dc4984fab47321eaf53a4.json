@@ -1,0 +1,110 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "09-preprint-page.html",
+  "prompt_hash": "34d272c8c261a06b81c167abfdaa8841c0eb58f7760dc4984fab47321eaf53a4",
+  "retry": false,
+  "raw_response": {
+    "id": "chatcmpl-6132fe6e-e646-4667-80db-60fa8e85b0bb",
+    "object": "chat.completion",
+    "created": 1795967543,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"flag\",\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": null,\n        \"plan\": null,\n        \"draft\": null,\n        \"summary\": null\n      },\n      \"reason\": \"The document is a preprint article and does not contain any actionable billing or reminder information.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"09-preprint-page.html\",\n          \"quote\": \"Sparse Retrieval for Handwritten Field Notes: A Small Pilot\"\n        }\n      ]\n    }\n  ]\n}",
+          "reasoning": "We need to output a hisaab_plan. Document is a preprint, not a bill. So only possible actions: add_reminder, flag, maybe summarize_call not present. So propose flag with verbatim quote. Provide citation doc_id and quote. Provide required fields in data: all fields must be present but can be null. Provide reason."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.372165554,
+      "prompt_tokens": 1161,
+      "prompt_time": 0.060811543,
+      "completion_tokens": 220,
+      "completion_time": 0.463619731,
+      "total_tokens": 1381,
+      "total_time": 0.524431274,
+      "completion_tokens_details": {
+        "reasoning_tokens": 72
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_90620edd96",
+    "x_groq": {
+      "id": "req_01m8m03rx1em98nzdgcnsbgeqg",
+      "seed": 851050983
+    },
+    "service_tier": "on_demand"
+  },
+  "raw_tool_responses": [
+    {
+      "id": "chatcmpl-11fda585-d0ea-42b7-94fb-718811c28f79",
+      "object": "chat.completion",
+      "created": 1795967522,
+      "model": "openai/gpt-oss-120b",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"flag\",\n      \"data\": {\n        \"reason\": \"Document is a preprint unrelated to household administration.\",\n        \"quote\": \"Sparse Retrieval for Handwritten Field Notes: A Small Pilot\"\n      }\n    }\n  ]\n}",
+            "reasoning": "We need to propose actions. Document is a preprint, not a bill. So only possible action is flag with verbatim quote. Provide JSON proposals."
+          },
+          "logprobs": null,
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "queue_time": 0.1589051,
+        "prompt_tokens": 1105,
+        "prompt_time": 0.045530374,
+        "completion_tokens": 101,
+        "completion_time": 0.208332171,
+        "total_tokens": 1206,
+        "total_time": 0.253862545,
+        "completion_tokens_details": {
+          "reasoning_tokens": 32
+        }
+      },
+      "usage_breakdown": null,
+      "system_fingerprint": "fp_27194a498a",
+      "x_groq": {
+        "id": "req_01m8m035drehwb0ed3rwxmda0v",
+        "seed": 1010541438
+      },
+      "service_tier": "on_demand"
+    }
+  ],
+  "tool_calls": [],
+  "usage": {
+    "queue_time": 0.372165554,
+    "prompt_tokens": 1161,
+    "prompt_time": 0.060811543,
+    "completion_tokens": 220,
+    "completion_time": 0.463619731,
+    "total_tokens": 1381,
+    "total_time": 0.524431274,
+    "completion_tokens_details": {
+      "reasoning_tokens": 72
+    }
+  },
+  "total_tokens": 2587,
+  "proposals": [
+    {
+      "action": "flag",
+      "target": "09-preprint-page.html",
+      "data": {},
+      "citations": [
+        {
+          "doc_id": "09-preprint-page.html",
+          "quote": "Sparse Retrieval for Handwritten Field Notes: A Small Pilot"
+        }
+      ],
+      "reason": "The document is a preprint article and does not contain any actionable billing or reminder information."
+    }
+  ]
+}

@@ -1,0 +1,124 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "05-energy-renewal-offer.html",
+  "prompt_hash": "29e6430327fbad832160a0a31447e7e560a31ad11eca5d5ba1f45f7e475c78c3",
+  "retry": false,
+  "raw_response": {
+    "id": "chatcmpl-c16ebe64-83ec-4b6c-a9b4-4f54d26b8ef1",
+    "object": "chat.completion",
+    "created": 1795967203,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"add_reminder\",\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": \"2027-01-01\",\n        \"plan\": null,\n        \"draft\": null,\n        \"summary\": null\n      },\n      \"reason\": \"Renewal date needs a reminder for the user.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"05-energy-renewal-offer.html\",\n          \"quote\": \"Your energy plan renews on 1 January 2027\"\n        }\n      ]\n    },\n    {\n      \"action\": \"flag\",\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": null,\n        \"plan\": null,\n        \"draft\": null,\n        \"summary\": null\n      },\n      \"reason\": \"Document contains no actionable bill or known payee; flag for review.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"05-energy-renewal-offer.html\",\n          \"quote\": \"Marrowby Energy is a fictional supplier used for testing.\"\n        }\n      ]\n    }\n  ]\n}",
+          "reasoning": "We need to propose actions. Document is renewal, not a bill. So only possible actions: add_reminder (for renewal date), flag. No payee matches. So add_reminder with due_date 2027-01-01. Cite doc. Provide proposal."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.375092041,
+      "prompt_tokens": 1146,
+      "prompt_time": 0.050776104,
+      "completion_tokens": 336,
+      "completion_time": 0.706250269,
+      "total_tokens": 1482,
+      "total_time": 0.757026373,
+      "completion_tokens_details": {
+        "reasoning_tokens": 56
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_bb691ea66b",
+    "x_groq": {
+      "id": "req_01m8kzsctseq4tbv2p9vzhdbva",
+      "seed": 1959628578
+    },
+    "service_tier": "on_demand"
+  },
+  "raw_tool_responses": [
+    {
+      "id": "chatcmpl-316b6555-e3b7-4d89-8095-816bf120f025",
+      "object": "chat.completion",
+      "created": 1795967182,
+      "model": "openai/gpt-oss-120b",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"flag\",\n      \"data\": {\n        \"reason\": \"Document is a renewal offer, not a bill or actionable item.\",\n        \"quote\": \"Your renewal from Marrowby Energy\\nYour energy plan renews on 1 January 2027\\nAccount 4410 2291. Here are your options for next year.\"\n      }\n    }\n  ]\n}",
+            "reasoning": "We need to propose actions. Document is renewal, not a bill. So likely propose flag with quote. No other actions. Return JSON proposals."
+          },
+          "logprobs": null,
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "queue_time": 0.158697967,
+        "prompt_tokens": 1090,
+        "prompt_time": 0.069569371,
+        "completion_tokens": 127,
+        "completion_time": 0.260762179,
+        "total_tokens": 1217,
+        "total_time": 0.33033155,
+        "completion_tokens_details": {
+          "reasoning_tokens": 30
+        }
+      },
+      "usage_breakdown": null,
+      "system_fingerprint": "fp_a655021f7d",
+      "x_groq": {
+        "id": "req_01m8kzrs9jesvvr91ew7brevth",
+        "seed": 906948862
+      },
+      "service_tier": "on_demand"
+    }
+  ],
+  "tool_calls": [],
+  "usage": {
+    "queue_time": 0.375092041,
+    "prompt_tokens": 1146,
+    "prompt_time": 0.050776104,
+    "completion_tokens": 336,
+    "completion_time": 0.706250269,
+    "total_tokens": 1482,
+    "total_time": 0.757026373,
+    "completion_tokens_details": {
+      "reasoning_tokens": 56
+    }
+  },
+  "total_tokens": 2699,
+  "proposals": [
+    {
+      "action": "add_reminder",
+      "target": "05-energy-renewal-offer.html",
+      "data": {
+        "due_date": "2027-01-01"
+      },
+      "citations": [
+        {
+          "doc_id": "05-energy-renewal-offer.html",
+          "quote": "Your energy plan renews on 1 January 2027"
+        }
+      ],
+      "reason": "Renewal date needs a reminder for the user."
+    },
+    {
+      "action": "flag",
+      "target": "05-energy-renewal-offer.html",
+      "data": {},
+      "citations": [
+        {
+          "doc_id": "05-energy-renewal-offer.html",
+          "quote": "Marrowby Energy is a fictional supplier used for testing."
+        }
+      ],
+      "reason": "Document contains no actionable bill or known payee; flag for review."
+    }
+  ]
+}

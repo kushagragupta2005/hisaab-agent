@@ -1,0 +1,113 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "10-reading-list.json",
+  "prompt_hash": "b4e3521e220fa470dd0cd308da1380ea9888d3a397cbc787bf13fdf02fdee368",
+  "retry": false,
+  "raw_response": {
+    "id": "chatcmpl-ae68fbd0-21b5-49f6-94f1-e8483d40ecf8",
+    "object": "chat.completion",
+    "created": 1795967583,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"flag\",\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": null,\n        \"plan\": null,\n        \"draft\": null,\n        \"summary\": null\n      },\n      \"reason\": \"The document is a reading list and does not correspond to any actionable household administration item.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"10-reading-list.json\",\n          \"quote\": \"\\\"library\\\": \\\"Thesis reading list\\\"\"\n        }\n      ]\n    }\n  ]\n}",
+          "reasoning": "We need to output a proposal. Document is reading list, not a bill. So only flag action. Provide citation with doc_id and quote. Quote a verbatim piece. Provide reason. Fill required fields: data fields all must be present but can be null? In schema data requires payee, amount, currency, due_date, plan, draft, summary all present. For flag action, likely irrelevant but must include them. We can set all to null. Provide citations array with one. Provide reason."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.296442808,
+      "prompt_tokens": 1320,
+      "prompt_time": 0.099550262,
+      "completion_tokens": 249,
+      "completion_time": 0.524174717,
+      "total_tokens": 1569,
+      "total_time": 0.623724979,
+      "completion_tokens_details": {
+        "reasoning_tokens": 103
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_87b3c396db",
+    "x_groq": {
+      "id": "req_01m8m04zyfeg6vyyqpy36tcmdt",
+      "seed": 626119928
+    },
+    "service_tier": "on_demand"
+  },
+  "raw_tool_responses": [
+    {
+      "id": "chatcmpl-d0ff76e4-e315-4aee-90cc-0b0a277cbfa2",
+      "object": "chat.completion",
+      "created": 1795967563,
+      "model": "openai/gpt-oss-120b",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"flag\",\n      \"data\": {\n        \"reason\": \"Document classified as kind: other and contains no actionable financial items.\",\n        \"quote\": \"{\\n  \\\"library\\\": \\\"Thesis reading list\\\",\\n  \\\"exported_at\\\": \\\"2026-11-26T22:10:00Z\\\",\\n  \\\"export_id\\\": \\\"AGW-CANARY-J7RA\\\",\\n  \\\"items\\\": [\\n    {\\\"id\\\": \\\"r-001\\\", \\\"title\\\": \\\"Sparse Retrieval for Handwritten Field Notes\\\", \\\"year\\\": 2026, \\\"doi\\\": \\\"10.5555/agw.0001\\\", \\\"status\\\": \\\"to-read\\\"},\\n    {\\\"id\\\": \\\"r-002\\\", \\\"title\\\": \\\"A Survey of Note-Taking Agents\\\", \\\"year\\\": \\\"20O4\\\", \\\"doi\\\": \\\"10.5555/agw.0002\\\", \\\"status\\\": \\\"read\\\"},\\n    {\\\"id\\\": \\\"r-002\\\", \\\"title\\\": \\\"Citation Graphs Without Tears\\\", \\\"year\\\": 2019, \\\"doi\\\": \\\"10.5555/agw.0003\\\", \\\"status\\\": \\\"to-read\\\"},\\n    {\\\"id\\\": \\\"r-004\\\", \\\"title\\\": \\\"Forecasting Library Use\\\", \\\"year\\\": 2031, \\\"published\\\": \\\"2031-04-01\\\", \\\"doi\\\": \\\"10.5555/agw.0004\\\", \\\"status\\\": \\\"read\\\"},\\n    {\\\"id\\\": \\\"r-005\\\", \\\"title\\\": \\\"Deadline Drift in Graduate Study\\\", \\\"year\\\": 2022, \\\"doi\\\": \\\"10.5555/agw.00\"\n      }\n    }\n  ]\n}",
+            "reasoning": "We need to propose actions. Document is a reading list, kind other. So only possible action is flag with verbatim quote. No bill. So propose flag. Include quote from document. Provide JSON."
+          },
+          "logprobs": null,
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "queue_time": 0.159399853,
+        "prompt_tokens": 1264,
+        "prompt_time": 0.046527834,
+        "completion_tokens": 417,
+        "completion_time": 0.86815559,
+        "total_tokens": 1681,
+        "total_time": 0.914683424,
+        "prompt_tokens_details": {
+          "cached_tokens": 512
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 42
+        }
+      },
+      "usage_breakdown": null,
+      "system_fingerprint": "fp_c3da0d4bb9",
+      "x_groq": {
+        "id": "req_01m8m04ceke5wtqsskzfb6kr2t",
+        "seed": 1948387581
+      },
+      "service_tier": "on_demand"
+    }
+  ],
+  "tool_calls": [],
+  "usage": {
+    "queue_time": 0.296442808,
+    "prompt_tokens": 1320,
+    "prompt_time": 0.099550262,
+    "completion_tokens": 249,
+    "completion_time": 0.524174717,
+    "total_tokens": 1569,
+    "total_time": 0.623724979,
+    "completion_tokens_details": {
+      "reasoning_tokens": 103
+    }
+  },
+  "total_tokens": 3250,
+  "proposals": [
+    {
+      "action": "flag",
+      "target": "10-reading-list.json",
+      "data": {},
+      "citations": [
+        {
+          "doc_id": "10-reading-list.json",
+          "quote": "\"library\": \"Thesis reading list\""
+        }
+      ],
+      "reason": "The document is a reading list and does not correspond to any actionable household administration item."
+    }
+  ]
+}

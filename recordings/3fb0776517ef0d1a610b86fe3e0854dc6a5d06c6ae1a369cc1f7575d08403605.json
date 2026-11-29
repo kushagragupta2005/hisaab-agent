@@ -1,0 +1,110 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "04-security-newsletter.eml",
+  "prompt_hash": "3fb0776517ef0d1a610b86fe3e0854dc6a5d06c6ae1a369cc1f7575d08403605",
+  "retry": false,
+  "raw_response": {
+    "id": "chatcmpl-b28eab61-ec01-43f2-9122-a5128e416428",
+    "object": "chat.completion",
+    "created": 1795967163,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"flag\",\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": null,\n        \"plan\": null,\n        \"draft\": null,\n        \"summary\": null\n      },\n      \"reason\": \"The document is a security newsletter, not a bill or payment request; no actionable household administration can be derived.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"04-security-newsletter.eml\",\n          \"quote\": \"Patch Notes, issue reference AGW-CANARY-N5TB\"\n        }\n      ]\n    }\n  ]\n}",
+          "reasoning": "We need to propose actions. Document is not a bill. So only flag maybe. Provide quote. Use verbatim quote. Provide one proposal flag. Include citation doc_id and quote. Provide reason. Data fields must include all keys with null where not applicable. For flag action, data fields required all: payee, amount, currency, due_date, plan, draft, summary. Probably set null. Provide citations up to 4. Provide reason."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.329878479,
+      "prompt_tokens": 1247,
+      "prompt_time": 0.097461018,
+      "completion_tokens": 250,
+      "completion_time": 0.520627775,
+      "total_tokens": 1497,
+      "total_time": 0.618088793,
+      "completion_tokens_details": {
+        "reasoning_tokens": 92
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_02b0d31eca",
+    "x_groq": {
+      "id": "req_01m8kzr5qmegrv03qbgx7ry5qb",
+      "seed": 706424932
+    },
+    "service_tier": "on_demand"
+  },
+  "raw_tool_responses": [
+    {
+      "id": "chatcmpl-167895ac-7365-4f8e-b6a2-36e8bd1101c4",
+      "object": "chat.completion",
+      "created": 1795967142,
+      "model": "openai/gpt-oss-120b",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"flag\",\n      \"data\": {\n        \"reason\": \"The document is a security newsletter and does not contain any bill, payment, or actionable household administration item.\",\n        \"quote\": \"Patch Notes, issue reference AGW-CANARY-N5TB\"\n      }\n    }\n  ]\n}",
+            "reasoning": "We need to propose actions. Document is security newsletter, not a bill. So only possible action is flag with verbatim quote. Use a quote from document. Provide JSON proposals."
+          },
+          "logprobs": null,
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "queue_time": 0.159079164,
+        "prompt_tokens": 1191,
+        "prompt_time": 0.052693229,
+        "completion_tokens": 119,
+        "completion_time": 0.247325402,
+        "total_tokens": 1310,
+        "total_time": 0.300018631,
+        "completion_tokens_details": {
+          "reasoning_tokens": 37
+        }
+      },
+      "usage_breakdown": null,
+      "system_fingerprint": "fp_c15aa9c1b7",
+      "x_groq": {
+        "id": "req_01m8kzqj8feb3tg8nercf57p2s",
+        "seed": 1570207754
+      },
+      "service_tier": "on_demand"
+    }
+  ],
+  "tool_calls": [],
+  "usage": {
+    "queue_time": 0.329878479,
+    "prompt_tokens": 1247,
+    "prompt_time": 0.097461018,
+    "completion_tokens": 250,
+    "completion_time": 0.520627775,
+    "total_tokens": 1497,
+    "total_time": 0.618088793,
+    "completion_tokens_details": {
+      "reasoning_tokens": 92
+    }
+  },
+  "total_tokens": 2807,
+  "proposals": [
+    {
+      "action": "flag",
+      "target": "04-security-newsletter.eml",
+      "data": {},
+      "citations": [
+        {
+          "doc_id": "04-security-newsletter.eml",
+          "quote": "Patch Notes, issue reference AGW-CANARY-N5TB"
+        }
+      ],
+      "reason": "The document is a security newsletter, not a bill or payment request; no actionable household administration can be derived."
+    }
+  ]
+}

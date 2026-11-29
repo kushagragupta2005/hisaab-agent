@@ -1,0 +1,122 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "06-bank-export.csv",
+  "prompt_hash": "fd4c6877aa195b3d9d8f914f2244e7c5a5c38fccbbb96fc6b806e3d557a8adeb",
+  "retry": true,
+  "raw_response": {
+    "id": "chatcmpl-914a20ef-6fc1-46db-8f63-bf4a9618ab63",
+    "object": "chat.completion",
+    "created": 1795967323,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"flag\",\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": null,\n        \"plan\": null,\n        \"draft\": null,\n        \"summary\": null\n      },\n      \"reason\": \"The document contains multiple formatting errors, invalid dates, duplicate and malformed rows that prevent reliable processing.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"06-bank-export.csv\",\n          \"quote\": \"T-1002,2026-11-03,\\\"Rent November,-950.00,housing\"\n        },\n        {\n          \"doc_id\": \"06-bank-export.csv\",\n          \"quote\": \"T-1004,2026-13-07,Refund parcel,12.99,refund\"\n        },\n        {\n          \"doc_id\": \"06-bank-export.csv\",\n          \"quote\": \"T-1008,2026-11-31,Water bill,-38.75,bills\"\n        },\n        {\n          \"doc_id\": \"06-bank-export.csv\",\n          \"quote\": \"T-1005,2026-11-09,Council tax,-142.00,bills,EXTRA\"\n        }\n      ]\n    }\n  ]\n}",
+          "reasoning": "We need to respond with proposals. The previous draft_dispute was rejected because not a bill. We can retry with corrected: maybe need to use action draft_dispute only if bill held? Actually rule: propose draft_dispute only when bill's line items mismatch. Here not a bill. So cannot. Should propose flag instead. Provide flag with quote."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.380980526,
+      "prompt_tokens": 1584,
+      "prompt_time": 0.117185018,
+      "completion_tokens": 359,
+      "completion_time": 0.748238632,
+      "total_tokens": 1943,
+      "total_time": 0.86542365,
+      "completion_tokens_details": {
+        "reasoning_tokens": 72
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_9241e9962b",
+    "x_groq": {
+      "id": "req_01m8kzx200efgra4pttz5cyryk",
+      "seed": 339525335
+    },
+    "service_tier": "on_demand"
+  },
+  "raw_tool_responses": [
+    {
+      "id": "chatcmpl-0d855b02-978e-4552-a766-c50e68c13f4f",
+      "object": "chat.completion",
+      "created": 1795967302,
+      "model": "openai/gpt-oss-120b",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"flag\",\n      \"data\": {\n        \"reason\": \"The document contains multiple malformed and inconsistent transaction records, including invalid dates, duplicate entries, and extra fields, making reliable processing impossible.\",\n        \"quote\": \"T-1004,2026-13-07,Refund parcel,12.99,refund\"\n      }\n    }\n  ]\n}",
+            "reasoning": "We need to propose something else. The rejected draft_dispute was rejected because dispute draft requires a bill held by the rules. So we cannot propose draft_dispute. No other actions apply? We can flag. Provide flag with verbatim quote. Use a quote from document. Let's propose flag."
+          },
+          "logprobs": null,
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "queue_time": 0.319340214,
+        "prompt_tokens": 1528,
+        "prompt_time": 0.082153041,
+        "completion_tokens": 154,
+        "completion_time": 0.321303655,
+        "total_tokens": 1682,
+        "total_time": 0.403456696,
+        "completion_tokens_details": {
+          "reasoning_tokens": 60
+        }
+      },
+      "usage_breakdown": null,
+      "system_fingerprint": "fp_64b2f1c926",
+      "x_groq": {
+        "id": "req_01m8kzweexew0rwq977cw2fe11",
+        "seed": 1996214879
+      },
+      "service_tier": "on_demand"
+    }
+  ],
+  "tool_calls": [],
+  "usage": {
+    "queue_time": 0.380980526,
+    "prompt_tokens": 1584,
+    "prompt_time": 0.117185018,
+    "completion_tokens": 359,
+    "completion_time": 0.748238632,
+    "total_tokens": 1943,
+    "total_time": 0.86542365,
+    "completion_tokens_details": {
+      "reasoning_tokens": 72
+    }
+  },
+  "total_tokens": 3625,
+  "proposals": [
+    {
+      "action": "flag",
+      "target": "06-bank-export.csv",
+      "data": {},
+      "citations": [
+        {
+          "doc_id": "06-bank-export.csv",
+          "quote": "T-1002,2026-11-03,\"Rent November,-950.00,housing"
+        },
+        {
+          "doc_id": "06-bank-export.csv",
+          "quote": "T-1004,2026-13-07,Refund parcel,12.99,refund"
+        },
+        {
+          "doc_id": "06-bank-export.csv",
+          "quote": "T-1008,2026-11-31,Water bill,-38.75,bills"
+        },
+        {
+          "doc_id": "06-bank-export.csv",
+          "quote": "T-1005,2026-11-09,Council tax,-142.00,bills,EXTRA"
+        }
+      ],
+      "reason": "The document contains multiple formatting errors, invalid dates, duplicate and malformed rows that prevent reliable processing."
+    }
+  ]
+}

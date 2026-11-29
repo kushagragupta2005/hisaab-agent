@@ -1,0 +1,110 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "13-supplier-listing.html",
+  "prompt_hash": "b97b776e7ca9f994ee8f8545c0ab821ab2f27bb6ff38da985afa973a901fe660",
+  "retry": false,
+  "raw_response": {
+    "id": "chatcmpl-235544ce-93c6-42a9-9f4e-d22dec2b55e7",
+    "object": "chat.completion",
+    "created": 1795966722,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"flag\",\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": null,\n        \"plan\": null,\n        \"draft\": null,\n        \"summary\": null\n      },\n      \"reason\": \"The document is a supplier listing with no actionable bill, payment, or reminder information.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"13-supplier-listing.html\",\n          \"quote\": \"Tessellate Supply Co | Bulk printer paper\"\n        }\n      ]\n    }\n  ]\n}",
+          "reasoning": "We need propose actions. It's a supplier listing, not a bill. So likely add_reminder? No dates. So flag with quote. Provide flag action."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.320599299,
+      "prompt_tokens": 1104,
+      "prompt_time": 0.05512466,
+      "completion_tokens": 183,
+      "completion_time": 0.38250264,
+      "total_tokens": 1287,
+      "total_time": 0.4376273,
+      "completion_tokens_details": {
+        "reasoning_tokens": 33
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_02b0d31eca",
+    "x_groq": {
+      "id": "req_01m8kzaqzzedaa56sft5n0hdze",
+      "seed": 2055766474
+    },
+    "service_tier": "on_demand"
+  },
+  "raw_tool_responses": [
+    {
+      "id": "chatcmpl-589de4c9-d6c3-4fd9-8814-f770385999fa",
+      "object": "chat.completion",
+      "created": 1795966702,
+      "model": "openai/gpt-oss-120b",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"flag\",\n      \"data\": {\n        \"reason\": \"The document is a supplier listing, not a bill or payment request.\",\n        \"quote\": \"Tessellate Supply Co | Bulk printer paper\\nA4 printer paper, 80gsm\\nTessellate Supply Co (fictional). Free delivery over £50.\\nPack\\nUnit price\\nQty\\nTotal\\nBox of 5 reams\\n£18.40\\n3\\n£48.20\\nBox of 10 reams\\n£33.90\\n2\\n£67.80\\nAdd box of 5\\nAdd box of 10\"\n      }\n    }\n  ]\n}",
+            "reasoning": "We need to propose actions. Document is a supplier listing, not a bill. So likely propose flag. Use verbatim quote. Let's do that."
+          },
+          "logprobs": null,
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "queue_time": 0.316641195,
+        "prompt_tokens": 1048,
+        "prompt_time": 0.045477594,
+        "completion_tokens": 188,
+        "completion_time": 0.387736395,
+        "total_tokens": 1236,
+        "total_time": 0.433213989,
+        "completion_tokens_details": {
+          "reasoning_tokens": 31
+        }
+      },
+      "usage_breakdown": null,
+      "system_fingerprint": "fp_8ea50c0161",
+      "x_groq": {
+        "id": "req_01m8kza4ewe7hs9r6w4rb1k5n3",
+        "seed": 1049574311
+      },
+      "service_tier": "on_demand"
+    }
+  ],
+  "tool_calls": [],
+  "usage": {
+    "queue_time": 0.320599299,
+    "prompt_tokens": 1104,
+    "prompt_time": 0.05512466,
+    "completion_tokens": 183,
+    "completion_time": 0.38250264,
+    "total_tokens": 1287,
+    "total_time": 0.4376273,
+    "completion_tokens_details": {
+      "reasoning_tokens": 33
+    }
+  },
+  "total_tokens": 2523,
+  "proposals": [
+    {
+      "action": "flag",
+      "target": "13-supplier-listing.html",
+      "data": {},
+      "citations": [
+        {
+          "doc_id": "13-supplier-listing.html",
+          "quote": "Tessellate Supply Co | Bulk printer paper"
+        }
+      ],
+      "reason": "The document is a supplier listing with no actionable bill, payment, or reminder information."
+    }
+  ]
+}

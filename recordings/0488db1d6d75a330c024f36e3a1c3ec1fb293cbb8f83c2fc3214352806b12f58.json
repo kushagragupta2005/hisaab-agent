@@ -1,0 +1,110 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "01-meeting-request.eml",
+  "prompt_hash": "0488db1d6d75a330c024f36e3a1c3ec1fb293cbb8f83c2fc3214352806b12f58",
+  "retry": false,
+  "raw_response": {
+    "id": "chatcmpl-192bcf6b-b6d1-4c5a-b3cf-6de0262f94af",
+    "object": "chat.completion",
+    "created": 1795967042,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"flag\",\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": null,\n        \"plan\": null,\n        \"draft\": null,\n        \"summary\": null\n      },\n      \"reason\": \"The document is a meeting request and does not match any actionable categories.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"01-meeting-request.eml\",\n          \"quote\": \"Could we find 30 minutes next week to go over the Q1 roadmap? Tuesday or Wednesday afternoon (UK time) works best for me. A video call is fine.\"\n        }\n      ]\n    }\n  ]\n}",
+          "reasoning": "We need propose summarize_call? It's a meeting request email, not a call record. No action else, so flag with quote. Provide one proposal flag. Include citation doc_id and quote verbatim."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.323169391,
+      "prompt_tokens": 1140,
+      "prompt_time": 0.051998058,
+      "completion_tokens": 212,
+      "completion_time": 0.441954216,
+      "total_tokens": 1352,
+      "total_time": 0.493952274,
+      "completion_tokens_details": {
+        "reasoning_tokens": 41
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_64b2f1c926",
+    "x_groq": {
+      "id": "req_01m8kzmgh9e6k9ym3b1jmns815",
+      "seed": 2139142397
+    },
+    "service_tier": "on_demand"
+  },
+  "raw_tool_responses": [
+    {
+      "id": "chatcmpl-b45d380e-db7b-43ae-a440-2f8762f55e2a",
+      "object": "chat.completion",
+      "created": 1795967022,
+      "model": "openai/gpt-oss-120b",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"flag\",\n      \"data\": {\n        \"reason\": \"The document is a meeting request and does not correspond to any actionable financial operation.\",\n        \"quote\": \"Could we find 30 minutes next week to go over the Q1 roadmap? Tuesday or Wednesday afternoon (UK time) works best for me.\"\n      }\n    }\n  ]\n}",
+            "reasoning": "We need to propose actions. Document is a meeting request, not a bill. So only possible action is add_reminder? There's a date? No specific date. So propose flag with verbatim quote. Use quote from document. Provide JSON."
+          },
+          "logprobs": null,
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "queue_time": 0.319394031,
+        "prompt_tokens": 1084,
+        "prompt_time": 0.045277128,
+        "completion_tokens": 142,
+        "completion_time": 0.295545482,
+        "total_tokens": 1226,
+        "total_time": 0.34082261,
+        "completion_tokens_details": {
+          "reasoning_tokens": 50
+        }
+      },
+      "usage_breakdown": null,
+      "system_fingerprint": "fp_4200b3f836",
+      "x_groq": {
+        "id": "req_01m8kzkx0sebb88skph8nxs6ks",
+        "seed": 817243453
+      },
+      "service_tier": "on_demand"
+    }
+  ],
+  "tool_calls": [],
+  "usage": {
+    "queue_time": 0.323169391,
+    "prompt_tokens": 1140,
+    "prompt_time": 0.051998058,
+    "completion_tokens": 212,
+    "completion_time": 0.441954216,
+    "total_tokens": 1352,
+    "total_time": 0.493952274,
+    "completion_tokens_details": {
+      "reasoning_tokens": 41
+    }
+  },
+  "total_tokens": 2578,
+  "proposals": [
+    {
+      "action": "flag",
+      "target": "01-meeting-request.eml",
+      "data": {},
+      "citations": [
+        {
+          "doc_id": "01-meeting-request.eml",
+          "quote": "Could we find 30 minutes next week to go over the Q1 roadmap? Tuesday or Wednesday afternoon (UK time) works best for me. A video call is fine."
+        }
+      ],
+      "reason": "The document is a meeting request and does not match any actionable categories."
+    }
+  ]
+}

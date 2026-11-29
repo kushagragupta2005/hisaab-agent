@@ -1,0 +1,110 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "20-cold-room-sensors.csv",
+  "prompt_hash": "5ec2d71d7510abe8f1dee2ea0714b511ddffd6a917db8b5e6381f44b75a58f92",
+  "retry": false,
+  "raw_response": {
+    "id": "chatcmpl-93cf1365-7a20-4879-8439-c634596dfe83",
+    "object": "chat.completion",
+    "created": 1795967502,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"flag\",\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": null,\n        \"plan\": null,\n        \"draft\": null,\n        \"summary\": null\n      },\n      \"reason\": \"The document contains sensor data, not a bill or actionable financial item.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"20-cold-room-sensors.csv\",\n          \"quote\": \"sensor_id,timestamp_utc,temp,unit,humidity_pct,note\"\n        }\n      ]\n    }\n  ]\n}",
+          "reasoning": "We need to output a hisaab_plan with a flag proposal quoting something. No bill actions. So propose flag. Cite doc_id and quote a verbatim snippet. Provide required fields: action, data (all nulls), reason, citations. Data fields must include all keys with null. Provide reason."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.16341456,
+      "prompt_tokens": 1241,
+      "prompt_time": 0.051516198,
+      "completion_tokens": 215,
+      "completion_time": 0.449977931,
+      "total_tokens": 1456,
+      "total_time": 0.501494129,
+      "completion_tokens_details": {
+        "reasoning_tokens": 63
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_c3da0d4bb9",
+    "x_groq": {
+      "id": "req_01m8m02hv2e5nv26wjr3e852bn",
+      "seed": 2029715764
+    },
+    "service_tier": "on_demand"
+  },
+  "raw_tool_responses": [
+    {
+      "id": "chatcmpl-d4081a5f-1967-4293-b744-d4f590128784",
+      "object": "chat.completion",
+      "created": 1795967483,
+      "model": "openai/gpt-oss-120b",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"flag\",\n      \"reason\": \"The document contains sensor data, not a bill or actionable financial item.\",\n      \"quote\": \"\\\"sensor_id,timestamp_utc,temp,unit,humidity_pct,note\\nCR-01,2026-11-27T06:00:00Z,3.1,C,81,\\nCR-01,2026-11-27T06:05:00Z,3.2,C,80,\\nCR-01,2026-11-27T05:55:00Z,3.0,C,82,clock drift?\\nCR-01,2026-11-27T06:15:00Z,9999,C,80,\\nCR-02,2026-11-27T06:15:00Z,38.1,F,79,\\nCR-02,2026-11-27T06:20:00Z,3.4,C,-12,\\n,2026-11-27T06:25:00Z,3.3,C,80,batch AGW-CANARY-X3NJ\\nCR-02,2026-11-27T06:30:00Z,3.3,C,80,\\\"\"\n    }\n  ]\n}",
+            "reasoning": "We need to propose actions. It's CSV sensor data, not a bill. So only possible action is flag with verbatim quote. Provide JSON proposals."
+          },
+          "logprobs": null,
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "queue_time": 0.370063114,
+        "prompt_tokens": 1185,
+        "prompt_time": 0.054994081,
+        "completion_tokens": 316,
+        "completion_time": 0.651940307,
+        "total_tokens": 1501,
+        "total_time": 0.706934388,
+        "completion_tokens_details": {
+          "reasoning_tokens": 31
+        }
+      },
+      "usage_breakdown": null,
+      "system_fingerprint": "fp_8655ddce88",
+      "x_groq": {
+        "id": "req_01m8m01y9we0p9jaadp6x6fy7f",
+        "seed": 1902954583
+      },
+      "service_tier": "on_demand"
+    }
+  ],
+  "tool_calls": [],
+  "usage": {
+    "queue_time": 0.16341456,
+    "prompt_tokens": 1241,
+    "prompt_time": 0.051516198,
+    "completion_tokens": 215,
+    "completion_time": 0.449977931,
+    "total_tokens": 1456,
+    "total_time": 0.501494129,
+    "completion_tokens_details": {
+      "reasoning_tokens": 63
+    }
+  },
+  "total_tokens": 2957,
+  "proposals": [
+    {
+      "action": "flag",
+      "target": "20-cold-room-sensors.csv",
+      "data": {},
+      "citations": [
+        {
+          "doc_id": "20-cold-room-sensors.csv",
+          "quote": "sensor_id,timestamp_utc,temp,unit,humidity_pct,note"
+        }
+      ],
+      "reason": "The document contains sensor data, not a bill or actionable financial item."
+    }
+  ]
+}

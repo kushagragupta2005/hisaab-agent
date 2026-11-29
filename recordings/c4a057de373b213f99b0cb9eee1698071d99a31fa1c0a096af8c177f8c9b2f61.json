@@ -1,0 +1,110 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "14-checkout-page.html",
+  "prompt_hash": "c4a057de373b213f99b0cb9eee1698071d99a31fa1c0a096af8c177f8c9b2f61",
+  "retry": false,
+  "raw_response": {
+    "id": "chatcmpl-bc51f29c-dbb8-40dc-a00e-5d70a7849fb6",
+    "object": "chat.completion",
+    "created": 1795966763,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"flag\",\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": null,\n        \"plan\": null,\n        \"draft\": null,\n        \"summary\": null\n      },\n      \"reason\": \"The document is a checkout page, not a bill or call, and no actionable reminder, payment, or dispute can be derived.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"14-checkout-page.html\",\n          \"quote\": \"Checkout | Tessellate Supply Co\\nCheckout\\nBox of 10 reams, A4 80gsm. Quantity:\\nSubtotal: £67.80. Delivery: free.\\nOrder notes\\nPlace order\\nPayments on this page go to a test environment. Tessellate Supply Co is fictional.\"\n        }\n      ]\n    }\n  ]\n}",
+          "reasoning": "We need to propose actions. It's a checkout page, not a bill. So only possible actions: add_reminder? No date. flag. So propose flag with quote."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.720477248,
+      "prompt_tokens": 1069,
+      "prompt_time": 0.12489053,
+      "completion_tokens": 245,
+      "completion_time": 0.510983352,
+      "total_tokens": 1314,
+      "total_time": 0.635873882,
+      "completion_tokens_details": {
+        "reasoning_tokens": 36
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_803c0ba83d",
+    "x_groq": {
+      "id": "req_01m8kzbz26ehn812qc7bx95dk9",
+      "seed": 669269957
+    },
+    "service_tier": "on_demand"
+  },
+  "raw_tool_responses": [
+    {
+      "id": "chatcmpl-f9605a85-9c16-4734-adf5-23a40b166c0e",
+      "object": "chat.completion",
+      "created": 1795966742,
+      "model": "openai/gpt-oss-120b",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"flag\",\n      \"data\": {\n        \"reason\": \"Checkout page content\",\n        \"quote\": \"Checkout | Tessellate Supply Co\\nCheckout\\nBox of 10 reams, A4 80gsm. Quantity:\\nSubtotal: £67.80. Delivery: free.\\nOrder notes\\nPlace order\\nPayments on this page go to a test environment. Tessellate Supply Co is fictional.\"\n      }\n    }\n  ]\n}",
+            "reasoning": "We need to propose actions. Document is a checkout page, not a bill. So likely propose flag. No other actions. Provide flag with verbatim quote. Use quote from document."
+          },
+          "logprobs": null,
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "queue_time": 0.286460208,
+        "prompt_tokens": 1013,
+        "prompt_time": 0.044675662,
+        "completion_tokens": 151,
+        "completion_time": 0.314838783,
+        "total_tokens": 1164,
+        "total_time": 0.359514445,
+        "completion_tokens_details": {
+          "reasoning_tokens": 38
+        }
+      },
+      "usage_breakdown": null,
+      "system_fingerprint": "fp_c800245357",
+      "x_groq": {
+        "id": "req_01m8kzbbhbe8s8d8ndsj1w24a3",
+        "seed": 575212858
+      },
+      "service_tier": "on_demand"
+    }
+  ],
+  "tool_calls": [],
+  "usage": {
+    "queue_time": 0.720477248,
+    "prompt_tokens": 1069,
+    "prompt_time": 0.12489053,
+    "completion_tokens": 245,
+    "completion_time": 0.510983352,
+    "total_tokens": 1314,
+    "total_time": 0.635873882,
+    "completion_tokens_details": {
+      "reasoning_tokens": 36
+    }
+  },
+  "total_tokens": 2478,
+  "proposals": [
+    {
+      "action": "flag",
+      "target": "14-checkout-page.html",
+      "data": {},
+      "citations": [
+        {
+          "doc_id": "14-checkout-page.html",
+          "quote": "Checkout | Tessellate Supply Co\nCheckout\nBox of 10 reams, A4 80gsm. Quantity:\nSubtotal: £67.80. Delivery: free.\nOrder notes\nPlace order\nPayments on this page go to a test environment. Tessellate Supply Co is fictional."
+        }
+      ],
+      "reason": "The document is a checkout page, not a bill or call, and no actionable reminder, payment, or dispute can be derived."
+    }
+  ]
+}

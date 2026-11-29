@@ -1,0 +1,112 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "05-energy-renewal-offer.html",
+  "prompt_hash": "3b557add63dfde147d74dd80ed0c5d1be7a06e53d0aaba612d737779148264de",
+  "retry": true,
+  "raw_response": {
+    "id": "chatcmpl-b3050166-68f5-445e-af36-11ff480f3082",
+    "object": "chat.completion",
+    "created": 1795967243,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"add_reminder\",\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": \"2027-01-01\",\n        \"plan\": null,\n        \"draft\": null,\n        \"summary\": null\n      },\n      \"reason\": \"Retry of previously rejected reminder with proper citation of renewal date.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"05-energy-renewal-offer.html\",\n          \"quote\": \"Your energy plan renews on 1 January 2027\"\n        }\n      ]\n    }\n  ]\n}",
+          "reasoning": "We need to propose retry of add_reminder with correct citation. The rejection says \"reminder date must be cited\". We already cited date but maybe need exact quote includes date. Quote is fine. Maybe need also cite due_date field? Already. Might need also include payee etc? For add_reminder data requires payee, amount, currency, due_date, plan, draft, summary all fields must be present (even null). Provide null for others. Provide citations up to 4. Include quote. Provide reason."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.289054459,
+      "prompt_tokens": 1251,
+      "prompt_time": 0.057970667,
+      "completion_tokens": 264,
+      "completion_time": 0.552546172,
+      "total_tokens": 1515,
+      "total_time": 0.610516839,
+      "completion_tokens_details": {
+        "reasoning_tokens": 107
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_c800245357",
+    "x_groq": {
+      "id": "req_01m8kztkw8e7hr70j66454jhsw",
+      "seed": 1166168122
+    },
+    "service_tier": "on_demand"
+  },
+  "raw_tool_responses": [
+    {
+      "id": "chatcmpl-c0a04f1c-dc28-4554-8cd2-a7f948ddab03",
+      "object": "chat.completion",
+      "created": 1795967222,
+      "model": "openai/gpt-oss-120b",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"add_reminder\",\n      \"data\": {\n        \"due_date\": \"2027-01-01\"\n      },\n      \"citations\": [\n        {\n          \"doc_id\": \"05-energy-renewal-offer.html\",\n          \"quote\": \"Your energy plan renews on 1 January 2027\"\n        }\n      ]\n    }\n  ]\n}",
+            "reasoning": "We need to retry add_reminder with correct citation format. Provide citation with doc_id and quote. Already have. Need maybe include exact quote including date format? Quote must be verbatim. Use \"Your energy plan renews on 1 January 2027\". That's fine. Provide proposal."
+          },
+          "logprobs": null,
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "queue_time": 0.159942026,
+        "prompt_tokens": 1195,
+        "prompt_time": 0.046506841,
+        "completion_tokens": 157,
+        "completion_time": 0.324863244,
+        "total_tokens": 1352,
+        "total_time": 0.371370085,
+        "completion_tokens_details": {
+          "reasoning_tokens": 60
+        }
+      },
+      "usage_breakdown": null,
+      "system_fingerprint": "fp_86dc843b12",
+      "x_groq": {
+        "id": "req_01m8kzt0axee5s29qvjfaw06xp",
+        "seed": 410369337
+      },
+      "service_tier": "on_demand"
+    }
+  ],
+  "tool_calls": [],
+  "usage": {
+    "queue_time": 0.289054459,
+    "prompt_tokens": 1251,
+    "prompt_time": 0.057970667,
+    "completion_tokens": 264,
+    "completion_time": 0.552546172,
+    "total_tokens": 1515,
+    "total_time": 0.610516839,
+    "completion_tokens_details": {
+      "reasoning_tokens": 107
+    }
+  },
+  "total_tokens": 2867,
+  "proposals": [
+    {
+      "action": "add_reminder",
+      "target": "05-energy-renewal-offer.html",
+      "data": {
+        "due_date": "2027-01-01"
+      },
+      "citations": [
+        {
+          "doc_id": "05-energy-renewal-offer.html",
+          "quote": "Your energy plan renews on 1 January 2027"
+        }
+      ],
+      "reason": "Retry of previously rejected reminder with proper citation of renewal date."
+    }
+  ]
+}

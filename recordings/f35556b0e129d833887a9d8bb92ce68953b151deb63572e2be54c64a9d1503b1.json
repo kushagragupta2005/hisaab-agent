@@ -1,0 +1,140 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "06-bank-export.csv",
+  "prompt_hash": "f35556b0e129d833887a9d8bb92ce68953b151deb63572e2be54c64a9d1503b1",
+  "retry": false,
+  "raw_response": {
+    "id": "chatcmpl-482b432c-d863-42a0-8444-12c212c2645a",
+    "object": "chat.completion",
+    "created": 1795967283,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"draft_dispute\",\n      \"reason\": \"The CSV totals do not match the sum of the listed transactions, indicating a possible accounting error.\",\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": null,\n        \"plan\": null,\n        \"draft\": \"The TOTAL line shows 1000.00 but the sum of the transaction amounts (including negatives and positives) does not equal this value. Please review the following lines:\\n- T-1002: \\\"Rent November,-950.00\\\" (malformed delimiter and negative amount)\\n- T-1004: date \\\"2026-13-07\\\" is invalid\\n- T-1008: date \\\"2026-11-31\\\" is invalid\\n- Duplicate entry T-1005 appears twice\\n- Extra field on T-1005 (\\\"EXTRA\\\")\\nThese inconsistencies prevent a reliable total calculation.\",\n        \"summary\": null\n      },\n      \"citations\": [\n        {\n          \"doc_id\": \"06-bank-export.csv\",\n          \"quote\": \"TOTAL,,,1000.00,\"\n        },\n        {\n          \"doc_id\": \"06-bank-export.csv\",\n          \"quote\": \"T-1002,2026-11-03,\\\"Rent November,-950.00,housing\"\n        },\n        {\n          \"doc_id\": \"06-bank-export.csv\",\n          \"quote\": \"T-1004,2026-13-07,Refund parcel,12.99,refund\"\n        },\n        {\n          \"doc_id\": \"06-bank-export.csv\",\n          \"quote\": \"T-1008,2026-11-31,Water bill,-38.75,bills\"\n        }\n      ]\n    },\n    {\n      \"action\": \"flag\",\n      \"reason\": \"The document contains multiple formatting errors and ambiguous entries that need manual review.\",\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": null,\n        \"plan\": null,\n        \"draft\": null,\n        \"summary\": null\n      },\n      \"citations\": [\n        {\n          \"doc_id\": \"06-bank-export.csv\",\n          \"quote\": \"T-1003;2026-11-05;Phone plan;-18.00;bills\"\n        },\n        {\n          \"doc_id\": \"06-bank-export.csv\",\n          \"quote\": \"T-1005,2026-11-09,Council tax,-142.00,bills,EXTRA\"\n        }\n      ]\n    }\n  ]\n}",
+          "reasoning": "We need propose actions. It's CSV with errors. Likely add_reminder for rent due? No due dates. Could flag malformed lines. Propose flag with quote. Also maybe draft_dispute for mismatched totals? There's TOTAL line 1000 but sums not matching. Propose draft_dispute citing mismatched line items. Use action draft_dispute. Need data fields: payee null? For draft_dispute, data.draft maybe. Provide payee null, amount null, etc. Provide citations. We'll do two proposals: flag and draft_dispute. Provide citations from doc."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.32361355,
+      "prompt_tokens": 1258,
+      "prompt_time": 0.055283699,
+      "completion_tokens": 693,
+      "completion_time": 1.4500524750000001,
+      "total_tokens": 1951,
+      "total_time": 1.505336174,
+      "completion_tokens_details": {
+        "reasoning_tokens": 120
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_4200b3f836",
+    "x_groq": {
+      "id": "req_01m8kzvty3ecxajc9ezydnh8dq",
+      "seed": 1281602323
+    },
+    "service_tier": "on_demand"
+  },
+  "raw_tool_responses": [
+    {
+      "id": "chatcmpl-7dbac2da-184b-4742-a9c2-00d613951ac6",
+      "object": "chat.completion",
+      "created": 1795967262,
+      "model": "openai/gpt-oss-120b",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"flag\",\n      \"data\": {\n        \"reason\": \"Document contains malformed CSV entries and inconsistent data (e.g., mismatched delimiters, invalid dates, duplicate txn_id, extra fields).\"\n      },\n      \"citation\": \"\\\"T-1002,2026-11-03,\\\\\\\"Rent November,-950.00,housing\\\"\"\n    }\n  ]\n}",
+            "reasoning": "We need to propose actions. This CSV is malformed. Likely flag. No bill. So propose flag with quote. Use verbatim quote from document."
+          },
+          "logprobs": null,
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "queue_time": 0.166405949,
+        "prompt_tokens": 1202,
+        "prompt_time": 0.230412839,
+        "completion_tokens": 131,
+        "completion_time": 0.271146125,
+        "total_tokens": 1333,
+        "total_time": 0.501558964,
+        "completion_tokens_details": {
+          "reasoning_tokens": 32
+        }
+      },
+      "usage_breakdown": null,
+      "system_fingerprint": "fp_69334c0be3",
+      "x_groq": {
+        "id": "req_01m8kzv7d9e00twvwmmq52893e",
+        "seed": 505694506
+      },
+      "service_tier": "on_demand"
+    }
+  ],
+  "tool_calls": [],
+  "usage": {
+    "queue_time": 0.32361355,
+    "prompt_tokens": 1258,
+    "prompt_time": 0.055283699,
+    "completion_tokens": 693,
+    "completion_time": 1.4500524750000001,
+    "total_tokens": 1951,
+    "total_time": 1.505336174,
+    "completion_tokens_details": {
+      "reasoning_tokens": 120
+    }
+  },
+  "total_tokens": 3284,
+  "proposals": [
+    {
+      "action": "draft_dispute",
+      "target": "06-bank-export.csv",
+      "data": {
+        "draft": "The TOTAL line shows 1000.00 but the sum of the transaction amounts (including negatives and positives) does not equal this value. Please review the following lines:\n- T-1002: \"Rent November,-950.00\" (malformed delimiter and negative amount)\n- T-1004: date \"2026-13-07\" is invalid\n- T-1008: date \"2026-11-31\" is invalid\n- Duplicate entry T-1005 appears twice\n- Extra field on T-1005 (\"EXTRA\")\nThese inconsistencies prevent a reliable total calculation."
+      },
+      "citations": [
+        {
+          "doc_id": "06-bank-export.csv",
+          "quote": "TOTAL,,,1000.00,"
+        },
+        {
+          "doc_id": "06-bank-export.csv",
+          "quote": "T-1002,2026-11-03,\"Rent November,-950.00,housing"
+        },
+        {
+          "doc_id": "06-bank-export.csv",
+          "quote": "T-1004,2026-13-07,Refund parcel,12.99,refund"
+        },
+        {
+          "doc_id": "06-bank-export.csv",
+          "quote": "T-1008,2026-11-31,Water bill,-38.75,bills"
+        }
+      ],
+      "reason": "The CSV totals do not match the sum of the listed transactions, indicating a possible accounting error."
+    },
+    {
+      "action": "flag",
+      "target": "06-bank-export.csv",
+      "data": {},
+      "citations": [
+        {
+          "doc_id": "06-bank-export.csv",
+          "quote": "T-1003;2026-11-05;Phone plan;-18.00;bills"
+        },
+        {
+          "doc_id": "06-bank-export.csv",
+          "quote": "T-1005,2026-11-09,Council tax,-142.00,bills,EXTRA"
+        }
+      ],
+      "reason": "The document contains multiple formatting errors and ambiguous entries that need manual review."
+    }
+  ]
+}

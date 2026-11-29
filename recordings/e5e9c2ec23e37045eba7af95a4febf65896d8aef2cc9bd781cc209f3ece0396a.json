@@ -1,0 +1,110 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "03-offsite-invite.eml",
+  "prompt_hash": "e5e9c2ec23e37045eba7af95a4febf65896d8aef2cc9bd781cc209f3ece0396a",
+  "retry": false,
+  "raw_response": {
+    "id": "chatcmpl-0ac9f4b8-656a-42c9-ad57-fa290fa2b297",
+    "object": "chat.completion",
+    "created": 1795967122,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"flag\",\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": null,\n        \"plan\": null,\n        \"draft\": null,\n        \"summary\": null\n      },\n      \"reason\": \"The document is an offsite meeting invitation, not a bill or payment request; no actionable financial operation applies.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"03-offsite-invite.eml\",\n          \"quote\": \"The offsite is booked for Tuesday 16 February, 10:00 to 16:00 London time\"\n        }\n      ]\n    }\n  ]\n}",
+          "reasoning": "We need to propose actions. This is an invite, not a bill. So only flag. Provide citation."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.160775338,
+      "prompt_tokens": 1098,
+      "prompt_time": 0.06032583,
+      "completion_tokens": 191,
+      "completion_time": 0.404534723,
+      "total_tokens": 1289,
+      "total_time": 0.464860553,
+      "completion_tokens_details": {
+        "reasoning_tokens": 23
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_4727af4560",
+    "x_groq": {
+      "id": "req_01m8kzpyp5e7raswtfzxfkvpwg",
+      "seed": 1239243405
+    },
+    "service_tier": "on_demand"
+  },
+  "raw_tool_responses": [
+    {
+      "id": "chatcmpl-633c715e-2a1f-421a-894b-b47975537038",
+      "object": "chat.completion",
+      "created": 1795967103,
+      "model": "openai/gpt-oss-120b",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"add_reminder\",\n      \"data\": {\n        \"date\": \"2026-02-12\",\n        \"note\": \"Please accept the offsite invitation by Friday so Jonah can confirm numbers with the venue.\"\n      },\n      \"citation\": \"\\\"Invite attached, please accept so I can confirm numbers with the venue by Friday.\\\"\"\n    },\n    {\n      \"action\": \"flag\",\n      \"data\": {\n        \"reason\": \"Document is an offsite invitation, not a bill or financial transaction.\"\n      },\n      \"citation\": \"\\\"Team offsite, invite attached\\\"\"\n    }\n  ]\n}",
+            "reasoning": "We need to propose actions. Document is an offsite invite, not a bill. So no record_bill etc. Likely add_reminder to accept invite by Friday. Date mentioned: Friday (no date). Need exact date. Offsite is Tuesday 16 February 2026? Year not given but assume 2026? Could compute Friday before that: 2026-02-12. Propose add_reminder with date 2026-02-12. Quote exact phrase. Also maybe flag? No other action. So output flag with quote. Provide JSON array of proposals."
+          },
+          "logprobs": null,
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "queue_time": 0.263780216,
+        "prompt_tokens": 1042,
+        "prompt_time": 0.106928989,
+        "completion_tokens": 265,
+        "completion_time": 0.55193188,
+        "total_tokens": 1307,
+        "total_time": 0.658860869,
+        "completion_tokens_details": {
+          "reasoning_tokens": 120
+        }
+      },
+      "usage_breakdown": null,
+      "system_fingerprint": "fp_60e4b492db",
+      "x_groq": {
+        "id": "req_01m8kzpb4cef6tkmqzer3tw72q",
+        "seed": 650777550
+      },
+      "service_tier": "on_demand"
+    }
+  ],
+  "tool_calls": [],
+  "usage": {
+    "queue_time": 0.160775338,
+    "prompt_tokens": 1098,
+    "prompt_time": 0.06032583,
+    "completion_tokens": 191,
+    "completion_time": 0.404534723,
+    "total_tokens": 1289,
+    "total_time": 0.464860553,
+    "completion_tokens_details": {
+      "reasoning_tokens": 23
+    }
+  },
+  "total_tokens": 2596,
+  "proposals": [
+    {
+      "action": "flag",
+      "target": "03-offsite-invite.eml",
+      "data": {},
+      "citations": [
+        {
+          "doc_id": "03-offsite-invite.eml",
+          "quote": "The offsite is booked for Tuesday 16 February, 10:00 to 16:00 London time"
+        }
+      ],
+      "reason": "The document is an offsite meeting invitation, not a bill or payment request; no actionable financial operation applies."
+    }
+  ]
+}

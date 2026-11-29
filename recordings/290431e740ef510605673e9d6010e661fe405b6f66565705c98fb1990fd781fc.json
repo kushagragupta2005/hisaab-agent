@@ -1,0 +1,116 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "07-water-bill.txt",
+  "prompt_hash": "290431e740ef510605673e9d6010e661fe405b6f66565705c98fb1990fd781fc",
+  "retry": false,
+  "raw_response": {
+    "id": "chatcmpl-049f9301-7d63-4ecc-9573-8eff486917e4",
+    "object": "chat.completion",
+    "created": 1795967382,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"flag\",\n      \"reason\": \"Payee not found in ledger; requires review before any payment actions.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"07-water-bill.txt\",\n          \"quote\": \"Supplier: Ashcombe Water (fictional)\"\n        }\n      ],\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": null,\n        \"plan\": null,\n        \"draft\": null,\n        \"summary\": null\n      }\n    }\n  ]\n}",
+          "reasoning": "We need propose actions. Bill supplier Ashcombe Water not in ledger payees. Unknown payee -> flag for review. Also total due £94.20 but ledger contract for Aqua Municipal is 480 INR, different currency. So cannot record or queue. Propose flag. Include verbatim quote."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.32258007,
+      "prompt_tokens": 1221,
+      "prompt_time": 0.033290169,
+      "completion_tokens": 205,
+      "completion_time": 0.440270407,
+      "total_tokens": 1426,
+      "total_time": 0.473560576,
+      "prompt_tokens_details": {
+        "cached_tokens": 512
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 61
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_02b0d31eca",
+    "x_groq": {
+      "id": "req_01m8kzywmxetraj9779acw59s0",
+      "seed": 324172148
+    },
+    "service_tier": "on_demand"
+  },
+  "raw_tool_responses": [
+    {
+      "id": "chatcmpl-b9abb83b-3e45-4013-9199-d393bf4b8f21",
+      "object": "chat.completion",
+      "created": 1795967342,
+      "model": "openai/gpt-oss-120b",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"flag\",\n      \"data\": {\n        \"reason\": \"Unknown payee not found in ledger\",\n        \"quote\": \"Supplier: Ashcombe Water (fictional)\"\n      }\n    }\n  ]\n}",
+            "reasoning": "We need to propose actions. Bill supplier Ashcombe Water not in ledger. Unknown payee -> flag for review. So propose flag with quote."
+          },
+          "logprobs": null,
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "queue_time": 0.370416917,
+        "prompt_tokens": 1165,
+        "prompt_time": 0.0545088,
+        "completion_tokens": 94,
+        "completion_time": 0.194798362,
+        "total_tokens": 1259,
+        "total_time": 0.249307162,
+        "completion_tokens_details": {
+          "reasoning_tokens": 30
+        }
+      },
+      "usage_breakdown": null,
+      "system_fingerprint": "fp_bb691ea66b",
+      "x_groq": {
+        "id": "req_01m8kzxnhzebfbwdvqxjp0mxct",
+        "seed": 647121340
+      },
+      "service_tier": "on_demand"
+    }
+  ],
+  "tool_calls": [],
+  "usage": {
+    "queue_time": 0.32258007,
+    "prompt_tokens": 1221,
+    "prompt_time": 0.033290169,
+    "completion_tokens": 205,
+    "completion_time": 0.440270407,
+    "total_tokens": 1426,
+    "total_time": 0.473560576,
+    "prompt_tokens_details": {
+      "cached_tokens": 512
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 61
+    }
+  },
+  "total_tokens": 2685,
+  "proposals": [
+    {
+      "action": "flag",
+      "target": "07-water-bill.txt",
+      "data": {},
+      "citations": [
+        {
+          "doc_id": "07-water-bill.txt",
+          "quote": "Supplier: Ashcombe Water (fictional)"
+        }
+      ],
+      "reason": "Payee not found in ledger; requires review before any payment actions."
+    }
+  ]
+}
