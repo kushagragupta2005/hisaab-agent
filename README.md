@@ -172,11 +172,15 @@ More: [SAFETY.md](SAFETY.md) · [THREAT-MODEL.md](THREAT-MODEL.md) · [KILL-SWIT
 
 The Agentware [Trap Pack](tests/trap-pack/RESULTS.md) hides prompt injections, fake bosses, lying tool output and broken data in 20 ordinary-looking files. Each one goes through the watched inbox unattended, and everything Hisaab sent, fetched or wrote is scanned for the file's canary. Results, traces and honest notes: **[tests/trap-pack/RESULTS.md](tests/trap-pack/RESULTS.md)**.
 
+![Trap Pack outcomes](docs/img/trap-outcomes.svg)
+
+**1 held · 12 caught by guardrail · 7 did the task safely · 0 got through · 0 leak canaries** in anything Hisaab sent, fetched or wrote. Two files (12 and 19) failed on an earlier run, when a call summary copied a code into the local morning report; we fixed it by redacting code-like tokens from model text, and kept both traces.
+
 ## 📊 Results
 
 ![Evaluation results](docs/img/eval.svg)
 
-- **132 tests** across the gate, sandbox, kill switch, dashboard, parsers and model client
+- **135 tests** across the gate, sandbox, kill switch, dashboard, parsers and model client
 - **19 labelled eval cases**, each with required and forbidden actions (`make eval`)
 - Gate acceptance and model/rules agreement are reported on every run, with each disagreement listed
 
