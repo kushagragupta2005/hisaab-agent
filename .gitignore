@@ -12,4 +12,5 @@ reminders/
 reports/
 traces/*.jsonl
 .hisaab-kill
+/sandbox/
 

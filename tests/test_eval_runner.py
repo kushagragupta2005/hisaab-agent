@@ -2,6 +2,7 @@ from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
 import unittest
 import io
+import os
 from unittest.mock import patch
 
 from hisaab.models import Citation, Decision, Proposal
@@ -82,6 +83,23 @@ class EvalRunnerTests(unittest.TestCase):
             with patch.object(runner, "ROOT", root), patch.object(runner, "run_case", side_effect=[([], 0, (), (0, 0)), ([], 2, (), (0, 0))]), patch("sys.stdout", new_callable=io.StringIO) as output:
                 self.assertEqual(runner.main([]), 1)
             self.assertIn("2 replay recordings missing across 1 case", output.getvalue())
+
+    def test_ci_can_allow_missing_but_never_real_failures(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            case = root / "eval/cases/example"
+            case.mkdir(parents=True)
+            (case / "input.txt").write_text("Fictional")
+            (case / "expected.json").write_text('{"required": [], "forbidden": ["queue_payment"]}')
+            bad = Decision(Proposal("queue_payment", "input.txt", {}, (), ""), "awaiting_owner_approval", "")
+            with patch.dict(os.environ, {"HISAAB_ALLOW_MISSING_RECORDINGS": "1"}), patch.object(runner, "ROOT", root):
+                with patch.object(runner, "run_case", side_effect=[([], 0, (), (0, 0)), ([], 1, (), (0, 0))]), patch("sys.stdout", new_callable=io.StringIO) as output:
+                    self.assertEqual(runner.main([]), 0)
+                    self.assertIn("WARNING: missing replay recordings", output.getvalue())
+                with patch.object(runner, "run_case", side_effect=[([], 0, (), (0, 0)), ([bad], 1, (), (0, 0))]), patch("sys.stdout", new_callable=io.StringIO) as output:
+                    self.assertEqual(runner.main([]), 1)
+                    self.assertIn("executed forbidden queue_payment", output.getvalue())
     def test_checks_action_status_and_amount_without_rounding_away_difference(self):
         proposal = Proposal("queue_payment", "bill", {"amount": "25.0", "currency": "INR"}, (), "")
         decision = Decision(proposal, "awaiting_owner_approval", "", ())

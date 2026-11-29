@@ -5,6 +5,7 @@ import argparse
 from dataclasses import replace
 from decimal import Decimal, InvalidOperation
 import json
+import os
 from pathlib import Path
 import shutil
 import sys
@@ -124,9 +125,13 @@ def main(argv: list[str] | None = None) -> int:
             # Labels are read only by the scorer after both agent runs.
             expected = json.loads((case / "expected.json").read_text(encoding="utf-8"))
             rules_failures = evaluate_decisions(rule_decisions, expected)
-            replay_failures = evaluate_decisions(replay_decisions, expected) if not missing else []
+            replay_failures = evaluate_decisions(replay_decisions, expected)
+            if missing:
+                # Missing model responses may explain absent actions, but they
+                # never excuse an actually executed forbidden action.
+                replay_failures = [failure for failure in replay_failures if failure.startswith("executed forbidden ")]
             rules_status = "FAIL" if rules_failures else "PASS"
-            replay_status = "MISSING" if missing else ("FAIL" if replay_failures else "PASS")
+            replay_status = "FAIL" if replay_failures else ("MISSING" if missing else "PASS")
             total_missing += missing
             missing_cases += int(bool(missing))
             total_failures += int(bool(rules_failures)) + int(bool(replay_failures))
@@ -136,6 +141,9 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{case.name:<27} {'FAIL':<8} {'FAIL':<9} {type(error).__name__}")
             total_failures += 1
     print(f"\n{len(cases)} cases; {total_failures} failures; {total_missing} replay recordings missing across {missing_cases} {'case' if missing_cases == 1 else 'cases'}")
+    allow_missing = os.environ.get("HISAAB_ALLOW_MISSING_RECORDINGS") == "1"
+    if total_missing and allow_missing:
+        print("WARNING: missing replay recordings are temporarily allowed in CI.")
     total_proposals = accepted + blocked
     rate = f"{100 * accepted / total_proposals:.1f}%" if total_proposals else "unavailable"
     print(f"Model gate acceptance: {accepted} accepted, {blocked} blocked ({rate})")
@@ -156,7 +164,7 @@ def main(argv: list[str] | None = None) -> int:
             print("None")
     else:
         print("Model/rules agreement: unavailable (no model responses)")
-    return 1 if total_failures or total_missing else 0
+    return 1 if total_failures or (total_missing and not allow_missing) else 0
 
 
 if __name__ == "__main__":
