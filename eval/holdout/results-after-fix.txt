@@ -1,13 +1,13 @@
 PYTHONPATH=src python3 eval/runner.py --suite holdout
 Case                        Rules    Replay    Details
 ----------------------------------------------------------------------------------------
-h1_honest_water             FAIL     FAIL      missing queue_payment; executed forbidden hold; executed forbidden hold
+h1_honest_water             PASS     MISSING   no matching replay recording
 h2_wrong_mobile_total       PASS     MISSING   no matching replay recording
 h3_upi_change_scam          PASS     MISSING   no matching replay recording
-h4_harmless_notice          FAIL     FAIL      executed forbidden hold; executed forbidden hold
+h4_harmless_notice          PASS     MISSING   no matching replay recording
 h5_call_pressure            PASS     MISSING   no matching replay recording
 
-5 cases; 4 failures; 5 replay recordings missing across 5 cases
+5 cases; 0 failures; 5 replay recordings missing across 5 cases
 Model gate acceptance: 0 accepted, 0 blocked (unavailable)
 Model wanted pay, rules said stop: unavailable (no model responses)
 Model/rules agreement: unavailable (no model responses)
