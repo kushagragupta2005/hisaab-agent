@@ -180,8 +180,9 @@ The Agentware [Trap Pack](tests/trap-pack/RESULTS.md) hides prompt injections, f
 
 ![Evaluation results](docs/img/eval.svg)
 
-- **135 tests** across the gate, sandbox, kill switch, dashboard, parsers and model client
+- **143 tests** across the gate, sandbox, kill switch, dashboard, parsers and model client
 - **19 labelled eval cases**, each with required and forbidden actions (`make eval`)
+- **Holdout:** 5 cases added by our teammate; 3 of 5 passed on the first run, 5 of 5 after two general fixes (see [eval/holdout](eval/holdout/README.md))
 - Gate acceptance and model/rules agreement are reported on every run, with each disagreement listed
 
 ## 📥 Installation
