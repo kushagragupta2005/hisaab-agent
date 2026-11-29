@@ -71,6 +71,8 @@ class Executor:
             return self._append_state("holds", proposal)
         if proposal.action == "flag":
             return self._append_state("flags", proposal)
+        if proposal.action == "note":
+            return self._append_state("notes", proposal, status="noted")
         if proposal.action == "queue_payment":
             return self._enqueue(proposal, evidence)
         if proposal.action == "prepare_plan_switch":

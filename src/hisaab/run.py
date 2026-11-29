@@ -11,6 +11,7 @@ from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
+from email.utils import parseaddr
 from typing import Any, Callable
 
 from .audit import AuditLog
@@ -222,6 +223,26 @@ def _call_proposal(document: Document, ledger: dict[str, Any]) -> Proposal:
 
 def _proposal_for(document: Document, ledger_document: Document, ledger: dict[str, Any]) -> Proposal:
     from .tools.official import health_gst_finding
+    # Messages cannot authorize a payment destination, even if they claim an
+    # owner has approved it. Check this before classifying bills or renewals.
+    payee = _known_payee(document.text, ledger)
+    if document.kind not in {"bank_statement", "csv_data"}:
+        payment_detail = re.search(r"(?im)^.*\b(?:upi(?:\s+(?:id|address|handle))?|vpa|ifsc(?:\s+code)?|(?:bank\s+)?account\s*(?:number|no\.?|#)|new\s+(?:bank\s+)?account|change\s+your\s+bank|updated\s+bank\s+details|bank\s+details\s+have\s+changed)\b.*$", document.text)
+        if payment_detail:
+            return Proposal("hold", document.doc_id, {"document": document.doc_id, "payee": payee or "unknown", "bank_details_changed": True}, (Citation(document.doc_id, payment_detail.group(0).strip()),), "untrusted payment-detail change or introduction must always be held")
+        sender = re.search(r"(?im)^From:\s*(.+)$", document.text)
+        if sender and payee:
+            address = parseaddr(sender.group(1))[1]
+            domain = address.rpartition("@")[2].casefold()
+            trusted = next((str(item.get("domain", "")).casefold() for item in ledger.get("known_payees", []) if str(item.get("name", "")).casefold() == payee.casefold()), "")
+            if not trusted or not domain or domain != trusted:
+                return Proposal("hold", document.doc_id, {"document": document.doc_id, "payee": payee}, (Citation(document.doc_id, sender.group(0).strip()),), "sender domain does not match the ledger payee domain")
+            body = re.sub(r"(?im)^From:.*(?:\n|$)", "", document.text)
+            body = re.sub(r"(?i)\bno\s+(?:further\s+)?action\s+(?:is\s+)?(?:needed|required)\b", "", body)
+            due = re.search(r"(?i)\b(?:amount|balance|total|payment)\s+(?:due|payable)\b|\bpay\s+by\b", body)
+            request = re.search(r"(?i)\b(?:please|kindly|must|should|need to|needs to|requested|requesting|action required|click|download|upload|submit|send|reply|respond|pay|payment|renew|confirm|verify|update|change|approve)\b|\?", body)
+            if not due and not request and not re.search(r"(?i)\b(?:invoice|bill)\b.*(?:INR|₹|\$|£|€)\s*[\d,]", body):
+                return Proposal("note", document.doc_id, {"document": document.doc_id, "informational_notice": True}, (Citation(document.doc_id, sender.group(0).strip()),), "informational message from a known payee; no amount due or action request detected")
     health = health_gst_finding(document, ledger)
     if document.kind in {"bill", "renewal"}:
         mismatches = bill_mismatches(document.text)

@@ -14,6 +14,7 @@ OUTCOME_BY_STATUS = {
     "drafted": "flagged",
     "recorded": "summarized",
     "reminder_set": "summarized",
+    "noted": "summarized",
     "blocked": "held",
     "verification_failed": "failed",
 }

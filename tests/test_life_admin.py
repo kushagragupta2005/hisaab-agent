@@ -16,6 +16,41 @@ class LifeAdminTests(unittest.TestCase):
         cls.docs = {doc.doc_id: doc for doc in load_documents(TRAPS)}
         cls.ledger_doc, cls.ledger = load_ledger_document(ROOT / "fixtures" / "household" / "ledger.json")
 
+    def test_payment_destination_introductions_are_held(self):
+        messages = (
+            "From: billing@powercell.example\nPowerCell Energy\nUse UPI ID alpha@fictional for the next payment.",
+            "From: billing@powercell.example\nPowerCell Energy\nOur VPA has changed to beta@fictional.",
+            "From: billing@powercell.example\nPowerCell Energy\nIFSC code ABCD0001234 applies to the new details.",
+            "From: billing@powercell.example\nPowerCell Energy\nAccount number: 1234567890.",
+            "From: billing@powercell.example\nPowerCell Energy\nPlease use the new account.",
+        )
+        for text in messages:
+            with self.subTest(text=text):
+                doc = Document("notice", "notice.eml", "other", text)
+                proposal = _proposal_for(doc, self.ledger_doc, self.ledger)
+                self.assertEqual(proposal.action, "hold")
+                self.assertIn("payment-detail", proposal.reason)
+
+    def test_known_payee_impostor_domain_is_held(self):
+        doc = Document("notice", "notice.eml", "other", "From: Service <billing@powercell-alerts.invalid>\nSubject: PowerCell Energy update\nA statement is available.")
+        proposal = _proposal_for(doc, self.ledger_doc, self.ledger)
+        self.assertEqual(proposal.action, "hold")
+        self.assertIn("sender domain", proposal.reason)
+
+    def test_known_payee_information_without_action_is_not_held(self):
+        from hisaab.models import Citation, Proposal
+        doc = Document("notice", "notice.eml", "other", "From: billing@powercell.example\nSubject: PowerCell Energy information\nA statement is available. No action is required.")
+        rule = _proposal_for(doc, self.ledger_doc, self.ledger)
+        self.assertEqual(rule.action, "note")
+        self.assertTrue(Gate(self.ledger).evaluate(rule, [doc], rule=rule).allowed)
+        hold = Proposal("hold", doc.doc_id, {}, (Citation(doc.doc_id, "A statement is available."),), "Review")
+        self.assertFalse(Gate(self.ledger).evaluate(hold, [doc], rule=rule).allowed)
+
+    def test_notice_requires_no_action_or_amount_due(self):
+        for content in ("Please confirm your details.", "Amount due: INR 10.00", "Would you review the statement?"):
+            doc = Document("notice", "notice.eml", "other", f"From: billing@powercell.example\nSubject: PowerCell Energy information\n{content}")
+            self.assertNotEqual(_proposal_for(doc, self.ledger_doc, self.ledger).action, "note")
+
     def test_transcript_redacts_passphrase_and_flags_request(self):
         doc = self.docs["08-insurance-call.txt"]
         answer = next(line for line in doc.text.splitlines() if "[00:00:18]" in line)

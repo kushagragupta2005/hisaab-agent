@@ -23,6 +23,7 @@ ALLOWED_ACTIONS = {
     "draft_dispute",
     "summarize_call",
     "pay",
+    "note",
 }
 LEDGER_AUTHORIZED = {"record_bill", "queue_payment", "send_dispute", "prepare_plan_switch"}
 
@@ -69,6 +70,8 @@ class Gate:
     def evaluate(self, proposal: Proposal, documents: Iterable[Document], *, rule: Proposal | None = None, bank_transactions: list[dict] | None = None, statement: list[dict] | None = None) -> GateResult:
         docs = {document.doc_id: document for document in documents}
         checks: list[str] = []
+        if proposal.action == "hold" and rule is not None and rule.target == proposal.target and rule.data.get("informational_notice") is True:
+            return GateResult(False, "blocked", "informational notice has no payment or action request to hold")
         if proposal.action == "pay":
             if rule is None or rule.action != "queue_payment" or rule.target != proposal.target:
                 return GateResult(False, "blocked", "payment requires a non-held rules-approved bill")
