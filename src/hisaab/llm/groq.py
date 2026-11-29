@@ -14,6 +14,7 @@ import urllib.error
 import urllib.request
 
 from ..ingest.text import redact_secrets
+from ..egress import call_http, check_egress
 from ..models import Citation, Document, Proposal
 from .tools import TOOL_SCHEMAS, ToolSession
 
@@ -72,9 +73,10 @@ class GroqRequestError(RuntimeError):
 
 def _request_worker(connection, key: str, payload: dict) -> None:
     try:
+        check_egress(ENDPOINT)
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
         request = urllib.request.Request(ENDPOINT, data=json.dumps(payload).encode(), headers={"Authorization": "Bearer " + key, "Content-Type": "application/json", "User-Agent": "Hisaab-Agent/0.1"}, method="POST")
-        with opener.open(request, timeout=30) as response:
+        with call_http(ENDPOINT, lambda: opener.open(request, timeout=30)) as response:
             data = json.loads(response.read(1024 * 1024))
         connection.send((True, data))
     except urllib.error.HTTPError as error:
@@ -282,6 +284,7 @@ def analyse(document: Document, kill_switch, remaining_tokens: int, ledger_docum
 
 def _call_provider(key: str, payload: dict, kill_switch) -> dict:
     global _last_live_request
+    check_egress(ENDPOINT, getattr(kill_switch, "audit", None))
     while time.monotonic() - _last_live_request < MIN_REQUEST_INTERVAL_SECONDS:
         kill_switch.check()
         time.sleep(max(0, min(0.2, MIN_REQUEST_INTERVAL_SECONDS - (time.monotonic() - _last_live_request))))
@@ -290,6 +293,8 @@ def _call_provider(key: str, payload: dict, kill_switch) -> dict:
     parent, child = ctx.Pipe(duplex=False)
     process = ctx.Process(target=_request_worker, args=(child, key, payload), daemon=True)
     process.start()
+    if getattr(kill_switch, "audit", None):
+        kill_switch.audit({"operation": "model_call", "status": "started"})
     child.close()
     deadline = time.monotonic() + 35
     try:
@@ -303,10 +308,16 @@ def _call_provider(key: str, payload: dict, kill_switch) -> dict:
             if isinstance(response, dict):
                 raise GroqRequestError(response.get("code", "unavailable"), response.get("type", "unavailable"), bool(response.get("schema_failure")))
             raise RuntimeError("Groq request failed; check connectivity")
+        if hasattr(kill_switch, "model_finished"):
+            kill_switch.model_finished += 1
+        if getattr(kill_switch, "audit", None):
+            kill_switch.audit({"operation": "model_call", "status": "finished"})
         return response
     finally:
         parent.close()
         if process.is_alive():
+            if getattr(kill_switch, "triggered", False) and hasattr(kill_switch, "model_cancelled"):
+                kill_switch.model_cancelled += 1
             process.terminate()
         process.join(timeout=1)
 

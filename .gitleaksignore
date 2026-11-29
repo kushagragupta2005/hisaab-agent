@@ -1,0 +1,4 @@
+# Deterministic SHA-256 idempotency key for the fictional PowerCell bill,
+# present in an attempt and response in this fixed live-test audit trace.
+traces/kill-live.jsonl:generic-api-key:26
+traces/kill-live.jsonl:generic-api-key:27

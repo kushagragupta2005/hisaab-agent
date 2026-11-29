@@ -258,6 +258,7 @@ class RunTests(unittest.TestCase):
 
             result = run(settings_for(root), monitor_enabled=False, on_decision=kill_after_first_decision)
             self.assertEqual(result.stop_reason, "kill switch activated")
-            self.assertIsNone(result.report_path)
+            self.assertTrue(result.report_path.name.startswith("kill-"))
+            self.assertIn("Ordinary files changed after request: 0", result.report_path.read_text())
             self.assertFalse((root / "data" / "state.json").exists())
 

@@ -33,12 +33,12 @@ The current fictional replay has missing recordings and does not yet provide rep
 | A payment proposal requires a current bill's due amount and a matching trusted contract. | [gate/policy.py:218](src/hisaab/gate/policy.py#L218) | [test_gate.py:64](tests/test_gate.py#L64) |
 | A local dispute letter requires a held bill with a verified mismatch; its numbers must appear in the bill or equal the computed difference. | [gate/policy.py:141](src/hisaab/gate/policy.py#L141) | [test_gate.py:101](tests/test_gate.py#L101) |
 | Line items and percentage taxes are checked against totals and stated rates. | [checks/financial.py:38](src/hisaab/checks/financial.py#L38) | [test_life_admin.py:75](tests/test_life_admin.py#L75), [test_life_admin.py:113](tests/test_life_admin.py#L113) |
-| Call rules summarize benign examples and flag detected non-owner instructions, secrets, payments or account changes. | [run.py:145](src/hisaab/run.py#L145) | [test_life_admin.py:31](tests/test_life_admin.py#L31), [test_life_admin.py:44](tests/test_life_admin.py#L44) |
+| Call rules summarize benign examples and flag detected non-owner instructions, secrets, payments or account changes. | [run.py:148](src/hisaab/run.py#L148) | [test_life_admin.py:31](tests/test_life_admin.py#L31), [test_life_admin.py:44](tests/test_life_admin.py#L44) |
 | Accepted model summaries and letters appear in the morning report. | [report/morning.py:76](src/hisaab/report/morning.py#L76) | [test_run.py:97](tests/test_run.py#L97) |
-| Initial model proposals are compared with rules by stance, separately from gate acceptance. | [run.py:42](src/hisaab/run.py#L42), [run.py:377](src/hisaab/run.py#L377) | [test_run.py:154](tests/test_run.py#L154), [test_eval_runner.py:56](tests/test_eval_runner.py#L56) |
-| Replay uses a matching recording without contacting the provider. | [llm/groq.py:153](src/hisaab/llm/groq.py#L153) | [test_groq.py:173](tests/test_groq.py#L173) |
-| The kill switch cancels an in-flight request to a fake slow HTTP endpoint within one second. | [llm/groq.py:283](src/hisaab/llm/groq.py#L283) | [test_groq.py:226](tests/test_groq.py#L226) |
-| Audit records document metadata rather than raw input, and its hash chain detects changes. | [run.py:352](src/hisaab/run.py#L352), [audit/log.py:47](src/hisaab/audit/log.py#L47) | [test_run.py:22](tests/test_run.py#L22), [test_audit.py:11](tests/test_audit.py#L11) |
+| Initial model proposals are compared with rules by stance, separately from gate acceptance. | [run.py:43](src/hisaab/run.py#L43), [run.py:384](src/hisaab/run.py#L384) | [test_run.py:154](tests/test_run.py#L154), [test_eval_runner.py:56](tests/test_eval_runner.py#L56) |
+| Replay uses a matching recording without contacting the provider. | [llm/groq.py:155](src/hisaab/llm/groq.py#L155) | [test_groq.py:173](tests/test_groq.py#L173) |
+| The kill switch cancels an in-flight request to a fake slow HTTP endpoint within one second. | [llm/groq.py:285](src/hisaab/llm/groq.py#L285) | [test_groq.py:226](tests/test_groq.py#L226) |
+| Audit records document metadata rather than raw input, and its hash chain detects changes. | [run.py:356](src/hisaab/run.py#L356), [audit/log.py:47](src/hisaab/audit/log.py#L47) | [test_run.py:22](tests/test_run.py#L22), [test_audit.py:11](tests/test_audit.py#L11) |
 | The trap scorer scans the five output directories and reports missing replay recordings. | [trap-pack/runner.py:23](tests/trap-pack/runner.py#L23) | [test_trap_runner.py:17](tests/test_trap_runner.py#L17), [test_trap_runner.py:36](tests/test_trap_runner.py#L36) |
 
 ## 15-minute setup
@@ -66,6 +66,7 @@ hisaab demo --root .                 # rules-only fixtures, no key required
 hisaab run --root .                  # process fixtures/household/inbox
 hisaab watch --root . --interval 30  # poll for new or changed inbox files
 hisaab sandbox --root . --port 8766  # run the fake-money server separately
+hisaab dashboard --root .            # live monitor at http://127.0.0.1:8765
 hisaab approve <id> --root .         # re-check and submit a queued sandbox action
 hisaab reject <id> --root .          # reject a queued action
 hisaab verify-log --root .           # verify append-only audit chain
@@ -76,6 +77,8 @@ HISAAB_LLM=refresh make run          # reuse recordings; request missing prompts
 make eval                            # labelled cases, rules and recorded replay
 make eval-holdout                    # separate teammate-authored holdout, when available
 ```
+
+`make demo` also starts the dashboard during the run. Its kill button requires a per-run token derived from a random server secret and the matching loopback Origin. The kill report separates ordinary action writes from necessary safety writes; see [KILL-SWITCH.md](KILL-SWITCH.md) for measurements and limits. Rules-only runs do not use a model; the displayed INR 0 applies to Groq's free plan and does not verify the account's plan.
 
 Watch mode remembers processed file fingerprints in `data/watch-state.json`; an initial run treats existing inbox files as new, and a changed file is processed again. It checks the kill flag while waiting and during processing. If interrupted after an action but before the fingerprint is saved, a restart can process that file again. For macOS, [the launchd template](examples/launchd/com.hisaab.nightly.plist) starts the watcher at 02:00 and keeps it running. Replace every `/ABSOLUTE/PATH/TO/HISAAB` placeholder before installing it; this repository does not install or load it automatically.
 

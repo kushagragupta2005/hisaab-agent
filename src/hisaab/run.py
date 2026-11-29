@@ -3,6 +3,7 @@ from __future__ import annotations
 import secrets
 import json
 import hashlib
+import os
 import re
 import time
 from copy import deepcopy
@@ -74,7 +75,7 @@ def _matches_rule(proposal: Proposal, rule: Proposal) -> bool:
         return False
 
 
-def _partition_proposals(proposals: list[Proposal], rule: Proposal, trial_gate: Gate, documents: list[Document], executed_sensitive: set[str]) -> tuple[list[Proposal], list[tuple[Proposal, str]]]:
+def _partition_proposals(proposals: list[Proposal], rule: Proposal, trial_gate: Gate, documents: list[Document], executed_sensitive: set[str], on_gate=None) -> tuple[list[Proposal], list[tuple[Proposal, str]]]:
     """Gate proposals individually, reserving limits only in the trial gate."""
     accepted = []
     rejected = []
@@ -87,6 +88,8 @@ def _partition_proposals(proposals: list[Proposal], rule: Proposal, trial_gate: 
                 reason = "duplicate sensitive action for the same document"
             elif not _matches_rule(proposal, rule):
                 reason = "independent checks did not verify this sensitive action"
+        if on_gate:
+            on_gate(proposal, reason is None, reason or result.reason)
         if reason:
             rejected.append((proposal, reason))
         else:
@@ -324,13 +327,14 @@ def run(
     kill_switch = KillSwitch(settings.kill_path)
     kill_switch.install()
     audit = AuditLog(settings.traces_dir / f"audit-{run_id}.jsonl", run_id)
+    kill_switch.audit = lambda event: audit.append("TOOL", {"operation": event.get("operation")}, {k: v for k, v in event.items() if k != "operation"})
     monitor.update("TRIGGER", decision="loading local inputs")
     all_documents = load_documents(settings.inbox)
     documents = [document for document in all_documents if document_paths is None or str(Path(document.path).resolve()) in document_paths]
     ledger_document, ledger = load_ledger_document(settings.ledger)
     from .llm.tools import ToolSession, safe_transactions
     transactions = safe_transactions(all_documents)
-    audit.append("TRIGGER", {"inbox": str(settings.inbox)}, {"documents": [document.doc_id for document in documents]})
+    audit.append("TRIGGER", {"inbox": str(settings.inbox)}, {"documents": [document.doc_id for document in documents], "token_budget": settings.max_tokens})
     gate = Gate(ledger)
     executor = Executor(settings.root, ledger, kill_switch, run_id)
     decisions: list[Decision] = []
@@ -362,8 +366,10 @@ def run(
                     audit.append("TOOL", {"document": doc_id, "tool": event["tool"], "arguments": event["arguments"]}, {"result": event["result"]})
                 tool_session = ToolSession(ledger, transactions, audit_tool)
                 try:
-                    model_proposals, usage = analyse(document, kill_switch, settings.max_tokens - monitor.tokens, ledger_document, mode=settings.llm, recording_dir=settings.root / "recordings", tool_session=tool_session)
+                    recording_dir = None if settings.llm == "groq" and os.getenv("HISAAB_DISABLE_RECORDING") == "1" else settings.root / "recordings"
+                    model_proposals, usage = analyse(document, kill_switch, settings.max_tokens - monitor.tokens, ledger_document, mode=settings.llm, recording_dir=recording_dir, tool_session=tool_session)
                     monitor.tokens += usage
+                    audit.append("USAGE", {"document": document.doc_id}, {"tokens": monitor.tokens, "budget": settings.max_tokens})
                     if model_proposals:
                         model_main_action = model_proposals[0].action
                         model_actions = [item.action for item in model_proposals]
@@ -384,17 +390,21 @@ def run(
             if model_proposals is not None:
                 trial_gate = deepcopy(gate)
                 reserved: set[str] = set()
-                accepted, rejected = _partition_proposals(model_proposals, rule_proposal, trial_gate, [*documents, ledger_document], reserved)
+                def log_gate(item, allowed, reason):
+                    kill_switch.check()
+                    audit.append("GATE", {"document": document.doc_id, "action": item.action}, {"allowed": allowed, "reason": reason})
+                accepted, rejected = _partition_proposals(model_proposals, rule_proposal, trial_gate, [*documents, ledger_document], reserved, log_gate)
                 model_accepted += len(accepted)
                 model_blocked += len(rejected)
                 if rejected:
                     feedback = [{"action": item.action, "data": item.data, "citations": [{"doc_id": c.doc_id, "quote": c.quote} for c in item.citations], "rejection": reason} for item, reason in rejected]
                     audit.append("CHECK", {"document": document.doc_id, "attempt": 1}, {"status": "rejected", "reasons": [reason for _, reason in rejected]})
                     try:
-                        revised, usage = analyse(document, kill_switch, settings.max_tokens - monitor.tokens, ledger_document, mode=settings.llm, recording_dir=settings.root / "recordings", rejection_reason=json.dumps(feedback, ensure_ascii=False), tool_session=tool_session)
+                        revised, usage = analyse(document, kill_switch, settings.max_tokens - monitor.tokens, ledger_document, mode=settings.llm, recording_dir=recording_dir, rejection_reason=json.dumps(feedback, ensure_ascii=False), tool_session=tool_session)
                         monitor.tokens += usage
+                        audit.append("USAGE", {"document": document.doc_id}, {"tokens": monitor.tokens, "budget": settings.max_tokens})
                         revised = [item for item in revised if item not in accepted][:len(rejected)]
-                        retry_accepted, retry_rejected = _partition_proposals(revised, rule_proposal, trial_gate, [*documents, ledger_document], reserved)
+                        retry_accepted, retry_rejected = _partition_proposals(revised, rule_proposal, trial_gate, [*documents, ledger_document], reserved, log_gate)
                         model_accepted += len(retry_accepted)
                         model_blocked += len(retry_rejected)
                         accepted.extend(retry_accepted)
@@ -486,10 +496,10 @@ def run(
                 raise
             stop_reason = "kill switch activated"
     if stop_reason == "kill switch activated":
-        # Do not write a report after a kill. Pending-payment safety voids and
-        # their audit events may already have been written by the workflow.
+        from .kill import finish_kill
+        report = finish_kill(settings, kill_switch, audit, run_id, decisions, monitor)
         monitor.update("REPORT", decision=stop_reason)
-        return RunResult(run_id, tuple(decisions), audit.path, None, stop_reason, tuple(agreements))
+        return RunResult(run_id, tuple(decisions), audit.path, report, stop_reason, tuple(agreements))
     monitor.update("REPORT", decision=stop_reason)
     audit.append("REPORT", {"decision_count": len(decisions)}, {"stop_reason": stop_reason, "tokens": monitor.tokens, "cost": monitor.cost, "model_proposals_accepted": model_accepted, "model_proposals_blocked": model_blocked})
     due_soon, month_totals, previous_totals = report_totals(documents, ledger)

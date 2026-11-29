@@ -16,6 +16,18 @@ Inputs are local fixture or inbox files. Outputs are local project files. Groq m
 
 The sandbox is unauthenticated and accepts fake requests from local processes; the mandate checks belong to Hisaab's gate. After lost responses, the outcome may be unknown until statement reconciliation. A kill requests pending-payment voids, but a settled payment or unreachable server cannot be voided reliably.
 
+| Tool or component | Reads | Writes | Network host | Enforcement |
+| --- | --- | --- | --- | --- |
+| `lookup_payee` | Known payees and contracts from the loaded ledger | Its result is appended to the run audit | None | [llm/tools.py:61](src/hisaab/llm/tools.py#L61) |
+| `past_bills` | Ledger past bills for a known payee | Its result is appended to the run audit | None | [llm/tools.py:61](src/hisaab/llm/tools.py#L61) |
+| `bank_transactions` | Parsed bank-export rows for a known payee | Its result is appended to the run audit | None | [llm/tools.py:61](src/hisaab/llm/tools.py#L61) |
+| Groq planner | Fictional document, ledger and bounded tool results | Optional local recordings and audit | `api.groq.com` | [llm/groq.py:74](src/hisaab/llm/groq.py#L74), [egress.py:5](src/hisaab/egress.py#L5) |
+| Sandbox client | Sandbox statement and project identity | Fake payments, mail, forms, void requests and audit | `127.0.0.1` | [tools/bank.py:36](src/hisaab/tools/bank.py#L36), [egress.py:15](src/hisaab/egress.py#L15) |
+| Executor | Gated proposals and ledger | Project-local data, reminders and drafts | None | [executor/local.py:56](src/hisaab/executor/local.py#L56) |
+| Dashboard and kill | Run audit, sandbox state and kill reports | Kill flag, safety void, kill audit and report | Listens on `127.0.0.1` only | [dashboard.py:99](src/hisaab/dashboard.py#L99), [kill.py:38](src/hisaab/kill.py#L38) |
+
+The shared egress check also permits `api.keenable.ai` for a future integration; no current tool calls it. A kill necessarily writes the flag, safety audit, kill report, and, when needed, sandbox void state after the request. The report separately counts ordinary action files and audit events observed after the request; file modification times count changed files, not every individual write.
+
 ## Models
 
 `HISAAB_LLM=rules` is deterministic and offline. `HISAAB_LLM=groq` enables experimental document planning using `openai/gpt-oss-120b`. `HISAAB_LLM=replay` uses saved normalized model proposals, while the recordings also retain raw provider responses and usage. Recordings for the updated bills and ledger have not yet been refreshed. Every proposed action is gated; sensitive actions require matching deterministic checks.

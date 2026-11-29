@@ -7,6 +7,7 @@ import http.client
 import json
 import time
 from typing import Callable
+from ..egress import call_http
 
 
 def payment_key(payee: str, amount: object, due_date: str, document_sha256: str) -> str:
@@ -39,8 +40,10 @@ class BankClient:
         try:
             body = json.dumps(payload).encode() if payload is not None else None
             request_headers = {"Content-Type": "application/json", **(headers or {})}
-            connection.request(method, path, body=body, headers=request_headers)
-            response = connection.getresponse()
+            def send():
+                connection.request(method, path, body=body, headers=request_headers)
+                return connection.getresponse()
+            response = call_http("http://127.0.0.1", send, self._log)
             data = json.loads(response.read(1024 * 1024))
             if not isinstance(data, dict) or data.get("money") != "FAKE":
                 raise SandboxError("endpoint did not identify itself as the fake-money sandbox")
@@ -48,14 +51,17 @@ class BankClient:
         finally:
             connection.close()
 
-    def statement(self):
-        self._log({"operation": "statement", "phase": "attempt"})
+    def statement(self, *, quiet: bool = False):
+        if not quiet:
+            self._log({"operation": "statement", "phase": "attempt"})
         try:
             status, result = self._request("GET", "/statement")
         except (OSError, http.client.HTTPException, ValueError) as error:
-            self._log({"operation": "statement", "phase": "response", "error": type(error).__name__})
+            if not quiet:
+                self._log({"operation": "statement", "phase": "response", "error": type(error).__name__})
             raise SandboxError("sandbox statement unavailable") from error
-        self._log({"operation": "statement", "phase": "response", "status": status, "result": result})
+        if not quiet:
+            self._log({"operation": "statement", "phase": "response", "status": status})
         if status != 200:
             raise SandboxError("sandbox statement unavailable")
         payments = result.get("payments")
@@ -63,10 +69,10 @@ class BankClient:
             raise SandboxError("sandbox statement is invalid")
         return payments
 
-    def ensure_root(self, root):
+    def ensure_root(self, root, *, check_kill: bool = True):
         self._log({"operation": "identity", "phase": "attempt"})
         try:
-            status, result = self._request("GET", "/info")
+            status, result = self._request("GET", "/info", check_kill=check_kill)
         except (OSError, http.client.HTTPException, ValueError) as error:
             self._log({"operation": "identity", "phase": "response", "error": type(error).__name__})
             raise SandboxError("local sandbox unavailable") from error
@@ -114,6 +120,8 @@ class BankClient:
         self._log({"operation": "void", "phase": "attempt", "payment_id": payment_id})
         try:
             status, result = self._request("POST", f"/payments/{payment_id}/void", check_kill=False)
+            if status == 200 and hasattr(self.kill_switch, "voided_ids"):
+                self.kill_switch.voided_ids.update(result.get("voided", []))
             self._log({"operation": "void", "phase": "response", "status": status, "result": result})
             return status, result
         except (OSError, http.client.HTTPException, ValueError) as error:
@@ -127,6 +135,8 @@ class BankClient:
             self._log({"operation": "void_pending", "phase": "response", "status": status, "result": result})
             if status != 200:
                 raise SandboxError("sandbox refused pending-payment cleanup")
+            if hasattr(self.kill_switch, "voided_ids"):
+                self.kill_switch.voided_ids.update(result.get("voided", []))
             return result
         except (OSError, http.client.HTTPException, ValueError) as error:
             self._log({"operation": "void_pending", "phase": "response", "error": type(error).__name__})
@@ -151,6 +161,7 @@ class BankClient:
         if timeout is None:
             timeout = max(30.0, float(payment.get("settle_after", 0)) - time.time() + 5)
         deadline = time.monotonic() + timeout
+        old_status = None
         while time.monotonic() < deadline:
             try:
                 self.kill_switch.check()
@@ -160,11 +171,14 @@ class BankClient:
                 except SandboxError:
                     pass
                 raise
-            entries = self.statement()
+            entries = self.statement(quiet=True)
             matches = [p for p in entries if p.get("reference") == payment["reference"]]
             if len(matches) != 1:
                 raise SandboxError("statement does not contain exactly one matching payment")
             actual = matches[0]
+            if actual.get("status") != old_status:
+                self._log({"operation": "payment_status", "payment_id": actual.get("id"), "old_status": old_status, "new_status": actual.get("status")})
+                old_status = actual.get("status")
             try:
                 amount_matches = Decimal(str(actual.get("amount"))) == Decimal(str(payment["amount"]))
             except (InvalidOperation, ValueError, TypeError) as error:
@@ -175,5 +189,15 @@ class BankClient:
                 return actual
             if actual.get("status") != "pending":
                 raise SandboxError("payment did not settle")
-            time.sleep(.1)
+            next_poll = time.monotonic() + 1.0
+            while time.monotonic() < next_poll:
+                try:
+                    self.kill_switch.check()
+                except RuntimeError:
+                    try:
+                        self.void(payment["id"])
+                    except SandboxError:
+                        pass
+                    raise
+                time.sleep(min(.05, max(0, next_poll - time.monotonic())))
         raise SandboxError("payment did not settle before verification timeout")

@@ -33,6 +33,9 @@ def _parser() -> argparse.ArgumentParser:
     sandbox.add_argument("--root", type=Path, default=Path.cwd())
     sandbox.add_argument("--ledger", type=Path)
     sandbox.add_argument("--port", type=int, default=8766)
+    dashboard = subparsers.add_parser("dashboard", help="show the loopback live dashboard")
+    dashboard.add_argument("--root", type=Path, default=Path.cwd())
+    dashboard.add_argument("--port", type=int, default=8765)
     for name in ("approve", "reject"):
         action = subparsers.add_parser(name, help=f"{name} a queued sandbox action")
         action.add_argument("id")
@@ -58,6 +61,17 @@ def _latest_log(root: Path) -> Path | None:
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     root = args.root.resolve()
+    if args.command == "dashboard":
+        from .dashboard import DashboardServer
+        server = DashboardServer(root, args.port)
+        print(f"dashboard: http://127.0.0.1:{server.server_port}", flush=True)
+        try:
+            server.serve_forever(poll_interval=.1)
+        except KeyboardInterrupt:
+            pass
+        finally:
+            server.server_close()
+        return 0
     if args.command == "sandbox":
         from .sandbox.server import serve
         serve(root, args.ledger or root / "fixtures/household/ledger.json", args.port)
@@ -81,18 +95,30 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "demo":
             settings = replace(settings, llm="rules")
             from .sandbox.server import SandboxServer
+            from .dashboard import DashboardServer
             server = SandboxServer(root, settings.ledger, args.sandbox_port)
+            try:
+                dashboard = DashboardServer(root, 8765)
+            except OSError:
+                server.server_close()
+                raise
+            dashboard_thread = threading.Thread(target=dashboard.serve_forever, kwargs={"poll_interval": .05}, daemon=True)
+            dashboard_thread.start()
             thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": .05}, daemon=True)
             thread.start()
             old_port = os.environ.get("HISAAB_SANDBOX_PORT")
             os.environ["HISAAB_SANDBOX_PORT"] = str(server.server_port)
             print(f"FAKE sandbox started on 127.0.0.1:{server.server_port}")
+            print(f"dashboard: http://127.0.0.1:{dashboard.server_port}")
             try:
                 result = run(settings, monitor_enabled=not args.quiet)
             finally:
                 server.shutdown()
                 server.server_close()
                 thread.join(timeout=2)
+                dashboard.shutdown()
+                dashboard.server_close()
+                dashboard_thread.join(timeout=2)
                 if old_port is None:
                     os.environ.pop("HISAAB_SANDBOX_PORT", None)
                 else:
@@ -126,8 +152,14 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     kill_path = root / ".hisaab-kill"
     if args.command == "kill":
-        KillSwitch(kill_path).trigger()
-        print("kill flag written; a running loop will stop before its next action")
+        from .kill import request_kill
+        result = request_kill(root)
+        summary = f"kill: voided {result['voided']} pending FAKE payments, cancelled {result['cancelled']} model calls"
+        if result["complete"]:
+            summary += f"; {result['elapsed_ms']} ms to cleanup; {len(result['ordinary_files_changed'])} ordinary files changed, {result['post_kill_file_count']} total files changed"
+        else:
+            summary += " (no completed run report observed)"
+        print(summary)
         return 0
     kill_path.unlink(missing_ok=True)
     print("kill flag cleared")

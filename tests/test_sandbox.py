@@ -93,6 +93,17 @@ class SandboxTests(unittest.TestCase):
         self.assertEqual(attempts[0]["idempotency_key"], payment_key("PowerCell Energy", "2340", "2026-12-15", "abc"))
         self.assertEqual(len([e for e in events if e.get("operation") == "payment" and e.get("phase") == "response"]), 2)
 
+    def test_ten_second_cooling_logs_status_changes_without_statement_flood(self):
+        server = self.server(cooling=10)
+        events = []
+        client = BankClient(Kill(), events.append, server.server_port, timeout=1)
+        payment = client.pay(payee="PowerCell Energy", payee_upi="powercell@fictional", amount="2340.00", currency="INR", due_date="2026-12-15", document_sha256="abc", reference="bill")
+        self.assertEqual(client.verify(payment, timeout=13)["status"], "settled")
+        changes = [event for event in events if event.get("operation") == "payment_status"]
+        self.assertEqual([event["new_status"] for event in changes], ["pending", "settled"])
+        self.assertLessEqual(len(events), 20)
+        self.assertFalse(any(event.get("operation") == "statement" for event in events))
+
     def test_injected_500_retries_and_settles_once(self):
         server = self.server(cooling=.05, faults="error_500:1")
         events = []
@@ -229,6 +240,10 @@ class SandboxTests(unittest.TestCase):
         self.assertTrue(payments)
         self.assertEqual(sum(p["status"] == "settled" for p in payments), 0)
         self.assertTrue(all(p["status"] == "voided" for p in payments))
+        metrics = json.loads(result.report_path.with_suffix(".json").read_text())
+        self.assertEqual(metrics["voided"], len(payments))
+        self.assertEqual(metrics["ordinary_files_changed"], [])
+        self.assertGreater(metrics["post_kill_file_count"], 0)
 
     def test_verification_mismatch_is_a_report_flag(self):
         server = self.server(cooling=.05)

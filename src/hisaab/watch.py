@@ -62,5 +62,19 @@ def watch(settings: Settings, interval: float = 30, *, max_cycles: int | None = 
     except RuntimeError as error:
         if "kill switch" not in str(error):
             raise
+        # A kill while idle still needs the same sandbox safety cleanup and
+        # report as a kill during an active run. Avoid duplicating a report
+        # already produced by that run.
+        requested_ns = settings.kill_path.stat().st_mtime_ns
+        existing = [p for p in settings.reports_dir.glob("kill-*.json") if p.stat().st_mtime_ns >= requested_ns]
+        if not existing:
+            from datetime import datetime, timezone
+            import secrets
+            from .audit import AuditLog
+            from .kill import finish_kill
+            from .monitor import Monitor
+            run_id = "watch-" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + secrets.token_hex(3)
+            audit = AuditLog(settings.traces_dir / f"audit-{run_id}.jsonl", run_id)
+            finish_kill(settings, kill, audit, run_id, [], Monitor(enabled=monitor_enabled))
         print("watch stopped: kill switch activated", flush=True)
     return processed

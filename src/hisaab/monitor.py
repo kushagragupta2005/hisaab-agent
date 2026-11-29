@@ -16,7 +16,7 @@ class Monitor:
     def update(self, phase: str, document: str = "-", decision: str = "-") -> None:
         self.phase, self.document, self.decision = phase, document, decision
         if self.enabled:
-            cost = f"${self.cost:.4f}" if self.cost is not None else "unknown"
+            cost = "INR 0 (no model calls)" if self.cost == 0.0 else "INR 0 on free plan (plan unverified)"
             print(
                 f"[HISAAB] {self.phase:<7} doc={self.document:<24.24} "
                 f"decision={self.decision:<20.20} blocked={self.blocked} "

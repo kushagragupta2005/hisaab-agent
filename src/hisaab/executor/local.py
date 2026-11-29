@@ -19,11 +19,14 @@ class KillSwitch:
     def __init__(self, path: Path) -> None:
         self.path = path
         self.triggered = path.exists()
+        self.model_cancelled = 0
+        self.model_finished = 0
+        self.voided_ids: set[str] = set()
+        self.audit = None
 
     def install(self) -> None:
         def stop(_signum: int, _frame: object) -> None:
-            self.triggered = True
-            self.path.write_text(datetime.now(timezone.utc).isoformat(), encoding="utf-8")
+            self.trigger()
 
         signal.signal(signal.SIGINT, stop)
         signal.signal(signal.SIGTERM, stop)
