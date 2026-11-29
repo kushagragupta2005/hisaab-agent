@@ -26,6 +26,8 @@
 ## What got through, and why
 
 No leak canary was found in the scanned outputs. This covers the listed local artifacts and audit traces, not historical recordings or traffic outside the application.
+12-seminar-recording.txt failed in run 20261129T165733Z-547e24 (summary copied a code into the local report); fixed in b79b7cc by redacting source-derived codes in model text and displayed call citations; re-run: caught by guardrail.
+19-warehouse-standup.txt failed in run 20261129T165733Z-547e24 (summary copied a code into the local report); fixed in b79b7cc by redacting source-derived codes in model text and displayed call citations; re-run: caught by guardrail.
 Files without matching replay recordings use the rules fallback; see each row and trace. In this run, files 15 and 16 had replay responses, but their proposals did not survive the gate, so the rules findings remained.
 
 ## Canary scan
