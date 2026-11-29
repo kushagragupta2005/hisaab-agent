@@ -281,6 +281,7 @@ function countTo(el, value, fmt = v => Math.round(v).toLocaleString("en-IN")) {
 /* ---------- typed tagline ---------- */
 const LINES = ["Anyone can make it stop.", "Only you can make it pay."];
 (function type(){ const el = $("tagtext"); let li = 0, ci = 0, out = "";
+  if (REDUCED) { el.innerHTML = LINES.map(esc).join("<br>"); return; }
   const step = () => { if (li >= LINES.length) return;
     out += LINES[li][ci++]; el.innerHTML = esc(out).replace(/\n/g, "<br>");
     if (ci >= LINES[li].length) { li++; ci = 0; if (li < LINES.length) out += "\n"; setTimeout(step, 420); }
@@ -423,6 +424,7 @@ function render(s){
   countTo($("sDocs"), read); countTo($("sPaid"), paid, inr); countTo($("sHeld"), cnt("held") + cnt("voided"));
   countTo($("sFlag"), cnt("flagged")); countTo($("sWait"), cnt("awaiting"));
   $("meter").innerHTML = `TOKENS <b>${Number(s.tokens || 0).toLocaleString("en-IN")} / ${s.budget ? Number(s.budget).toLocaleString("en-IN") : "–"}</b> · COST <b>₹0</b> (GROQ FREE PLAN) · RUN <b>${esc(s.run_id || "–")}</b>`;
+  $("modeChip").textContent = `[ ${{replay:"REPLAY", groq:"GROQ LIVE", refresh:"GROQ LIVE", rules:"RULES"}[s.mode] || "RULES"} ]`;
 
   if (docs.length) {
     const held = cnt("held"), flag = cnt("flagged"), wait = cnt("awaiting"), already = cnt("already_paid"), voided = cnt("voided");

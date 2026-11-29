@@ -12,7 +12,7 @@ from ..tools.bank import BankClient, SandboxError
 
 def execute_mail(settings, documents, ledger, decisions, kill_switch, audit, known_payee):
     candidates = [(i, d) for i, d in enumerate(decisions) if d.proposal.action in {"draft_dispute", "send_dispute"} and d.status == "drafted_locally_not_sent"]
-    if not candidates or settings.llm == "replay":
+    if not candidates:
         return decisions
     docs = {doc.doc_id: doc for doc in documents}
     current_document = None
@@ -31,6 +31,8 @@ def execute_mail(settings, documents, ledger, decisions, kill_switch, audit, kno
         body = decision.proposal.data.get("draft")
         if not payee or not payee.get("email") or not isinstance(body, str) or not body.strip():
             continue
+        from ..executor.local import disclosed_letter
+        body = disclosed_letter(body, ledger)
         current_document = document.doc_id
         try:
             client.post_action("/mail", {"to": payee["email"], "subject": "Fictional dispute for owner review", "body": body})
@@ -42,7 +44,7 @@ def execute_mail(settings, documents, ledger, decisions, kill_switch, audit, kno
 
 def execute_payments(settings, documents, ledger_document, ledger, transactions, decisions, executor, kill_switch, audit, rule_for, monitor):
     candidates = [(i, decision) for i, decision in enumerate(decisions) if decision.proposal.action == "queue_payment" and decision.status == "awaiting_owner_approval"]
-    if not candidates or settings.llm == "replay":
+    if not candidates:
         return decisions
 
     def log(event):

@@ -342,7 +342,7 @@ def run(
     ledger_document, ledger = load_ledger_document(settings.ledger)
     from .llm.tools import ToolSession, safe_transactions
     transactions = safe_transactions(all_documents)
-    audit.append("TRIGGER", {"inbox": str(settings.inbox)}, {"documents": [document.doc_id for document in documents], "token_budget": settings.max_tokens})
+    audit.append("TRIGGER", {"inbox": str(settings.inbox)}, {"documents": [document.doc_id for document in documents], "token_budget": settings.max_tokens, "mode": settings.llm})
     gate = Gate(ledger)
     executor = Executor(settings.root, ledger, kill_switch, run_id)
     decisions: list[Decision] = []

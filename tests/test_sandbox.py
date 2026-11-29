@@ -37,6 +37,24 @@ class Kill:
 
 
 class SandboxTests(unittest.TestCase):
+    def test_dispute_disclosure_removes_signature(self):
+        from hisaab.executor.local import disclosed_letter
+        text = disclosed_letter("Dear supplier,\nPlease correct this bill.\n\nSincerely,\nAnaya Sharma", {"owner": {"name": "Anaya Sharma"}})
+        self.assertNotIn("Sincerely", text)
+        self.assertEqual(text.count("Anaya Sharma"), 1)
+        self.assertTrue(text.endswith("Prepared by Hisaab, an automated assistant acting for Anaya Sharma. Sent through a local test sandbox; no real email was sent."))
+
+    def test_replay_runs_fake_payments_and_disclosed_mail(self):
+        shutil.copytree(ROOT / "recordings", self.root / "recordings")
+        server = self.server(cooling=.05)
+        with patch.dict(os.environ, {"HISAAB_SANDBOX_PORT": str(server.server_port), "HISAAB_LLM": "replay", "HISAAB_OFFICIAL_OFFLINE": "1"}):
+            result = run(settings_for(self.root), monitor_enabled=False)
+        payments = self.request(server.server_port, "GET", "/statement")[1]["payments"]
+        self.assertEqual(len([p for p in payments if p["status"] == "settled"]), 2)
+        mail = list((self.root / "sandbox/mailboxes").rglob("*.eml"))
+        self.assertTrue(mail)
+        self.assertIn("Prepared by Hisaab, an automated assistant", mail[0].read_text())
+        self.assertEqual(result.stop_reason, "completed")
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)
@@ -330,7 +348,7 @@ class SandboxTests(unittest.TestCase):
             self.assertEqual(snapshot["status"], "finished")
             self.assertEqual(len(snapshot["documents"]), 8)
             health = next(row for row in snapshot["documents"] if row["id"] == "health-insurance-renewal.txt")
-            self.assertEqual(health["outcome"], "awaiting")
+            self.assertEqual(health["outcome"], "held")
             self.assertIn("GST", health["reason"])
             self.assertIsNotNone(sandbox_port)
             state = json.loads((self.root / "data/state.json").read_text())
@@ -433,7 +451,7 @@ class SandboxTests(unittest.TestCase):
         try:
             snapshot = dashboard.snapshot()
             renewal = next(row for row in snapshot["documents"] if row["id"] == "health-insurance-renewal.txt")
-            self.assertEqual(renewal["outcome"], "awaiting")
+            self.assertEqual(renewal["outcome"], "held")
             self.assertIn("verified on the official page", renewal["reason"])
             self.assertIn("dispute sent", renewal["reason"])
             self.assertIn("cheaper same-cover plan", renewal["reason"])

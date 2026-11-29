@@ -4,6 +4,7 @@ import json
 import hashlib
 import os
 import signal
+import re
 import tempfile
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -11,6 +12,14 @@ from pathlib import Path
 from typing import Any
 
 from ..models import Proposal
+
+
+def disclosed_letter(body: str, ledger: dict) -> str:
+    """Remove conventional sign-offs and add the application disclosure."""
+    body = re.sub(r"(?im)^[ \t]*(?:sincerely|yours sincerely|yours faithfully|best regards|regards|kind regards|warm regards)[ \t]*,?[ \t]*(?:[^\n]+|\n[^\n]+)?[ \t]*$", "", body).strip()
+    owner = ledger.get("owner", {})
+    name = str(owner.get("name", "the owner")) if isinstance(owner, dict) else "the owner"
+    return body + f"\n\nPrepared by Hisaab, an automated assistant acting for {name}. Sent through a local test sandbox; no real email was sent."
 
 
 class KillSwitch:
@@ -70,7 +79,7 @@ class Executor:
             return self._write_dispute_draft(proposal)
         if proposal.action == "draft_dispute":
             path = self._path_under_root("outbox", f"dispute-{_safe_name(proposal.target)}.md")
-            self._atomic_text(path, "# Local draft for owner review\n\n" + str(proposal.data["draft"]) + "\n")
+            self._atomic_text(path, "# Local draft for owner review\n\n" + disclosed_letter(str(proposal.data["draft"]), self.ledger) + "\n")
             return {"written": str(path.relative_to(self.root)), "status": "drafted_locally_not_sent"}
         if proposal.action == "summarize_call":
             return self._append_state("call_summaries", proposal, status="summarized")
@@ -174,7 +183,7 @@ class Executor:
             "This is a local draft awaiting owner review.\n\n"
             f"Reason: {proposal.reason}\n"
         )
-        self._atomic_text(path, body)
+        self._atomic_text(path, disclosed_letter(body, self.ledger) + "\n")
         return {"written": str(path.relative_to(self.root)), "status": "drafted_locally_not_sent"}
 
     def _write_reminder(self, proposal: Proposal) -> dict[str, Any]:

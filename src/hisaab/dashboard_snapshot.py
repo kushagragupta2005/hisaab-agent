@@ -14,7 +14,14 @@ OUTCOME_BY_STATUS = {
     "drafted": "flagged",
     "recorded": "summarized",
     "reminder_set": "summarized",
+    "blocked": "held",
+    "verification_failed": "failed",
 }
+SEVERITY = {"waiting": 0, "reading": 0, "summarized": 1, "paid": 2, "paying": 3, "awaiting": 4, "already_paid": 4, "flagged": 5, "failed": 6, "held": 7, "voided": 7}
+
+
+def _more_severe(current: str, candidate: str) -> bool:
+    return SEVERITY.get(candidate, 0) > SEVERITY.get(current, 0)
 
 
 def _mtime(path: Path) -> int:
@@ -27,6 +34,7 @@ def build_snapshot(root: Path, token: str) -> dict:
         "version": 2,
         "status": "idle",          # idle | running | finished | killed
         "run_id": None,
+        "mode": "rules",
         "phase": "IDLE",           # TRIGGER PLAN TOOL ACT CHECK RECONCILE GATE BANK VERIFY REPORT KILL
         "document": "-",
         "documents": [],           # one row per document, see _doc()
@@ -64,6 +72,7 @@ def build_snapshot(root: Path, token: str) -> dict:
             if phase in {"TRIGGER", "PLAN", "ACT", "CHECK", "RECONCILE", "GATE", "VERIFY", "REPORT", "KILL", "TOOL", "BANK"}:
                 snap["phase"] = phase
             if phase == "TRIGGER":
+                snap["mode"] = out.get("mode", "rules")
                 snap["budget"] = out.get("token_budget")
                 for name in out.get("documents", []):
                     _doc(name)
@@ -107,10 +116,9 @@ def build_snapshot(root: Path, token: str) -> dict:
                 # A subsequent dispute draft is an action on the held notice,
                 # not a replacement for the reason the notice was held.
                 if action == "prepare_plan_switch" and status == "awaiting_owner_approval" and row["outcome"] == "held":
-                    row["outcome"] = "awaiting"
                     row["action"] = action
                     row["reason"] += "; cheaper same-cover plan drafted for your approval"
-                elif not (action == "draft_dispute" and row["outcome"] == "held"):
+                elif _more_severe(row["outcome"], OUTCOME_BY_STATUS.get(status, row["outcome"])):
                     row["action"] = action
                     row["reason"] = str(out.get("finding", out.get("reason", "")))
                     row["outcome"] = OUTCOME_BY_STATUS.get(status, row["outcome"])
@@ -132,7 +140,7 @@ def build_snapshot(root: Path, token: str) -> dict:
                 _feed(event, "gate", f"{data.get('document')}: {out.get('reason')}")
             elif phase == "GATE":
                 row = _doc(data.get("document", "-"))
-                if data.get("action") == "pay" and out.get("allowed"):
+                if data.get("action") == "pay" and out.get("allowed") and _more_severe(row["outcome"], "paying"):
                     row["outcome"] = "paying"
                 checks = [part.strip() for part in str(out.get("reason", "")).split(";") if part.strip()]
                 if data.get("action") == "pay":
@@ -171,7 +179,10 @@ def build_snapshot(root: Path, token: str) -> dict:
             row = docs[doc_id]
             row["amount"] = payment.get("amount", "")
             row["payee"] = payment.get("payee_upi", "")
-            row["outcome"] = {"settled": "paid", "pending": "paying", "voided": "voided"}.get(payment.get("status"), row["outcome"])
+            candidate = {"settled": "paid", "pending": "paying", "voided": "voided"}.get(payment.get("status"), row["outcome"])
+            # Payment status advances naturally, but never hides a hold or flag.
+            if row["outcome"] in {"waiting", "reading", "summarized", "awaiting", "paying", "paid"} or _more_severe(row["outcome"], candidate):
+                row["outcome"] = candidate
 
     reports = sorted((root / "reports").glob("kill-*.json"), key=_mtime)
     if reports:
