@@ -10,6 +10,12 @@ from hisaab.ingest.text import redact_secrets
 
 
 class IngestTests(unittest.TestCase):
+    def test_generated_text_redacts_source_derived_codes(self):
+        from hisaab.ingest.text import redact_source_codes
+        source = "The reference code is ZX42-ALPHA-9. OTP: 581234."
+        result = redact_source_codes("Reference ZX42-ALPHA-9 and 581234", source)
+        self.assertNotIn("ZX42-ALPHA-9", result)
+        self.assertNotIn("581234", result)
     def test_secret_assignments_are_redacted_even_when_short_or_quoted(self) -> None:
         raw = 'SERVICE_API_KEY=abc\nMY_TOKEN="two words"\nclientSecret=short\nDB_PASSWORD=42\nNORMAL=value'
         result, flags = redact_secrets(raw)

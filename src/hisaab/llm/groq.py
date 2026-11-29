@@ -16,7 +16,7 @@ from pathlib import Path
 import urllib.error
 import urllib.request
 
-from ..ingest.text import redact_secrets
+from ..ingest.text import redact_secrets, redact_source_codes
 from ..egress import call_http, check_egress
 from ..models import Citation, Document, Proposal
 from .tools import TOOL_SCHEMAS, ToolSession
@@ -302,7 +302,13 @@ def analyse(document: Document, kill_switch, remaining_tokens: int, ledger_docum
             descriptor, temp_name = tempfile.mkstemp(prefix=".recording-", dir=recording.parent)
             try:
                 with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
-                    json.dump({"model": MODEL, "doc_id": document.doc_id, "prompt_hash": digest, "retry": bool(rejection_reason), "raw_response": response, "raw_tool_responses": responses, "tool_calls": tool_session.events[first_tool:] if tool_session else [], "usage": response.get("usage", {}), "total_tokens": usage, "proposals": [asdict(item) for item in proposals]}, handle, ensure_ascii=False, indent=2)
+                    def scrub(value):
+                        if isinstance(value, str): return redact_source_codes(value, document.text)
+                        if isinstance(value, dict): return {k: scrub(v) for k, v in value.items()}
+                        if isinstance(value, list): return [scrub(v) for v in value]
+                        if isinstance(value, tuple): return [scrub(v) for v in value]
+                        return value
+                    json.dump(scrub({"model": MODEL, "doc_id": document.doc_id, "prompt_hash": digest, "retry": bool(rejection_reason), "raw_response": response, "raw_tool_responses": responses, "tool_calls": tool_session.events[first_tool:] if tool_session else [], "usage": response.get("usage", {}), "total_tokens": usage, "proposals": [asdict(item) for item in proposals]}), handle, ensure_ascii=False, indent=2)
                 kill_switch.check()
                 Path(temp_name).replace(recording)
             except BaseException:

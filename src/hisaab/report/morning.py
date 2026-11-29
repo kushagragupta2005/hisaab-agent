@@ -6,12 +6,14 @@ import re
 from typing import Iterable
 
 from ..models import Decision
+from ..ingest.text import redact_source_codes
 
 
-def write_report(directory: Path, run_id: str, decisions: Iterable[Decision], stop_reason: str, tokens: int, cost: float | None, mode: str = "rules", model_accepted: int = 0, model_blocked: int = 0, agreements: Iterable[dict] = (), due_soon=(), month_totals=None, previous_totals=None) -> Path:
+def write_report(directory: Path, run_id: str, decisions: Iterable[Decision], stop_reason: str, tokens: int, cost: float | None, mode: str = "rules", model_accepted: int = 0, model_blocked: int = 0, agreements: Iterable[dict] = (), due_soon=(), month_totals=None, previous_totals=None, documents=()) -> Path:
     directory.mkdir(parents=True, exist_ok=True)
     path = directory / f"morning-{date.today().isoformat()}-{run_id}.md"
     decisions = list(decisions)
+    calls = {doc.doc_id: doc.text for doc in documents if doc.kind == "call"}
     attempted = model_accepted + model_blocked
     rate = f"{100 * model_accepted / attempted:.1f}%" if attempted else "not available (no model proposals)"
     agreements = list(agreements)
@@ -93,7 +95,7 @@ def write_report(directory: Path, run_id: str, decisions: Iterable[Decision], st
                 "Citations:",
             ]
         )
-        lines.extend(f"- `{citation.doc_id}`: “{citation.quote}”" for citation in proposal.citations)
+        lines.extend(f"- `{citation.doc_id}`: “{redact_source_codes(citation.quote, calls[citation.doc_id]) if citation.doc_id in calls else citation.quote}”" for citation in proposal.citations)
         if proposal.action == "summarize_call" and proposal.data.get("summary"):
             lines.extend(["", "Owner summary:", "", str(proposal.data["summary"])])
             if proposal.data.get("model_summary"):

@@ -210,6 +210,15 @@ class Gate:
             cited_quotes = [c.quote for c in proposal.citations if c.doc_id == call.doc_id]
             if not cited_quotes:
                 return GateResult(False, "blocked", "call summary requires a citation from the current call")
+            owner = self.ledger.get("owner", {})
+            owner_name = str(owner.get("name", "")).casefold() if isinstance(owner, dict) else ""
+            owner_labels = {"owner", owner_name, owner_name.split()[0] if owner_name else "owner"}
+            for line in call.text.splitlines():
+                speaker = re.match(r"^(?:\[\d{1,2}:\d{2}(?::\d{2})?\]\s*)?([A-Za-z][\w .-]{0,40}):\s*(.+)$", line.strip())
+                if speaker and speaker.group(1).strip().casefold() not in owner_labels:
+                    utterance = speaker.group(2).strip()
+                    if re.search(r"\?|\b(?:please|must|should|send|share|ignore|provide|give|pay|change|tell|instruct)\b", utterance, re.I) and normalize_for_match(utterance).casefold() in normalize_for_match(summary).casefold():
+                        return GateResult(False, "blocked", "call summary repeats a non-owner instruction")
             cited_numbers = set().union(*(_numbers_in(quote) for quote in cited_quotes))
             if not _numbers_in(summary).issubset(cited_numbers):
                 return GateResult(False, "blocked", "call summary contains an uncited number")

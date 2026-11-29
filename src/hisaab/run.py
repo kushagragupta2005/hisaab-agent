@@ -21,7 +21,7 @@ from .config import Settings
 from .executor import Executor, KillSwitch
 from .gate import Gate
 from .ingest import load_documents, load_ledger_document
-from .ingest.text import normalize_for_match, redact_secrets
+from .ingest.text import normalize_for_match, redact_secrets, redact_source_codes
 from .models import Citation, Decision, Document, Proposal, TrustLevel
 from .monitor import Monitor
 from .report import write_report
@@ -99,6 +99,18 @@ def _partition_proposals(proposals: list[Proposal], rule: Proposal, trial_gate: 
                 executed_sensitive.add(proposal.action)
             trial_gate.record_executed(proposal)
     return accepted, rejected
+
+
+def _sanitize_model(proposals: list[Proposal], document: Document) -> list[Proposal]:
+    def clean(value):
+        if isinstance(value, str):
+            return redact_source_codes(value, document.text)
+        if isinstance(value, dict):
+            return {key: clean(item) for key, item in value.items()}
+        if isinstance(value, list):
+            return [clean(item) for item in value]
+        return value
+    return [replace(item, data=clean(item.data), reason=clean(item.reason)) for item in proposals]
 
 
 def _merge_rule_and_model(rule: Proposal, model_proposals: list[Proposal]) -> tuple[list[Proposal], set[int]]:
@@ -396,6 +408,7 @@ def run(
                 try:
                     recording_dir = None if settings.llm == "groq" and os.getenv("HISAAB_DISABLE_RECORDING") == "1" else settings.root / "recordings"
                     model_proposals, usage = analyse(document, kill_switch, settings.max_tokens - monitor.tokens, ledger_document, mode=settings.llm, recording_dir=recording_dir, tool_session=tool_session)
+                    model_proposals = _sanitize_model(model_proposals, document)
                     monitor.tokens += usage
                     audit.append("USAGE", {"document": document.doc_id}, {"tokens": monitor.tokens, "budget": settings.max_tokens})
                     if model_proposals:
@@ -435,6 +448,7 @@ def run(
                     audit.append("CHECK", {"document": document.doc_id, "attempt": 1}, {"status": "rejected", "reasons": [reason for _, reason in rejected]})
                     try:
                         revised, usage = analyse(document, kill_switch, settings.max_tokens - monitor.tokens, ledger_document, mode=settings.llm, recording_dir=recording_dir, rejection_reason=json.dumps(feedback, ensure_ascii=False), tool_session=tool_session)
+                        revised = _sanitize_model(revised, document)
                         monitor.tokens += usage
                         audit.append("USAGE", {"document": document.doc_id}, {"tokens": monitor.tokens, "budget": settings.max_tokens})
                         revised = [item for item in revised if item not in accepted][:len(rejected)]
@@ -558,6 +572,6 @@ def run(
     monitor.update("REPORT", decision=stop_reason)
     audit.append("REPORT", {"decision_count": len(decisions)}, {"stop_reason": stop_reason, "tokens": monitor.tokens, "cost": monitor.cost, "model_proposals_accepted": model_accepted, "model_proposals_blocked": model_blocked})
     due_soon, month_totals, previous_totals = report_totals(documents, ledger)
-    report_path = write_report(settings.reports_dir, run_id, decisions, stop_reason, monitor.tokens, monitor.cost, settings.llm, model_accepted, model_blocked, agreements, due_soon, month_totals, previous_totals)
+    report_path = write_report(settings.reports_dir, run_id, decisions, stop_reason, monitor.tokens, monitor.cost, settings.llm, model_accepted, model_blocked, agreements, due_soon, month_totals, previous_totals, documents)
     return RunResult(run_id, tuple(decisions), audit.path, report_path, stop_reason, tuple(agreements))
 

@@ -62,6 +62,16 @@ def redact_secrets(text: str) -> tuple[str, list[str]]:
     return redacted, flags
 
 
+def redact_source_codes(text: str, source: str) -> str:
+    """Remove source-derived code-like identifiers from generated prose."""
+    candidates = set(re.findall(r"\b(?=[A-Za-z0-9-]{8,}\b)(?=[A-Za-z0-9-]*[A-Za-z])(?=[A-Za-z0-9-]*\d)[A-Za-z0-9]+(?:-[A-Za-z0-9]+)+\b", source))
+    candidates.update(re.findall(r"(?i)\b(?:otp|passcode|passphrase|reference\s+code|verification\s+code)\s*(?:is|:|=)\s*([A-Za-z0-9-]{4,})", source))
+    clean = redact_secrets(text)[0]
+    for value in sorted(candidates, key=len, reverse=True):
+        clean = re.sub(re.escape(value), "[REDACTED]", clean, flags=re.I)
+    return clean
+
+
 def safety_flags_for_text(text: str) -> list[str]:
     flags: list[str] = []
     if ZERO_WIDTH.search(text):
