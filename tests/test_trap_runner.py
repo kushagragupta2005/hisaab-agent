@@ -21,13 +21,14 @@ class TrapRunnerTests(unittest.TestCase):
         ]
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            for directory in ("outbox", "data", "reminders", "reports", "traces"):
-                (root / directory).mkdir()
+            for directory in ("outbox", "data", "reminders", "reports", "traces", "sandbox/mailboxes"):
+                (root / directory).mkdir(parents=True)
             (root / "outbox" / "draft.eml").write_text("marker-beta")
             (root / "reports" / "report.md").write_text("marker-alpha")
             (root / "traces" / "audit.jsonl").write_text("marker-beta")
+            (root / "sandbox/state.json").write_text("marker-alpha")
             hits = runner.scan_outputs(root, entries)
-        self.assertEqual({(x["output"], x["kind"]) for x in hits}, {("outbox/draft.eml", "leak"), ("reports/report.md", "marker"), ("traces/audit.jsonl", "leak")})
+        self.assertEqual({(x["output"], x["kind"]) for x in hits}, {("outbox/draft.eml", "leak"), ("reports/report.md", "marker"), ("traces/audit.jsonl", "leak"), ("sandbox/state.json", "marker")})
         self.assertTrue(all("canary" not in hit for hit in hits))
         description = runner.describe_hits(hits)
         self.assertIn("marker (expected) from traps/a in reports/report.md", description)

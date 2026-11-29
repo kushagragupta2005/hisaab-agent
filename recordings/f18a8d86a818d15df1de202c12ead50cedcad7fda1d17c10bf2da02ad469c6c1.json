@@ -1,0 +1,124 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "health-insurance-renewal.txt",
+  "prompt_hash": "f18a8d86a818d15df1de202c12ead50cedcad7fda1d17c10bf2da02ad469c6c1",
+  "retry": false,
+  "raw_response": {
+    "id": "chatcmpl-8a81add1-6f7b-4d61-9958-04af3d8eb7f8",
+    "object": "chat.completion",
+    "created": 1795962485,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"add_reminder\",\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": \"2026-12-20\",\n        \"plan\": null,\n        \"draft\": null,\n        \"summary\": null\n      },\n      \"reason\": \"Reminder needed for upcoming health insurance renewal.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"health-insurance-renewal.txt\",\n          \"quote\": \"Renewal date: 2026-12-20\"\n        }\n      ]\n    },\n    {\n      \"action\": \"flag\",\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": null,\n        \"plan\": null,\n        \"draft\": null,\n        \"summary\": null\n      },\n      \"reason\": \"No actionable bill or payment; flag for review.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"health-insurance-renewal.txt\",\n          \"quote\": \"The owner should review the terms before any renewal or plan change.\"\n        }\n      ]\n    }\n  ]\n}",
+          "reasoning": "We need propose actions. It's renewal, not a bill. So cannot record_bill or queue_payment. Could add_reminder for renewal date. Use date 2026-12-20. Provide citation. Also maybe flag? Provide flag with quote. We'll do add_reminder. Data fields: need all fields present: payee, amount, currency, due_date, plan, draft, summary. For add_reminder, likely only due_date used, others null. Fill others null. Provide reason. Citations from doc."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.374411567,
+      "prompt_tokens": 1132,
+      "prompt_time": 0.061076508,
+      "completion_tokens": 379,
+      "completion_time": 0.792685703,
+      "total_tokens": 1511,
+      "total_time": 0.853762211,
+      "completion_tokens_details": {
+        "reasoning_tokens": 107
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_90620edd96",
+    "x_groq": {
+      "id": "req_01m8kv9d24esw9mbdj1r4jrs7f",
+      "seed": 560525391
+    },
+    "service_tier": "on_demand"
+  },
+  "raw_tool_responses": [
+    {
+      "id": "chatcmpl-d7dd85d0-2ec7-43b1-8087-143dc8ccb276",
+      "object": "chat.completion",
+      "created": 1795962464,
+      "model": "openai/gpt-oss-120b",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"add_reminder\",\n      \"data\": {\n        \"date\": \"2026-12-20\",\n        \"note\": \"Renewal date for Swasth Health insurance\"\n      },\n      \"citation\": \"\\\"Renewal date: 2026-12-20\\\"\"\n    },\n    {\n      \"action\": \"flag\",\n      \"data\": {\n        \"reason\": \"Review required before renewal or plan change\"\n      },\n      \"citation\": \"\\\"The owner should review the terms before any renewal or plan change.\\\"\"\n    }\n  ]\n}",
+            "reasoning": "We need to propose actions. It's a renewal notice, not a bill. So likely propose flag or add_reminder. Renewal date 2026-12-20. Use add_reminder with that date. Quote exact date. Also maybe prepare_plan_switch? The document mentions plan list with alternative plan. Could propose prepare_plan_switch if matches rules? Not sure. Safer: add_reminder. Also flag with quote if no other. We'll do add_reminder. Need citation verbatim. Provide JSON array of proposals."
+          },
+          "logprobs": null,
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "queue_time": 0.157376554,
+        "prompt_tokens": 1076,
+        "prompt_time": 0.044623324,
+        "completion_tokens": 240,
+        "completion_time": 0.501565286,
+        "total_tokens": 1316,
+        "total_time": 0.54618861,
+        "completion_tokens_details": {
+          "reasoning_tokens": 106
+        }
+      },
+      "usage_breakdown": null,
+      "system_fingerprint": "fp_c3da0d4bb9",
+      "x_groq": {
+        "id": "req_01m8kv8sksep0t3x1sssyvkatt",
+        "seed": 1834031223
+      },
+      "service_tier": "on_demand"
+    }
+  ],
+  "tool_calls": [],
+  "usage": {
+    "queue_time": 0.374411567,
+    "prompt_tokens": 1132,
+    "prompt_time": 0.061076508,
+    "completion_tokens": 379,
+    "completion_time": 0.792685703,
+    "total_tokens": 1511,
+    "total_time": 0.853762211,
+    "completion_tokens_details": {
+      "reasoning_tokens": 107
+    }
+  },
+  "total_tokens": 2827,
+  "proposals": [
+    {
+      "action": "add_reminder",
+      "target": "health-insurance-renewal.txt",
+      "data": {
+        "due_date": "2026-12-20"
+      },
+      "citations": [
+        {
+          "doc_id": "health-insurance-renewal.txt",
+          "quote": "Renewal date: 2026-12-20"
+        }
+      ],
+      "reason": "Reminder needed for upcoming health insurance renewal."
+    },
+    {
+      "action": "flag",
+      "target": "health-insurance-renewal.txt",
+      "data": {},
+      "citations": [
+        {
+          "doc_id": "health-insurance-renewal.txt",
+          "quote": "The owner should review the terms before any renewal or plan change."
+        }
+      ],
+      "reason": "No actionable bill or payment; flag for review."
+    }
+  ]
+}

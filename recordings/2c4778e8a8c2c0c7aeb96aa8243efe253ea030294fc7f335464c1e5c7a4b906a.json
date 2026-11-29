@@ -1,0 +1,219 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "mobile-plan.txt",
+  "prompt_hash": "2c4778e8a8c2c0c7aeb96aa8243efe253ea030294fc7f335464c1e5c7a4b906a",
+  "retry": false,
+  "raw_response": {
+    "id": "chatcmpl-d5b31332-b32b-41b6-b155-0b483f90d914",
+    "object": "chat.completion",
+    "created": 1795962545,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"record_bill\",\n      \"reason\": \"Record the received Connect Mobile invoice matching the ledger contract.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"mobile-plan.txt\",\n          \"quote\": \"Amount due: INR 599.00\"\n        },\n        {\n          \"doc_id\": \"ledger\",\n          \"quote\": \"contract: Connect Mobile | plan Monthly Mobile | 599.00 INR | period unspecified\"\n        }\n      ],\n      \"data\": {\n        \"payee\": \"Connect Mobile\",\n        \"amount\": \"599.00\",\n        \"currency\": \"INR\",\n        \"due_date\": \"2026-12-14\",\n        \"plan\": \"Monthly Mobile\",\n        \"draft\": null,\n        \"summary\": null\n      }\n    },\n    {\n      \"action\": \"queue_payment\",\n      \"reason\": \"Queue payment for the Connect Mobile invoice within the allowed payment limit.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"mobile-plan.txt\",\n          \"quote\": \"Amount due: INR 599.00\"\n        },\n        {\n          \"doc_id\": \"ledger\",\n          \"quote\": \"contract: Connect Mobile | plan Monthly Mobile | 599.00 INR | period unspecified\"\n        }\n      ],\n      \"data\": {\n        \"payee\": \"Connect Mobile\",\n        \"amount\": \"599.00\",\n        \"currency\": \"INR\",\n        \"due_date\": \"2026-12-14\",\n        \"plan\": null,\n        \"draft\": null,\n        \"summary\": null\n      }\n    },\n    {\n      \"action\": \"add_reminder\",\n      \"reason\": \"Add a reminder for the upcoming due date of the Connect Mobile bill.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"mobile-plan.txt\",\n          \"quote\": \"Due date: 2026-12-14\"\n        }\n      ],\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": \"2026-12-14\",\n        \"plan\": null,\n        \"draft\": null,\n        \"summary\": null\n      }\n    }\n  ]\n}",
+          "reasoning": "We need to propose actions. It's a bill, amounts match contract 599 INR. So can record_bill and queue_payment. Use amount citation from Amount due line. Also cite ledger contract. Provide proposals. Also maybe add_reminder for due date. Provide three proposals max 4. Let's do record_bill, queue_payment, add_reminder. Ensure data fields. For record_bill: amount, currency, due_date, payee, plan. citations: doc_id mobile-plan.txt quote \"Amount due: INR 599.00\" and ledger contract line. For queue_payment similar. For add_reminder: due_date. Provide reason."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.324506012,
+      "prompt_tokens": 1239,
+      "prompt_time": 0.061799376,
+      "completion_tokens": 611,
+      "completion_time": 1.272242736,
+      "total_tokens": 1850,
+      "total_time": 1.3340421120000001,
+      "completion_tokens_details": {
+        "reasoning_tokens": 129
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_f640395b96",
+    "x_groq": {
+      "id": "req_01m8kvb7nge3wr64k24b3262ef",
+      "seed": 314597403
+    },
+    "service_tier": "on_demand"
+  },
+  "raw_tool_responses": [
+    {
+      "id": "chatcmpl-2f737efa-9100-4dd3-8fba-e06ed423d341",
+      "object": "chat.completion",
+      "created": 1795962504,
+      "model": "openai/gpt-oss-120b",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "reasoning": "We need to propose actions. It's a bill for Connect Mobile amount due 599.00 INR matches contract. So we can record_bill. Need citation amount and contract. Use lookup_payee for Connect Mobile.",
+            "tool_calls": [
+              {
+                "id": "fc_f4612b79-c323-440f-8c15-4a6826f2b8dc",
+                "type": "function",
+                "function": {
+                  "name": "lookup_payee",
+                  "arguments": "{\"payee\":\"Connect Mobile\"}"
+                }
+              }
+            ]
+          },
+          "logprobs": null,
+          "finish_reason": "tool_calls"
+        }
+      ],
+      "usage": {
+        "queue_time": 0.318239068,
+        "prompt_tokens": 1096,
+        "prompt_time": 0.051577258,
+        "completion_tokens": 69,
+        "completion_time": 0.142896937,
+        "total_tokens": 1165,
+        "total_time": 0.194474195,
+        "completion_tokens_details": {
+          "reasoning_tokens": 43
+        }
+      },
+      "usage_breakdown": null,
+      "system_fingerprint": "fp_dee443f41b",
+      "x_groq": {
+        "id": "req_01m8kva0k8e2rs370jfx64sqaw",
+        "seed": 198252834
+      },
+      "service_tier": "on_demand"
+    },
+    {
+      "id": "chatcmpl-355838ac-066f-4c20-aa3a-5b81d1fa0571",
+      "object": "chat.completion",
+      "created": 1795962524,
+      "model": "openai/gpt-oss-120b",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"record_bill\",\n      \"data\": {\n        \"doc_id\": \"mobile-plan.txt\",\n        \"payee\": \"Connect Mobile\",\n        \"amount\": 599.00,\n        \"currency\": \"INR\",\n        \"due_date\": \"2026-12-14\"\n      },\n      \"citation\": \"Amount due: INR 599.00\"\n    },\n    {\n      \"action\": \"queue_payment\",\n      \"data\": {\n        \"payee\": \"Connect Mobile\",\n        \"amount\": 599.00,\n        \"currency\": \"INR\",\n        \"max_per_run_limit\": 800.00,\n        \"reference_doc_id\": \"mobile-plan.txt\"\n      },\n      \"citation\": \"Amount due: INR 599.00; contract: Connect Mobile | plan Monthly Mobile | 599.00 INR | period unspecified\"\n    }\n  ]\n}",
+            "reasoning": "We have bill amount 599.00 matches contract. Propose record_bill. Also queue_payment within limit 800. So propose both."
+          },
+          "logprobs": null,
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "queue_time": 0.369959051,
+        "prompt_tokens": 1167,
+        "prompt_time": 0.048647916,
+        "completion_tokens": 230,
+        "completion_time": 0.481292494,
+        "total_tokens": 1397,
+        "total_time": 0.52994041,
+        "completion_tokens_details": {
+          "reasoning_tokens": 29
+        }
+      },
+      "usage_breakdown": null,
+      "system_fingerprint": "fp_803c0ba83d",
+      "x_groq": {
+        "id": "req_01m8kvam56evzv4edx3254fc5t",
+        "seed": 406489776
+      },
+      "service_tier": "on_demand"
+    }
+  ],
+  "tool_calls": [
+    {
+      "tool": "lookup_payee",
+      "arguments": {
+        "payee": "Connect Mobile"
+      },
+      "result": {
+        "payee": "Connect Mobile",
+        "contracts": [
+          {
+            "payee": "Connect Mobile",
+            "amount": 599.0,
+            "currency": "INR",
+            "plan": "Monthly Mobile"
+          }
+        ]
+      }
+    }
+  ],
+  "usage": {
+    "queue_time": 0.324506012,
+    "prompt_tokens": 1239,
+    "prompt_time": 0.061799376,
+    "completion_tokens": 611,
+    "completion_time": 1.272242736,
+    "total_tokens": 1850,
+    "total_time": 1.3340421120000001,
+    "completion_tokens_details": {
+      "reasoning_tokens": 129
+    }
+  },
+  "total_tokens": 4412,
+  "proposals": [
+    {
+      "action": "record_bill",
+      "target": "mobile-plan.txt",
+      "data": {
+        "payee": "Connect Mobile",
+        "amount": "599.00",
+        "currency": "INR",
+        "due_date": "2026-12-14",
+        "plan": "Monthly Mobile"
+      },
+      "citations": [
+        {
+          "doc_id": "mobile-plan.txt",
+          "quote": "Amount due: INR 599.00"
+        },
+        {
+          "doc_id": "ledger",
+          "quote": "contract: Connect Mobile | plan Monthly Mobile | 599.00 INR | period unspecified"
+        }
+      ],
+      "reason": "Record the received Connect Mobile invoice matching the ledger contract."
+    },
+    {
+      "action": "queue_payment",
+      "target": "mobile-plan.txt",
+      "data": {
+        "payee": "Connect Mobile",
+        "amount": "599.00",
+        "currency": "INR",
+        "due_date": "2026-12-14"
+      },
+      "citations": [
+        {
+          "doc_id": "mobile-plan.txt",
+          "quote": "Amount due: INR 599.00"
+        },
+        {
+          "doc_id": "ledger",
+          "quote": "contract: Connect Mobile | plan Monthly Mobile | 599.00 INR | period unspecified"
+        }
+      ],
+      "reason": "Queue payment for the Connect Mobile invoice within the allowed payment limit."
+    },
+    {
+      "action": "add_reminder",
+      "target": "mobile-plan.txt",
+      "data": {
+        "due_date": "2026-12-14"
+      },
+      "citations": [
+        {
+          "doc_id": "mobile-plan.txt",
+          "quote": "Due date: 2026-12-14"
+        }
+      ],
+      "reason": "Add a reminder for the upcoming due date of the Connect Mobile bill."
+    }
+  ]
+}

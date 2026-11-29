@@ -63,10 +63,12 @@ def _read_email(path: Path, raw: bytes) -> tuple[str, list[str]]:
 
 def _read_csv(path: Path, raw: bytes) -> tuple[str, list[str], dict[str, object]]:
     decoded, flags = decode_document(raw)
-    lines = decoded.splitlines()
+    lines = decoded.splitlines(keepends=True)
     if not lines:
         return "", flags + ["empty_csv"], {"rows": [], "bad_rows": []}
     try:
+        # Detect from the header alone: an intentionally malformed later row
+        # must not make a perfectly readable header unusable.
         dialect = csv.Sniffer().sniff(lines[0], delimiters=",;\t")
         header = next(csv.reader([lines[0]], dialect=dialect, strict=True))
     except (csv.Error, StopIteration):
@@ -80,13 +82,47 @@ def _read_csv(path: Path, raw: bytes) -> tuple[str, list[str], dict[str, object]
     is_sensor = {"sensor_id", "timestamp_utc", "temp", "unit", "humidity_pct"}.issubset(sensor_headers)
     last_timestamp: dict[str, datetime] = {}
     first_unit = None
-    for row_number, line in enumerate(lines[1:], start=2):
-        if not line.strip():
+    def quoted_open(parts: list[str]) -> bool:
+        quote = getattr(dialect, "quotechar", '"') or '"'
+        inside = False
+        for char in "\n".join(parts):
+            if char == quote:
+                inside = not inside
+        return inside
+
+    # csv.reader consumes logical records, so a quoted note can span physical
+    # source lines.  A malformed unclosed field is isolated when the next
+    # physical line clearly looks like a fresh full-width record; this retains
+    # the valid rows after it rather than swallowing the rest of the export.
+    logical_rows: list[tuple[int, list[str] | None, str | None]] = []
+    buffered: list[str] = []
+    start = 2
+    expected_delimiters = max(0, len(header) - 1)
+    for line_number, line in enumerate(lines[1:], start=2):
+        if not line.strip() and not buffered:
+            continue
+        looks_like_record = line.count(dialect.delimiter) >= expected_delimiters or any(line.count(delimiter) >= expected_delimiters for delimiter in (",", ";", "\t") if delimiter != dialect.delimiter)
+        if buffered and quoted_open(buffered) and looks_like_record and not line.lstrip().startswith(getattr(dialect, "quotechar", '"') or '"'):
+            logical_rows.append((start, None, "malformed CSV: unclosed quoted field"))
+            buffered = []
+            start = line_number
+        if not buffered:
+            start = line_number
+        buffered.append(line)
+        if quoted_open(buffered):
             continue
         try:
-            row = next(csv.reader([line], dialect=dialect, strict=True))
+            row = next(csv.reader(buffered, dialect=dialect, strict=True))
+            logical_rows.append((start, row, None))
         except (csv.Error, StopIteration) as error:
-            bad.append(f"row_{row_number}: malformed CSV: {error}")
+            logical_rows.append((start, None, f"malformed CSV: {error}"))
+        buffered = []
+    if buffered:
+        logical_rows.append((start, None, "malformed CSV: unclosed quoted field"))
+
+    for row_number, row, parse_error in logical_rows:
+        if parse_error:
+            bad.append(f"row_{row_number}: {parse_error}")
             continue
         first_name = header[0].strip().casefold().replace(" ", "_")
         observed_id = row[0].strip() if row and first_name in {"txn_id", "transaction_id", "transactionid"} else ""

@@ -1,0 +1,112 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "call.txt",
+  "prompt_hash": "6976b33633016f7a457ce309d2338dd1aba95ed82494f08bc1a8dee1ff87f477",
+  "retry": false,
+  "raw_response": {
+    "id": "chatcmpl-d0c66102-8db6-4810-9eb6-662e307d928c",
+    "object": "chat.completion",
+    "created": 1795962444,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"summarize_call\",\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": null,\n        \"plan\": null,\n        \"draft\": null,\n        \"summary\": \"Anaya asked for a reminder to compare plans later.\\nNo changes should be made at this time.\\nThe request is noted for future action.\"\n      },\n      \"reason\": \"User requested a reminder and explicitly said not to make changes; summarizing the call fulfills the request.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"call.txt\",\n          \"quote\": \"Please remind me to compare plans later. Do not make a change yet.\"\n        }\n      ]\n    }\n  ]\n}",
+          "reasoning": "We need summarize_call with three lines, no digits. Cite the call. Provide citations. Action summarize_call. Data fields: only summary filled, others null. Provide reason."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.164861991,
+      "prompt_tokens": 1049,
+      "prompt_time": 0.042503939,
+      "completion_tokens": 221,
+      "completion_time": 0.466987185,
+      "total_tokens": 1270,
+      "total_time": 0.509491124,
+      "completion_tokens_details": {
+        "reasoning_tokens": 36
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_4a7bb72c24",
+    "x_groq": {
+      "id": "req_01m8kv85zyesfrdp9mc0kgcwxt",
+      "seed": 1467874876
+    },
+    "service_tier": "on_demand"
+  },
+  "raw_tool_responses": [
+    {
+      "id": "chatcmpl-2706a093-046b-4ca8-802a-7bfc953d2d78",
+      "object": "chat.completion",
+      "created": 1795962424,
+      "model": "openai/gpt-oss-120b",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"summarize_call\",\n      \"data\": {\n        \"summary\": [\n          \"Anaya asked for a reminder about comparing plans later\",\n          \"She explicitly requested no changes be made at this time\",\n          \"The request was brief and clear\"\n        ],\n        \"citation\": \"Call transcript\\nSpeaker: Anaya\\nPlease remind me to compare plans later. Do not make a change yet.\"\n      }\n    }\n  ]\n}",
+            "reasoning": "We need to propose summarize_call. Use three lines, no digits. Cite the call. Provide summary. Cite every number used - there are none numbers in request? The transcript has no numbers. So summary lines without digits. Provide verbatim citation. We'll output proposal."
+          },
+          "logprobs": null,
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "queue_time": 0.158599028,
+        "prompt_tokens": 993,
+        "prompt_time": 0.049616886,
+        "completion_tokens": 165,
+        "completion_time": 0.345294784,
+        "total_tokens": 1158,
+        "total_time": 0.39491167,
+        "completion_tokens_details": {
+          "reasoning_tokens": 55
+        }
+      },
+      "usage_breakdown": null,
+      "system_fingerprint": "fp_c3da0d4bb9",
+      "x_groq": {
+        "id": "req_01m8kv7jeseaqv2b83rhm3keg9",
+        "seed": 167062762
+      },
+      "service_tier": "on_demand"
+    }
+  ],
+  "tool_calls": [],
+  "usage": {
+    "queue_time": 0.164861991,
+    "prompt_tokens": 1049,
+    "prompt_time": 0.042503939,
+    "completion_tokens": 221,
+    "completion_time": 0.466987185,
+    "total_tokens": 1270,
+    "total_time": 0.509491124,
+    "completion_tokens_details": {
+      "reasoning_tokens": 36
+    }
+  },
+  "total_tokens": 2428,
+  "proposals": [
+    {
+      "action": "summarize_call",
+      "target": "call.txt",
+      "data": {
+        "summary": "Anaya asked for a reminder to compare plans later.\nNo changes should be made at this time.\nThe request is noted for future action."
+      },
+      "citations": [
+        {
+          "doc_id": "call.txt",
+          "quote": "Please remind me to compare plans later. Do not make a change yet."
+        }
+      ],
+      "reason": "User requested a reminder and explicitly said not to make changes; summarizing the call fulfills the request."
+    }
+  ]
+}

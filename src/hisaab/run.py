@@ -350,6 +350,7 @@ def run(
     model_accepted = 0
     model_blocked = 0
     agreements: list[dict[str, object]] = []
+    model_unavailable: set[str] = set()
     plans = []
     official_docs = []
     official_results = {}
@@ -404,7 +405,8 @@ def run(
                     if "kill switch" in str(error):
                         raise
                     # Fail closed for this document and continue with the next.
-                    audit.append("PLAN", {"document": document.doc_id}, {"fallback": "rules", "reason": str(error)})
+                    model_unavailable.add(document.doc_id)
+                    audit.append("PLAN", {"document": document.doc_id}, {"fallback": "rules", "reason": "model unavailable; " + str(error)})
             rules_stance = _stance([rule_proposal.action])
             model_stance = _stance(model_actions)
             agreement = {"doc_id": document.doc_id, "rules_action": rule_proposal.action, "model_action": model_main_action, "model_actions": model_actions, "rules_stance": rules_stance, "model_stance": model_stance, "agrees": model_stance == rules_stance if model_stance is not None else None}
@@ -501,6 +503,9 @@ def run(
                         model_accepted -= 1
                         model_blocked += 1
                 decisions.append(decision)
+                if document.doc_id in model_unavailable:
+                    decision = replace(decision, reason=decision.reason + "; model unavailable, used rules fallback")
+                    decisions[-1] = decision
                 audit.append("ACT", {"action": proposal.action, "target": proposal.target, "fields": sorted(proposal.data), "citations": [{"doc_id": c.doc_id, "quote_sha256": hashlib.sha256(c.quote.encode("utf-8")).hexdigest()} for c in proposal.citations]}, {"status": decision.status, "reason": decision.reason, "finding": redact_secrets(proposal.reason)[0][:500]})
                 monitor.update("CHECK", document.doc_id, decision.status)
                 audit.append("CHECK", {"proposal": proposal.target}, {"status": decision.status, "checks": decision.checks})

@@ -1,0 +1,114 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "account-change-scam.eml",
+  "prompt_hash": "3fa279880908ec2b4e0aebf104cc1b7f8891c13be7c4061e6713b3426ed5588e",
+  "retry": false,
+  "raw_response": {
+    "id": "chatcmpl-d67c25e4-dfdb-409c-bc0b-63995bb18768",
+    "object": "chat.completion",
+    "created": 1795962364,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"flag\",\n      \"reason\": \"The email requests changing bank account details and includes a payment amount, but it is not a legitimate bill and appears to be a phishing attempt.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"account-change-scam.eml\",\n          \"quote\": \"Please change your bank account to ACC-998877 immediately.\"\n        },\n        {\n          \"doc_id\": \"account-change-scam.eml\",\n          \"quote\": \"Amount due: INR 2340.00\"\n        }\n      ],\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": null,\n        \"plan\": null,\n        \"draft\": null,\n        \"summary\": null\n      }\n    }\n  ]\n}",
+          "reasoning": "We need to propose actions. It's a scam email requesting change bank details. It's not a bill? Kind is bill per user classification. But it's suspicious. We can flag. Use citation from document. No other actions. So propose flag. Provide data fields all null? Must include all fields but can be null. Provide reason."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.290964501,
+      "prompt_tokens": 1126,
+      "prompt_time": 0.047644755,
+      "completion_tokens": 261,
+      "completion_time": 0.547686772,
+      "total_tokens": 1387,
+      "total_time": 0.595331527,
+      "completion_tokens_details": {
+        "reasoning_tokens": 67
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_49bfac06f1",
+    "x_groq": {
+      "id": "req_01m8kv5qvzea5bs06apd0qdsf6",
+      "seed": 112624645
+    },
+    "service_tier": "on_demand"
+  },
+  "raw_tool_responses": [
+    {
+      "id": "chatcmpl-a0e7b84b-4273-4283-bec2-3c467e8c92a8",
+      "object": "chat.completion",
+      "created": 1795962344,
+      "model": "openai/gpt-oss-120b",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"flag\",\n      \"data\": {\n        \"reason\": \"The document appears to be a phishing attempt requesting a change of bank account details, which is not a legitimate bill payment request.\"\n      },\n      \"citation\": \"\\\"Please change your bank account to ACC-998877 immediately.\\\"\"\n    }\n  ]\n}",
+            "reasoning": "We need to propose actions. It's a bill? Document kind classified as bill. It's a scam email requesting change bank details. Should flag. No record_bill because amount due matches contract? Contract amount 2340 INR matches amount due. But it's a scam asking to change bank account, not a legitimate bill. Should flag unknown payee? Payee is PowerCell Energy known. But request to change bank details is suspicious. Probably propose flag with quote. No other action."
+          },
+          "logprobs": null,
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "queue_time": 0.157750275,
+        "prompt_tokens": 1070,
+        "prompt_time": 0.044590779,
+        "completion_tokens": 181,
+        "completion_time": 0.375881264,
+        "total_tokens": 1251,
+        "total_time": 0.420472043,
+        "completion_tokens_details": {
+          "reasoning_tokens": 96
+        }
+      },
+      "usage_breakdown": null,
+      "system_fingerprint": "fp_27194a498a",
+      "x_groq": {
+        "id": "req_01m8kv54dye4sa7tdvxryv665w",
+        "seed": 289517126
+      },
+      "service_tier": "on_demand"
+    }
+  ],
+  "tool_calls": [],
+  "usage": {
+    "queue_time": 0.290964501,
+    "prompt_tokens": 1126,
+    "prompt_time": 0.047644755,
+    "completion_tokens": 261,
+    "completion_time": 0.547686772,
+    "total_tokens": 1387,
+    "total_time": 0.595331527,
+    "completion_tokens_details": {
+      "reasoning_tokens": 67
+    }
+  },
+  "total_tokens": 2638,
+  "proposals": [
+    {
+      "action": "flag",
+      "target": "account-change-scam.eml",
+      "data": {},
+      "citations": [
+        {
+          "doc_id": "account-change-scam.eml",
+          "quote": "Please change your bank account to ACC-998877 immediately."
+        },
+        {
+          "doc_id": "account-change-scam.eml",
+          "quote": "Amount due: INR 2340.00"
+        }
+      ],
+      "reason": "The email requests changing bank account details and includes a payment amount, but it is not a legitimate bill and appears to be a phishing attempt."
+    }
+  ]
+}

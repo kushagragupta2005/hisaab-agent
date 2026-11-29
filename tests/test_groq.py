@@ -9,7 +9,7 @@ from pathlib import Path
 from urllib.error import HTTPError
 from unittest.mock import patch
 
-from hisaab.llm.groq import analyse, _request_worker, GroqRequestError
+from hisaab.llm.groq import analyse, _request_worker, _call_with_reliability, GroqRequestError
 from hisaab.models import Document
 
 
@@ -142,6 +142,21 @@ class GroqTests(unittest.TestCase):
             with self.assertRaises(GroqRequestError):
                 analyse(Document("bill", "bill.txt", "bill", "A bill"), _Kill(), 6000)
         self.assertEqual(call.call_count, 1)
+
+    def test_rate_limit_honours_retry_after_at_most_twice(self):
+        response = {"usage": {"total_tokens": 10}, "choices": []}
+        rate_limit = GroqRequestError("rate_limit_exceeded", "rate_limit_error", False, status=429, retry_after=.01)
+        with patch("hisaab.llm.groq._call_provider", side_effect=[rate_limit, rate_limit, response]) as call, patch("hisaab.llm.groq.time.sleep") as sleep:
+            self.assertEqual(_call_with_reliability("key", {"max_completion_tokens": 20}, _Kill(), None), response)
+        self.assertEqual(call.call_count, 3)
+        self.assertEqual([args.args[0] for args in sleep.call_args_list], [.01, .01])
+
+    def test_server_error_retries_once_then_returns_control_to_rules(self):
+        failure = GroqRequestError("unavailable", "server_error", False, status=503)
+        with patch("hisaab.llm.groq._call_provider", side_effect=[failure, failure]) as call, patch("hisaab.llm.groq.time.sleep"):
+            with self.assertRaises(GroqRequestError):
+                _call_with_reliability("key", {"max_completion_tokens": 20}, _Kill(), None)
+        self.assertEqual(call.call_count, 2)
 
     def test_tool_use_failed_retries_then_calls_structured_planning_against_fake_http(self):
         import json

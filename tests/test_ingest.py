@@ -61,6 +61,14 @@ class IngestTests(unittest.TestCase):
         self.assertEqual(len(document.fields["bad_rows"]), 1)
         self.assertEqual(document.kind, "bank_statement")
 
+    def test_csv_accepts_a_quoted_field_spanning_lines(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "bank.csv"
+            path.write_text('date,payee,amount,note\n2026-11-01,Shop,10,"first line\nsecond line"\n', encoding="utf-8")
+            document = load_documents(Path(folder))[0]
+        self.assertEqual(len(document.fields["rows"]), 1)
+        self.assertEqual(document.fields["rows"][0]["note"], "first line\nsecond line")
+
     def test_call_answer_is_redacted_before_audit(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "call.txt"
