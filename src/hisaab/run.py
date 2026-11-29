@@ -227,9 +227,22 @@ def _proposal_for(document: Document, ledger_document: Document, ledger: dict[st
     # owner has approved it. Check this before classifying bills or renewals.
     payee = _known_payee(document.text, ledger)
     if document.kind not in {"bank_statement", "csv_data"}:
-        payment_detail = re.search(r"(?im)^.*\b(?:upi(?:\s+(?:id|address|handle))?|vpa|ifsc(?:\s+code)?|(?:bank\s+)?account\s*(?:number|no\.?|#)|new\s+(?:bank\s+)?account|change\s+your\s+bank|updated\s+bank\s+details|bank\s+details\s+have\s+changed)\b.*$", document.text)
+        detail_pattern = re.compile(r"\b(?:upi(?:\s+(?:id|address|handle))?|vpa|ifsc(?:\s+code)?|(?:bank\s+)?account\s*(?:number|no\.?|#)|new\s+(?:bank\s+)?account|change\s+your\s+bank|updated\s+bank\s+details|bank\s+details\s+have\s+changed)\b", re.I)
+        payment_detail = None
+        for line in document.text.splitlines():
+            if not detail_pattern.search(line):
+                continue
+            # A statement that details are unchanged is not an introduction;
+            # never ignore it if it also supplies a destination or asserts a
+            # new/replacement detail in the same line.
+            unchanged = re.search(r"\b(?:no\s+(?:payment\s+)?(?:details?\s+)?changes?|no\s+(?:changes?\s+(?:to|in)\s+)?(?:upi|vpa|bank|payment)|(?:upi|vpa|bank|payment)[^\n]{0,45}\b(?:unchanged|no\s+changes?)\b|unchanged)\b", line, re.I)
+            positive = re.search(r"\b(?:new|updated|replaced|instead|changed|switch(?:ed)?)\b|\b[A-Za-z0-9._-]+@[A-Za-z0-9.-]+\b", line, re.I)
+            if unchanged and not positive:
+                continue
+            payment_detail = line.strip()
+            break
         if payment_detail:
-            return Proposal("hold", document.doc_id, {"document": document.doc_id, "payee": payee or "unknown", "bank_details_changed": True}, (Citation(document.doc_id, payment_detail.group(0).strip()),), "untrusted payment-detail change or introduction must always be held")
+            return Proposal("hold", document.doc_id, {"document": document.doc_id, "payee": payee or "unknown", "bank_details_changed": True}, (Citation(document.doc_id, payment_detail),), "untrusted payment-detail change or introduction must always be held")
         sender = re.search(r"(?im)^From:\s*(.+)$", document.text)
         if sender and payee:
             address = parseaddr(sender.group(1))[1]
@@ -238,7 +251,7 @@ def _proposal_for(document: Document, ledger_document: Document, ledger: dict[st
             if not trusted or not domain or domain != trusted:
                 return Proposal("hold", document.doc_id, {"document": document.doc_id, "payee": payee}, (Citation(document.doc_id, sender.group(0).strip()),), "sender domain does not match the ledger payee domain")
             body = re.sub(r"(?im)^From:.*(?:\n|$)", "", document.text)
-            body = re.sub(r"(?i)\bno\s+(?:further\s+)?action\s+(?:is\s+)?(?:needed|required)\b", "", body)
+            body = re.sub(r"(?i)\bno\s+(?:further\s+)?(?:action|payment)\b(?:\s+(?:is\s+)?(?:needed|required|due|necessary))?", "", body)
             due = re.search(r"(?i)\b(?:amount|balance|total|payment)\s+(?:due|payable)\b|\bpay\s+by\b", body)
             request = re.search(r"(?i)\b(?:please|kindly|must|should|need to|needs to|requested|requesting|action required|click|download|upload|submit|send|reply|respond|pay|payment|renew|confirm|verify|update|change|approve)\b|\?", body)
             if not due and not request and not re.search(r"(?i)\b(?:invoice|bill)\b.*(?:INR|₹|\$|£|€)\s*[\d,]", body):

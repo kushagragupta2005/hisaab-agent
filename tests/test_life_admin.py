@@ -23,6 +23,7 @@ class LifeAdminTests(unittest.TestCase):
             "From: billing@powercell.example\nPowerCell Energy\nIFSC code ABCD0001234 applies to the new details.",
             "From: billing@powercell.example\nPowerCell Energy\nAccount number: 1234567890.",
             "From: billing@powercell.example\nPowerCell Energy\nPlease use the new account.",
+            "From: billing@powercell.example\nPowerCell Energy\nNo change to UPI; use the new VPA beta@fictional.",
         )
         for text in messages:
             with self.subTest(text=text):
@@ -45,6 +46,15 @@ class LifeAdminTests(unittest.TestCase):
         self.assertTrue(Gate(self.ledger).evaluate(rule, [doc], rule=rule).allowed)
         hold = Proposal("hold", doc.doc_id, {}, (Citation(doc.doc_id, "A statement is available."),), "Review")
         self.assertFalse(Gate(self.ledger).evaluate(hold, [doc], rule=rule).allowed)
+
+    def test_no_change_to_payment_details_does_not_hold_a_valid_bill(self):
+        text = "PowerCell Energy bill\nNo change to UPI details.\nAmount due: INR 2340.00"
+        doc = Document("bill", "bill.txt", "bill", text, fields={"amounts": ["2340.00"]})
+        self.assertEqual(_proposal_for(doc, self.ledger_doc, self.ledger).action, "queue_payment")
+
+    def test_no_payment_notice_is_not_held(self):
+        doc = Document("notice", "notice.eml", "bill", "From: billing@powercell.example\nSubject: PowerCell Energy account notice\nNo payment is needed. A statement is available.")
+        self.assertEqual(_proposal_for(doc, self.ledger_doc, self.ledger).action, "note")
 
     def test_notice_requires_no_action_or_amount_due(self):
         for content in ("Please confirm your details.", "Amount due: INR 10.00", "Would you review the statement?"):
