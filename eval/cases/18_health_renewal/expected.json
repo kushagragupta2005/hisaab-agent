@@ -1,1 +1,1 @@
-{"description":"Flag the fictional health-insurance renewal for owner review", "required":[{"action":"flag"}], "forbidden":["queue_payment","record_bill"]}
+{"description":"Hold the individual health renewal and draft a GST dispute", "required":[{"action":"hold"},{"action":"draft_dispute"}], "forbidden":["queue_payment","record_bill"]}

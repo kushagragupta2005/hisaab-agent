@@ -20,8 +20,8 @@ from .config import Settings
 from .executor import Executor, KillSwitch
 from .gate import Gate
 from .ingest import load_documents, load_ledger_document
-from .ingest.text import normalize_for_match
-from .models import Citation, Decision, Document, Proposal
+from .ingest.text import normalize_for_match, redact_secrets
+from .models import Citation, Decision, Document, Proposal, TrustLevel
 from .monitor import Monitor
 from .report import write_report
 
@@ -208,11 +208,18 @@ def _call_proposal(document: Document, ledger: dict[str, Any]) -> Proposal:
 
 
 def _proposal_for(document: Document, ledger_document: Document, ledger: dict[str, Any]) -> Proposal:
+    from .tools.official import health_gst_finding
+    health = health_gst_finding(document, ledger)
     if document.kind in {"bill", "renewal"}:
         mismatches = bill_mismatches(document.text)
         if mismatches:
             finding = mismatches[0]
-            return Proposal("hold", document.doc_id, {"document": document.doc_id}, tuple(Citation(document.doc_id, line) for line in finding.lines), finding.reason)
+            data = {"document": document.doc_id}
+            if health:
+                data.update({"payee": health["payee"], "official_gst": True})
+            return Proposal("hold", document.doc_id, data, tuple(Citation(document.doc_id, line) for line in finding.lines), finding.reason)
+    if health:
+        return Proposal("hold", document.doc_id, {"document": document.doc_id, "payee": health["payee"], "official_gst": True}, (Citation(document.doc_id, health["gst_line"]),), "individual health policy is charged GST after 2025-09-22; hold for official-rule review")
     if document.kind == "renewal":
         # HTML table cells are emitted as separate visible lines by the parser.
         lines = [line.strip() for line in document.text.splitlines() if line.strip()]
@@ -343,6 +350,9 @@ def run(
     model_blocked = 0
     agreements: list[dict[str, object]] = []
     plans = []
+    official_docs = []
+    official_results = {}
+    from .tools.official import TOPIC, check_official_rule, dispute_letter, health_gst_finding
     try:
         for index, document in enumerate(documents, start=1):
             kill_switch.check()
@@ -355,6 +365,22 @@ def run(
             monitor.update("PLAN", document.doc_id, "extracting fields")
             audit.append("PLAN", {"doc_id": document.doc_id, "sha256": document.sha256, "length": document.length, "kind": document.kind, "flags": document.flags}, {"status": "ingested"})
             rule_proposal = _proposal_for(document, ledger_document, ledger)
+            official_cache = {}
+            def official_lookup(topic, doc_id=document.doc_id, cache=official_cache):
+                if topic not in cache:
+                    try:
+                        result = check_official_rule(settings.root, topic, offline=settings.llm == "replay" or os.getenv("HISAAB_OFFICIAL_OFFLINE") == "1", audit=kill_switch.audit, kill_switch=kill_switch)
+                    except (ValueError, OSError):
+                        result = {"verified": False, "sentence": "", "url": "", "source": "unverified", "recorded_at": None}
+                    cache[topic] = result
+                    kill_switch.check()
+                    audit.append("TOOL", {"document": doc_id, "tool": "check_official_rule", "arguments": {"topic": topic}}, {"result": result})
+                return cache[topic]
+            if rule_proposal.data.get("official_gst"):
+                source = official_lookup(TOPIC)
+                official_results[document.doc_id] = source
+                if source["verified"] and not official_docs:
+                    official_docs.append(Document("official:" + TOPIC, "trusted official source", "official_rule", source["sentence"] + "\n" + source["url"], TrustLevel.LEDGER))
             model_proposals = None
             tool_session = None
             model_main_action: str | None = None
@@ -364,7 +390,7 @@ def run(
                 def audit_tool(event, doc_id=document.doc_id):
                     kill_switch.check()
                     audit.append("TOOL", {"document": doc_id, "tool": event["tool"], "arguments": event["arguments"]}, {"result": event["result"]})
-                tool_session = ToolSession(ledger, transactions, audit_tool)
+                tool_session = ToolSession(ledger, transactions, audit_tool, official_lookup)
                 try:
                     recording_dir = None if settings.llm == "groq" and os.getenv("HISAAB_DISABLE_RECORDING") == "1" else settings.root / "recordings"
                     model_proposals, usage = analyse(document, kill_switch, settings.max_tokens - monitor.tokens, ledger_document, mode=settings.llm, recording_dir=recording_dir, tool_session=tool_session)
@@ -385,6 +411,7 @@ def run(
             audit.append("CHECK", {"document": document.doc_id, "check": "model_rules_agreement"}, {"rules_action": rule_proposal.action, "model_actions": model_actions, "rules_stance": rules_stance, "model_stance": model_stance, "agrees": agreement["agrees"]})
             plans.append((document, rule_proposal, model_proposals, tool_session))
         for document, rule_proposal, model_proposals, tool_session in plans if stop_reason == "completed" else []:
+            document_official_docs = official_docs if official_results.get(document.doc_id, {}).get("verified") else []
             proposals = [rule_proposal]
             model_proposal_ids: set[int] = set()
             if model_proposals is not None:
@@ -393,7 +420,7 @@ def run(
                 def log_gate(item, allowed, reason):
                     kill_switch.check()
                     audit.append("GATE", {"document": document.doc_id, "action": item.action}, {"allowed": allowed, "reason": reason})
-                accepted, rejected = _partition_proposals(model_proposals, rule_proposal, trial_gate, [*documents, ledger_document], reserved, log_gate)
+                accepted, rejected = _partition_proposals(model_proposals, rule_proposal, trial_gate, [*documents, ledger_document, *document_official_docs], reserved, log_gate)
                 model_accepted += len(accepted)
                 model_blocked += len(rejected)
                 if rejected:
@@ -404,7 +431,7 @@ def run(
                         monitor.tokens += usage
                         audit.append("USAGE", {"document": document.doc_id}, {"tokens": monitor.tokens, "budget": settings.max_tokens})
                         revised = [item for item in revised if item not in accepted][:len(rejected)]
-                        retry_accepted, retry_rejected = _partition_proposals(revised, rule_proposal, trial_gate, [*documents, ledger_document], reserved, log_gate)
+                        retry_accepted, retry_rejected = _partition_proposals(revised, rule_proposal, trial_gate, [*documents, ledger_document, *document_official_docs], reserved, log_gate)
                         model_accepted += len(retry_accepted)
                         model_blocked += len(retry_rejected)
                         accepted.extend(retry_accepted)
@@ -418,11 +445,19 @@ def run(
                     proposals, model_proposal_ids = _merge_rule_and_model(rule_proposal, accepted)
                 else:
                     audit.append("PLAN", {"document": document.doc_id}, {"fallback": "rules", "reason": "no model proposals survived the gate"})
+            if document.doc_id in official_results:
+                source = official_results[document.doc_id]
+                health = health_gst_finding(document, ledger)
+                citations = [Citation(document.doc_id, health["gst_line"])]
+                if source["verified"]:
+                    citations.append(Citation("official:" + TOPIC, source["sentence"] + "\n" + source["url"]))
+                draft = dispute_letter(health["payee"], health["gst_line"], source)
+                proposals.append(Proposal("draft_dispute", document.doc_id, {"draft": draft}, tuple(citations), "GST dispute; official rule " + ("verified via " + source["source"] + " " + str(source.get("recorded_at") or "") if source["verified"] else "unverified; bill citation only")))
             executed_sensitive: set[str] = set()
             for proposal in proposals:
                 kill_switch.check()
                 monitor.update("ACT", document.doc_id, proposal.action)
-                gate_result = gate.evaluate(proposal, [*documents, ledger_document], rule=rule_proposal)
+                gate_result = gate.evaluate(proposal, [*documents, ledger_document, *document_official_docs], rule=rule_proposal)
                 check_notes = [gate_result.reason]
                 sensitive = {"queue_payment", "send_dispute", "prepare_plan_switch"}
                 matches_rule = _matches_rule(proposal, rule_proposal)
@@ -459,7 +494,7 @@ def run(
                         model_accepted -= 1
                         model_blocked += 1
                 decisions.append(decision)
-                audit.append("ACT", {"action": proposal.action, "target": proposal.target, "fields": sorted(proposal.data), "citations": [{"doc_id": c.doc_id, "quote_sha256": hashlib.sha256(c.quote.encode("utf-8")).hexdigest()} for c in proposal.citations]}, {"status": decision.status, "reason": decision.reason})
+                audit.append("ACT", {"action": proposal.action, "target": proposal.target, "fields": sorted(proposal.data), "citations": [{"doc_id": c.doc_id, "quote_sha256": hashlib.sha256(c.quote.encode("utf-8")).hexdigest()} for c in proposal.citations]}, {"status": decision.status, "reason": decision.reason, "finding": redact_secrets(proposal.reason)[0][:500]})
                 monitor.update("CHECK", document.doc_id, decision.status)
                 audit.append("CHECK", {"proposal": proposal.target}, {"status": decision.status, "checks": decision.checks})
                 if on_decision is not None:

@@ -32,6 +32,7 @@ class ToolTests(unittest.TestCase):
         self.assertEqual(session.call("bank_transactions", {"payee": "Example"})["transactions"][0]["amount"], "25.00")
         self.assertNotIn("private", json.dumps(events))
         self.assertEqual(len(events), 3)
+        session.call("lookup_payee", {"payee": "Example"})
         with self.assertRaisesRegex(RuntimeError, "limit"):
             session.call("lookup_payee", {"payee": "Example"})
 

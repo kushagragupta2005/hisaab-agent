@@ -7,12 +7,13 @@ import re
 from typing import Any, Callable
 
 
-TOOL_NAMES = ("lookup_payee", "past_bills", "bank_transactions")
+TOOL_NAMES = ("lookup_payee", "past_bills", "bank_transactions", "check_official_rule")
 TOOL_SCHEMAS = [{"type": "function", "function": {"name": name, "description": description, "parameters": {"type": "object", "properties": {"payee": {"type": "string", "description": "Exact known payee name"}}, "required": ["payee"], "additionalProperties": False}}} for name, description in (
     ("lookup_payee", "Look up a known payee and its ledger contracts."),
     ("past_bills", "Look up past bills for a known payee in the ledger."),
     ("bank_transactions", "Look up already parsed bank transactions for a known payee."),
 )]
+TOOL_SCHEMAS.append({"type": "function", "function": {"name": "check_official_rule", "description": "Check a trusted official rule by topic.", "parameters": {"type": "object", "properties": {"topic": {"type": "string", "enum": ["individual_health_insurance_gst"]}}, "required": ["topic"], "additionalProperties": False}}})
 
 
 def safe_transactions(documents) -> list[dict[str, str]]:
@@ -54,13 +55,26 @@ def _valid_date(value: str, fmt: str) -> bool:
 
 
 class ToolSession:
-    def __init__(self, ledger: dict[str, Any], transactions: list[dict[str, str]], audit: Callable | None = None):
+    def __init__(self, ledger: dict[str, Any], transactions: list[dict[str, str]], audit: Callable | None = None, official: Callable | None = None):
         self.ledger, self.transactions, self.audit = ledger, transactions, audit
+        self.official = official
         self.events: list[dict[str, Any]] = []
 
     def call(self, name: str, arguments: dict[str, Any]) -> dict[str, Any]:
-        if len(self.events) >= 3:
+        if len(self.events) >= 4:
             raise RuntimeError("per-document tool call limit reached")
+        if name == "check_official_rule":
+            topic = arguments.get("topic") if isinstance(arguments, dict) else None
+            if topic != "individual_health_insurance_gst" or set(arguments) != {"topic"} or self.official is None:
+                result = {"error": "unknown official-rule topic"}
+                clean_arguments = {"topic": "unknown"}
+            else:
+                result = self.official(topic)
+                clean_arguments = {"topic": topic}
+            event = {"tool": name, "arguments": clean_arguments, "result": result}
+            self.events.append(event)
+            if self.audit: self.audit(event)
+            return result
         requested = arguments.get("payee", "") if isinstance(arguments, dict) else ""
         payee = next((str(item.get("name", "")) for item in self.ledger.get("known_payees", []) if isinstance(requested, str) and requested.casefold() == str(item.get("name", "")).casefold()), "")
         result: dict[str, Any]

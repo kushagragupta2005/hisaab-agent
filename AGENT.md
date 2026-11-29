@@ -21,16 +21,17 @@ The sandbox is unauthenticated and accepts fake requests from local processes; t
 | `lookup_payee` | Known payees and contracts from the loaded ledger | Its result is appended to the run audit | None | [llm/tools.py:61](src/hisaab/llm/tools.py#L61) |
 | `past_bills` | Ledger past bills for a known payee | Its result is appended to the run audit | None | [llm/tools.py:61](src/hisaab/llm/tools.py#L61) |
 | `bank_transactions` | Parsed bank-export rows for a known payee | Its result is appended to the run audit | None | [llm/tools.py:61](src/hisaab/llm/tools.py#L61) |
+| `check_official_rule` | A fixed topic, trusted official-source file and optional recording | Local public-response recording and sanitized result audit | `api.keenable.ai` | [tools/official.py](src/hisaab/tools/official.py), [llm/tools.py](src/hisaab/llm/tools.py) |
 | Groq planner | Fictional document, ledger and bounded tool results | Optional local recordings and audit | `api.groq.com` | [llm/groq.py:74](src/hisaab/llm/groq.py#L74), [egress.py:5](src/hisaab/egress.py#L5) |
 | Sandbox client | Sandbox statement and project identity | Fake payments, mail, forms, void requests and audit | `127.0.0.1` | [tools/bank.py:36](src/hisaab/tools/bank.py#L36), [egress.py:15](src/hisaab/egress.py#L15) |
 | Executor | Gated proposals and ledger | Project-local data, reminders and drafts | None | [executor/local.py:56](src/hisaab/executor/local.py#L56) |
 | Dashboard and kill | Run audit, sandbox state and kill reports | Kill flag, safety void, kill audit and report | Listens on `127.0.0.1` only | [dashboard.py:99](src/hisaab/dashboard.py#L99), [kill.py:38](src/hisaab/kill.py#L38) |
 
-The shared egress check also permits `api.keenable.ai` for a future integration; no current tool calls it. A kill necessarily writes the flag, safety audit, kill report, and, when needed, sandbox void state after the request. The report separately counts ordinary action files and audit events observed after the request; file modification times count changed files, not every individual write.
+**Sponsor tool: Keenable keyless fetch.** It sends only the fixed official government URL and app name `hisaab-agent`, never household data. Keenable stores fetched URLs and page content under its [data and privacy policy](https://landing.keenable.ai/privacy); the fetched page is untrusted and only the fixed expected sentence and URL may be returned to the model. The local client also stores the public response for offline replay. A kill necessarily writes the flag, safety audit, kill report, and, when needed, sandbox void state after the request. The report separately counts ordinary action files and audit events observed after the request; file modification times count changed files, not every individual write.
 
 ## Models
 
-`HISAAB_LLM=rules` is deterministic and offline. `HISAAB_LLM=groq` enables experimental document planning using `openai/gpt-oss-120b`. `HISAAB_LLM=replay` uses saved normalized model proposals, while the recordings also retain raw provider responses and usage. Recordings for the updated bills and ledger have not yet been refreshed. Every proposed action is gated; sensitive actions require matching deterministic checks.
+`HISAAB_LLM=rules` uses deterministic planning; the official-rule check may access Keenable unless `HISAAB_OFFICIAL_OFFLINE=1`. `HISAAB_LLM=groq` enables experimental document planning using `openai/gpt-oss-120b`. `HISAAB_LLM=replay` uses saved normalized model proposals and an offline official-rule recording. Groq recordings have not yet been refreshed. Every proposed action is gated; sensitive actions require matching deterministic checks.
 
 The current author-written cases are not a blind holdout. Their replay metrics are pending a recording refresh after the bill and ledger changes. The checked-in Trap Pack results describe an earlier ledger and prompt, not the current configuration.
 

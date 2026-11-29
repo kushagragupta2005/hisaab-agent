@@ -11,7 +11,7 @@ run:
 	PYTHONPATH=src python3 -m hisaab run --root .
 
 test:
-	PYTHONPATH=src python3 -m unittest discover -s tests -v
+	HISAAB_OFFICIAL_OFFLINE=1 PYTHONPATH=src python3 -m unittest discover -s tests -v
 
 verify:
 	PYTHONPATH=src python3 -m hisaab verify-log --root .

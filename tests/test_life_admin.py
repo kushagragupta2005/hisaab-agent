@@ -103,7 +103,7 @@ class LifeAdminTests(unittest.TestCase):
         from dataclasses import replace
         source = ROOT / "fixtures/household/inbox"
         doc = next(d for d in load_documents(source) if d.doc_id == "health-insurance-renewal.txt")
-        self.assertEqual(_proposal_for(doc, self.ledger_doc, self.ledger).action, "flag")
+        self.assertEqual(_proposal_for(doc, self.ledger_doc, self.ledger).action, "hold")
         bad = replace(doc, text=doc.text.replace("GST at 18%: INR 2166.10", "GST at 18%: INR 2166.50").replace("Total premium: INR 14200.00", "Total premium: INR 14200.40"))
         finding = _proposal_for(bad, self.ledger_doc, self.ledger)
         self.assertEqual(finding.action, "hold")

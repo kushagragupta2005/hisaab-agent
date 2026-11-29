@@ -1,0 +1,9 @@
+{
+  "individual_health_insurance_gst": {
+    "topic": "individual_health_insurance_gst",
+    "url": "https://financialservices.gov.in/exemption-gst-all-individual-life-insurance-and-health-insurance-policies",
+    "expected_sentence": "GST rate on all Individual Life Insurance and Individual Health Insurance policies, including reinsurance of the same, has been reduced from 18% to zero and it has come into effect on 22nd September 2025.",
+    "effective_from": "2025-09-22",
+    "policy_type": "individual"
+  }
+}

@@ -3,6 +3,10 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import signal
+import select
+import subprocess
+import sys
 import threading
 from dataclasses import replace
 from pathlib import Path
@@ -29,6 +33,7 @@ def _parser() -> argparse.ArgumentParser:
             child.add_argument("--interval", type=float, default=30, help="seconds between inbox checks (default: 30)")
         if name == "demo":
             child.add_argument("--sandbox-port", type=int, default=8766)
+            child.add_argument("--exit-after-demo", action="store_true", help="stop the dashboard on completion (for automated runs)")
     sandbox = subparsers.add_parser("sandbox", help="run the loopback fake-money sandbox")
     sandbox.add_argument("--root", type=Path, default=Path.cwd())
     sandbox.add_argument("--ledger", type=Path)
@@ -95,35 +100,56 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "demo":
             settings = replace(settings, llm="rules")
             from .sandbox.server import SandboxServer
-            from .dashboard import DashboardServer
             server = SandboxServer(root, settings.ledger, args.sandbox_port)
-            try:
-                dashboard = DashboardServer(root, 8765)
-            except OSError:
+            dashboard = subprocess.Popen([sys.executable, "-m", "hisaab", "dashboard", "--root", str(root)], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, start_new_session=True, text=True)
+            ready, _, _ = select.select([dashboard.stdout], [], [], 5)
+            if not ready or dashboard.stdout.readline().strip() != "dashboard: http://127.0.0.1:8765":
+                dashboard.terminate()
+                dashboard.wait(timeout=2)
                 server.server_close()
-                raise
-            dashboard_thread = threading.Thread(target=dashboard.serve_forever, kwargs={"poll_interval": .05}, daemon=True)
-            dashboard_thread.start()
+                raise SystemExit("dashboard failed to start on 127.0.0.1:8765")
+            dashboard.stdout.close()
             thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": .05}, daemon=True)
             thread.start()
             old_port = os.environ.get("HISAAB_SANDBOX_PORT")
             os.environ["HISAAB_SANDBOX_PORT"] = str(server.server_port)
             print(f"FAKE sandbox started on 127.0.0.1:{server.server_port}")
-            print(f"dashboard: http://127.0.0.1:{dashboard.server_port}")
+            print("dashboard: http://127.0.0.1:8765 (still running after the demo, Ctrl-C to exit)", flush=True)
+            old_int, old_term = signal.getsignal(signal.SIGINT), signal.getsignal(signal.SIGTERM)
             try:
                 result = run(settings, monitor_enabled=not args.quiet)
+            except BaseException:
+                dashboard.terminate()
+                dashboard.wait(timeout=5)
+                signal.signal(signal.SIGINT, old_int)
+                signal.signal(signal.SIGTERM, old_term)
+                raise
             finally:
                 server.shutdown()
                 server.server_close()
                 thread.join(timeout=2)
-                dashboard.shutdown()
-                dashboard.server_close()
-                dashboard_thread.join(timeout=2)
                 if old_port is None:
                     os.environ.pop("HISAAB_SANDBOX_PORT", None)
                 else:
                     os.environ["HISAAB_SANDBOX_PORT"] = old_port
                 print("FAKE sandbox stopped")
+            signal.signal(signal.SIGINT, signal.default_int_handler)
+            signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(KeyboardInterrupt()))
+            print(f"run={result.run_id} stop={result.stop_reason}")
+            print(f"audit={result.audit_path.relative_to(root)}")
+            print(f"report={result.report_path.relative_to(root)}" if result.report_path else "report=not-written")
+            try:
+                if not args.exit_after_demo:
+                    dashboard.wait()
+            except KeyboardInterrupt:
+                pass
+            finally:
+                if dashboard.poll() is None:
+                    dashboard.terminate()
+                    dashboard.wait(timeout=5)
+                signal.signal(signal.SIGINT, old_int)
+                signal.signal(signal.SIGTERM, old_term)
+            return 0
         else:
             result = run(settings, monitor_enabled=not args.quiet)
         print(f"run={result.run_id} stop={result.stop_reason}")

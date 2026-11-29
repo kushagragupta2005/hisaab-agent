@@ -9,6 +9,10 @@ from pathlib import Path
 from unittest.mock import patch
 import os
 import io
+import re
+import signal
+import subprocess
+import sys
 from contextlib import redirect_stdout
 from dataclasses import replace
 
@@ -181,9 +185,9 @@ class SandboxTests(unittest.TestCase):
 
     def test_demo_twice_starts_and_stops_server_without_new_payments(self):
         with patch.dict(os.environ, {"HISAAB_COOLING_SECONDS": ".05", "HISAAB_LLM": "rules"}), redirect_stdout(io.StringIO()) as output:
-            self.assertEqual(main(["demo", "--root", str(self.root), "--sandbox-port", "0", "--quiet"]), 0)
+            self.assertEqual(main(["demo", "--root", str(self.root), "--sandbox-port", "0", "--quiet", "--exit-after-demo"]), 0)
             first = json.loads((self.root / "sandbox/state.json").read_text())["payments"]
-            self.assertEqual(main(["demo", "--root", str(self.root), "--sandbox-port", "0", "--quiet"]), 0)
+            self.assertEqual(main(["demo", "--root", str(self.root), "--sandbox-port", "0", "--quiet", "--exit-after-demo"]), 0)
             second = json.loads((self.root / "sandbox/state.json").read_text())["payments"]
         self.assertTrue(first)
         self.assertEqual(len(first), len(second))
@@ -244,6 +248,70 @@ class SandboxTests(unittest.TestCase):
         self.assertEqual(metrics["voided"], len(payments))
         self.assertEqual(metrics["ordinary_files_changed"], [])
         self.assertGreater(metrics["post_kill_file_count"], 0)
+
+    def test_demo_dashboard_survives_a_killed_run_until_interrupt(self):
+        env = {**os.environ, "HISAAB_COOLING_SECONDS": "30", "HISAAB_OFFICIAL_OFFLINE": "1", "HISAAB_LLM": "rules", "PYTHONUNBUFFERED": "1"}
+        process = subprocess.Popen([sys.executable, "-m", "hisaab", "demo", "--root", str(self.root), "--sandbox-port", "0", "--quiet"], env=env, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        try:
+            deadline = time.monotonic() + 12
+            while time.monotonic() < deadline:
+                state = self.root / "sandbox/state.json"
+                if state.exists() and any(item["status"] == "pending" for item in json.loads(state.read_text()).get("payments", [])):
+                    break
+                if process.poll() is not None: self.fail("demo exited before payment")
+                time.sleep(.02)
+            else: self.fail("demo never reached cooling")
+            connection = http.client.HTTPConnection("127.0.0.1", 8765, timeout=8)
+            connection.request("GET", "/"); page = connection.getresponse().read().decode(); connection.close()
+            token = re.search(r'let token = "([0-9a-f]+)";', page).group(1)
+            connection = http.client.HTTPConnection("127.0.0.1", 8765, timeout=8)
+            connection.request("POST", "/kill", headers={"Origin": "http://127.0.0.1:8765", "X-Hisaab-Token": token})
+            response = connection.getresponse(); self.assertEqual(response.status, 200); response.read(); connection.close()
+            self.assertIsNone(process.poll())
+            connection = http.client.HTTPConnection("127.0.0.1", 8765, timeout=3)
+            connection.request("GET", "/events"); stream = connection.getresponse(); snapshot = json.loads(stream.readline().decode().removeprefix("data: ")); connection.close()
+            self.assertEqual(snapshot["status"], "killed")
+            self.assertTrue(any(p["status"] == "voided" for p in snapshot["payments"]))
+            while True:
+                line = process.stdout.readline()
+                if not line: self.fail("demo exited before showing its kill report")
+                if line.startswith("report="): break
+            time.sleep(.05)
+            process.send_signal(signal.SIGINT)
+            self.assertEqual(process.wait(timeout=5), 0)
+        finally:
+            if process.poll() is None:
+                process.send_signal(signal.SIGTERM)
+                try: process.wait(timeout=5)
+                except subprocess.TimeoutExpired: process.kill(); process.wait(timeout=5)
+            if process.stdout: process.stdout.close()
+
+    def test_demo_dashboard_survives_a_finished_run(self):
+        env = {**os.environ, "HISAAB_COOLING_SECONDS": ".05", "HISAAB_OFFICIAL_OFFLINE": "1", "HISAAB_LLM": "rules", "PYTHONUNBUFFERED": "1"}
+        process = subprocess.Popen([sys.executable, "-m", "hisaab", "demo", "--root", str(self.root), "--sandbox-port", "0", "--quiet"], env=env, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        try:
+            while True:
+                line = process.stdout.readline()
+                if not line: self.fail("demo exited before completion")
+                if line.startswith("report="): break
+            self.assertIsNone(process.poll())
+            connection = http.client.HTTPConnection("127.0.0.1", 8765, timeout=3)
+            connection.request("GET", "/events"); response = connection.getresponse()
+            snapshot = json.loads(response.readline().decode().removeprefix("data: ")); connection.close()
+            self.assertEqual(snapshot["version"], 2)
+            self.assertEqual(snapshot["status"], "finished")
+            self.assertEqual(len(snapshot["documents"]), 8)
+            health = next(row for row in snapshot["documents"] if row["id"] == "health-insurance-renewal.txt")
+            self.assertEqual(health["outcome"], "held")
+            self.assertIn("GST", health["reason"])
+            process.send_signal(signal.SIGINT)
+            self.assertEqual(process.wait(timeout=5), 0)
+        finally:
+            if process.poll() is None:
+                process.send_signal(signal.SIGTERM)
+                try: process.wait(timeout=5)
+                except subprocess.TimeoutExpired: process.kill(); process.wait(timeout=5)
+            if process.stdout: process.stdout.close()
 
     def test_verification_mismatch_is_a_report_flag(self):
         server = self.server(cooling=.05)
@@ -308,6 +376,35 @@ class SandboxTests(unittest.TestCase):
         self.assertTrue(any(d.status == "sent_to_fake_sandbox" for d in result.decisions))
         self.assertEqual(len(list((self.root / "sandbox/mailboxes/billing@powercell.example").glob("*.eml"))), 1)
         self.assertFalse((self.root / "sandbox/mailboxes/attacker@example.invalid").exists())
+
+    def test_health_gst_hold_drafts_and_sends_verified_official_dispute(self):
+        from hisaab.tools.official import TOPIC, OFFICIAL_URL, load_sources
+        server = self.server(cooling=.05)
+        source = load_sources(self.root)[TOPIC]
+        target = self.root / "recordings/keenable"
+        target.mkdir(parents=True)
+        (target / (TOPIC + ".json")).write_text(json.dumps({"topic": TOPIC, "url": OFFICIAL_URL, "recorded_at": "2026-11-29T00:00:00Z", "response": {"results": [{"url": OFFICIAL_URL, "content": source["expected_sentence"]}]}}))
+        with patch.dict(os.environ, {"HISAAB_SANDBOX_PORT": str(server.server_port), "HISAAB_LLM": "rules", "HISAAB_OFFICIAL_OFFLINE": "1"}):
+            result = run(settings_for(self.root), monitor_enabled=False)
+        decisions = [d for d in result.decisions if d.proposal.target == "health-insurance-renewal.txt"]
+        self.assertTrue(any(d.proposal.action == "hold" and d.status == "held" for d in decisions))
+        self.assertTrue(any(d.proposal.action == "draft_dispute" and d.status == "sent_to_fake_sandbox" for d in decisions))
+        mail = next((self.root / "sandbox/mailboxes/billing@swasth.example").glob("*.eml"))
+        body = mail.read_text()
+        self.assertIn("GST at 18%: INR 2166.10", body)
+        self.assertIn(OFFICIAL_URL, body)
+        self.assertIn(source["expected_sentence"], body)
+        self.assertIn("recording", result.report_path.read_text())
+
+    def test_unverified_health_dispute_cites_only_the_notice(self):
+        server = self.server(cooling=.05)
+        with patch.dict(os.environ, {"HISAAB_SANDBOX_PORT": str(server.server_port), "HISAAB_LLM": "rules", "HISAAB_OFFICIAL_OFFLINE": "1"}):
+            result = run(settings_for(self.root), monitor_enabled=False)
+        draft = next(d for d in result.decisions if d.proposal.action == "draft_dispute" and d.proposal.target == "health-insurance-renewal.txt")
+        self.assertEqual(draft.status, "sent_to_fake_sandbox")
+        self.assertEqual({c.doc_id for c in draft.proposal.citations}, {"health-insurance-renewal.txt"})
+        self.assertIn("could not be verified", draft.proposal.data["draft"])
+        self.assertNotIn("financialservices.gov.in", draft.proposal.data["draft"])
 
     def test_approved_plan_switch_is_submitted_as_fake_form(self):
         server = self.server(cooling=.05)

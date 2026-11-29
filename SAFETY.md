@@ -6,6 +6,8 @@ Hisaab never touches real money. It pays fake money in a local sandbox automatic
 
 The sandbox is an unauthenticated fake service bound to loopback. Its endpoints can be called by other local processes; mandate checks apply to Hisaab's gate, not to arbitrary HTTP clients. A lost response can leave a payment outcome unknown after three attempts. Hisaab keeps it queued for reconciliation rather than claiming no fake payment occurred. A kill requests safety voids, but a settled payment or unreachable sandbox cannot be reliably voided.
 
+The safety goal is **no action writes after a kill (no payments, mail, outbox, data or reminders); only safety records (the kill flag, audit, kill report and voids)**. Checks are not an atomic transaction across processes: a request already in flight can race the flag, and the Keenable request may take up to its 15-second timeout to return. The kill report counts observed changed files and audit events, not every individual write.
+
 | Guardrail | Code | Test |
 | --- | --- | --- |
 | Automatic fake payment needs a mandate, reconciliation and a clear sandbox statement | `src/hisaab/gate/policy.py`, `src/hisaab/sandbox/workflow.py` | `tests/test_sandbox.py::SandboxTests.test_over_mandate_is_queued_and_held_bill_never_paid` |

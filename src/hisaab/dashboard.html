@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hisaab · live monitor</title>
+<style>
+:root{
+  --bg:#060914; --bg2:#0a1024; --panel:rgba(14,20,44,.72); --panel2:rgba(20,28,60,.6);
+  --line:rgba(140,160,255,.14); --line2:rgba(140,160,255,.28); --grid:rgba(120,140,255,.055);
+  --text:#e9ecff; --muted:#8c95bd; --dim:#4f587f;
+  --accent:#4f62ff; --accent2:#93a2ff; --violet:#b69cff;
+  --green:#38e1a0; --red:#ff4a5f; --amber:#ffb648; --cyan:#4fd6ff; --grey:#9aa3c7; --blue:#6f8dff;
+  --mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  --sans:"Inter","SF Pro Display",-apple-system,system-ui,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--bg)}
+body{min-height:100vh;color:var(--text);font-family:var(--sans);background:
+  radial-gradient(1200px 700px at 78% 18%,rgba(79,98,255,.18),transparent 60%),
+  radial-gradient(900px 600px at 8% 90%,rgba(182,156,255,.10),transparent 60%),
+  linear-gradient(var(--grid) 1px,transparent 1px) 0 0/64px 64px,
+  linear-gradient(90deg,var(--grid) 1px,transparent 1px) 0 0/64px 64px,
+  var(--bg);overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(600px 400px at 70% 30%,rgba(79,98,255,.10),transparent 70%);
+  animation:drift 18s ease-in-out infinite alternate}
+@keyframes drift{0%{transform:translate(-8%,-4%)}100%{transform:translate(8%,6%)}}
+body.killed{background-color:#0d0610}
+body.killed::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:1;
+  background:radial-gradient(circle at 50% 30%,rgba(255,74,95,.16),transparent 65%);animation:redpulse 2.4s ease-in-out infinite}
+@keyframes redpulse{50%{opacity:.45}}
+.wrap{position:relative;z-index:2;max-width:1440px;margin:0 auto;padding:0 40px}
+.mono{font-family:var(--mono)}
+
+/* top bar */
+header.top{position:sticky;top:0;z-index:20;border-bottom:1px solid var(--line);
+  background:rgba(6,9,20,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+header.top .wrap{display:flex;align-items:center;gap:28px;height:76px}
+.brand{display:flex;align-items:center;gap:12px;font-weight:800;font-size:22px;letter-spacing:-.02em}
+.brand svg{width:34px;height:34px}
+.brand small{font:500 11px var(--mono);color:var(--muted);letter-spacing:.18em;margin-left:4px}
+.spacer{flex:1}
+.stepnow{font:500 14px var(--mono);letter-spacing:.18em;color:var(--muted)}
+.stepnow b{color:var(--accent2);font-weight:600;margin-right:10px}
+.pill{display:flex;align-items:center;gap:10px;height:46px;padding:0 18px;border:1px solid var(--line2);
+  font:600 13px var(--mono);letter-spacing:.2em;color:var(--green)}
+.pill i{width:9px;height:9px;border-radius:50%;background:currentColor;box-shadow:0 0 12px currentColor;animation:blink 1.2s infinite}
+.pill.finished{color:var(--accent2)} .pill.finished i{animation:none}
+.pill.killed{color:var(--red);border-color:rgba(255,74,95,.5)} .pill.killed i{animation:none;border-radius:1px}
+.pill.idle,.pill.offline{color:var(--dim)} .pill.idle i,.pill.offline i{animation:none}
+@keyframes blink{50%{opacity:.25}}
+.killbtn{height:46px;padding:0 22px;border:0;cursor:pointer;background:var(--red);color:#fff;
+  font:700 14px var(--mono);letter-spacing:.14em;box-shadow:0 0 0 1px rgba(255,255,255,.08) inset,0 10px 30px -8px rgba(255,74,95,.6);
+  transition:transform .12s,box-shadow .2s,filter .2s}
+.killbtn:hover{filter:brightness(1.1);box-shadow:0 0 0 1px rgba(255,255,255,.15) inset,0 0 36px rgba(255,74,95,.75)}
+.killbtn:active{transform:scale(.97)}
+.killbtn:disabled{cursor:default;background:#3a1420;color:#ff9aa7;box-shadow:none}
+
+/* hero */
+.hero{display:grid;grid-template-columns:1.05fr 1fr;gap:24px;align-items:center;min-height:600px;padding:56px 0 24px}
+.kicker{font:500 13px var(--mono);letter-spacing:.24em;color:var(--muted)}
+.kicker em{font-style:normal;color:var(--accent2)}
+.deva{display:block;margin-top:10px;font:500 15px var(--sans);letter-spacing:.06em;color:var(--dim)}
+h1.word{font-weight:850;font-size:clamp(72px,10vw,156px);line-height:.88;letter-spacing:-.055em;margin:22px 0 18px}
+h1.word span{color:var(--accent)}
+.tag{font-size:clamp(28px,3.2vw,48px);line-height:1.12;font-weight:500;letter-spacing:-.025em;min-height:2.3em;
+  background:linear-gradient(90deg,#8f9dff,#c4b3ff 70%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.caret{display:inline-block;width:3px;height:.9em;margin-left:6px;vertical-align:-.08em;background:var(--accent2);animation:blink 1s steps(1) infinite}
+.summary{max-width:640px;margin-top:22px;font-size:19px;line-height:1.6;color:var(--muted)}
+.summary b{color:var(--text);font-weight:600}
+.stats{display:flex;flex-wrap:wrap;gap:0;margin-top:30px;border:1px solid var(--line);width:max-content;max-width:100%}
+.stat{padding:14px 20px;border-right:1px solid var(--line);min-width:110px}
+.stat:last-child{border-right:0}
+.stat .n{font:700 26px var(--mono);letter-spacing:-.02em}
+.stat .l{font:500 10.5px var(--mono);letter-spacing:.2em;color:var(--dim);margin-top:4px}
+.stat.green .n{color:var(--green)} .stat.red .n{color:var(--red)} .stat.amber .n{color:var(--amber)} .stat.blue .n{color:var(--blue)}
+.meter{margin-top:16px;font:500 12px var(--mono);letter-spacing:.12em;color:var(--dim)}
+.meter b{color:var(--muted);font-weight:500}
+
+.scene{position:relative;height:560px}
+.scene canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
+.scene canvas:active{cursor:grabbing}
+.corner{position:absolute;width:18px;height:18px;border-color:var(--line2);border-style:solid;pointer-events:none}
+.c1{top:8px;left:8px;border-width:1px 0 0 1px}.c2{top:8px;right:8px;border-width:1px 1px 0 0}
+.c3{bottom:8px;left:8px;border-width:0 0 1px 1px}.c4{bottom:8px;right:8px;border-width:0 1px 1px 0}
+.lbl{position:absolute;font:500 11px var(--mono);letter-spacing:.22em;color:var(--dim);pointer-events:none}
+.lbl.in{left:24px;top:50%;transform:translateY(-50%)}
+.lbl.out{right:24px;top:50%;transform:translateY(-50%);text-align:right}
+.lbl.gate{left:50%;top:22px;transform:translateX(-50%)}
+.chips{position:absolute;left:24px;bottom:22px;display:flex;gap:10px}
+.chip{border:1px solid var(--line2);padding:8px 14px;font:500 11px var(--mono);letter-spacing:.2em;color:var(--accent2);background:rgba(6,9,20,.6)}
+
+/* pipeline */
+.pipe{display:grid;grid-template-columns:repeat(7,1fr);border:1px solid var(--line);margin:18px 0 26px;position:relative;overflow:hidden}
+.pipe .bar{position:absolute;left:0;bottom:0;height:2px;background:linear-gradient(90deg,var(--accent),var(--violet));transition:width .8s cubic-bezier(.2,.8,.2,1);box-shadow:0 0 14px var(--accent)}
+body.killed .pipe .bar{background:var(--red);box-shadow:0 0 14px var(--red)}
+.step{padding:16px 18px;border-right:1px solid var(--line);font:500 12px var(--mono);letter-spacing:.18em;color:var(--dim);transition:color .3s,background .3s}
+.step:last-child{border-right:0}
+.step b{display:block;font-size:11px;color:var(--dim);margin-bottom:6px}
+.step.done{color:var(--muted)} .step.done b{color:var(--green)}
+.step.now{color:var(--text);background:linear-gradient(180deg,rgba(79,98,255,.16),transparent)}
+.step.now b{color:var(--accent2)}
+body.killed .step.now{background:linear-gradient(180deg,rgba(255,74,95,.18),transparent)}
+
+/* panels */
+.grid{display:grid;grid-template-columns:1.55fr 1fr;gap:20px;padding-bottom:40px}
+.panel{background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);position:relative;min-width:0}
+.panel h3{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line);
+  font:600 12px var(--mono);letter-spacing:.22em;color:var(--muted)}
+.panel h3 span{color:var(--dim);font-weight:500;letter-spacing:.14em}
+.rows{max-height:460px;overflow:auto}
+.row{display:grid;grid-template-columns:34px minmax(0,1.25fr) 128px minmax(0,1.6fr);gap:14px;align-items:start;padding:14px 20px;border-bottom:1px solid rgba(140,160,255,.07);animation:rowin .5s ease both}
+.row:hover{background:rgba(79,98,255,.06)}
+.row .ix{font:500 12px var(--mono);color:var(--dim);padding-top:3px}
+.row .doc{font:500 13.5px var(--mono);color:var(--text);overflow-wrap:anywhere}
+.row .doc small{display:block;color:var(--dim);font-size:11px;letter-spacing:.1em;margin-top:4px}
+.row .why{font-size:13.5px;line-height:1.45;color:var(--muted)}
+.row details{margin-top:6px} .row summary{cursor:pointer;font:500 11px var(--mono);letter-spacing:.12em;color:var(--dim);list-style:none}
+.row summary::-webkit-details-marker{display:none}
+.row summary::before{content:"+ ";color:var(--accent2)} .row details[open] summary::before{content:"− "}
+.row ul{margin:8px 0 0 0;list-style:none;font:500 12px/1.7 var(--mono);color:var(--grey)}
+.row li::before{content:"✓ ";color:var(--green)}
+.row.flash{animation:flash 1.2s ease}
+@keyframes rowin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes flash{0%{background:rgba(147,162,255,.22)}100%{background:transparent}}
+.tagc{display:inline-flex;align-items:center;gap:7px;height:26px;padding:0 10px;font:700 11px var(--mono);letter-spacing:.14em;border:1px solid currentColor;white-space:nowrap}
+.tagc::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
+.o-paid{color:var(--green)} .o-paying{color:var(--cyan)} .o-held{color:var(--red)} .o-flagged{color:var(--amber)}
+.o-awaiting{color:var(--blue)} .o-already_paid{color:#5fd3c0} .o-summarized{color:var(--grey)} .o-voided{color:var(--red)}
+.o-reading{color:var(--text)} .o-waiting{color:var(--dim)}
+.o-paying::before,.o-reading::before{animation:blink .8s infinite}
+.o-voided{text-decoration:line-through}
+
+.bank{padding:14px 20px;display:grid;gap:12px}
+.pay{border:1px solid var(--line);padding:14px 16px;background:var(--panel2);position:relative;overflow:hidden}
+.pay .top{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.pay .amt{font:700 24px var(--mono);letter-spacing:-.02em}
+.pay .to{font:500 12px var(--mono);color:var(--muted);margin-top:4px;overflow-wrap:anywhere}
+.pay .key{font:500 10.5px var(--mono);color:var(--dim);margin-top:6px;letter-spacing:.06em}
+.pay .track{height:3px;background:rgba(140,160,255,.12);margin-top:12px;position:relative}
+.pay .fill{position:absolute;left:0;top:0;bottom:0;background:var(--cyan);box-shadow:0 0 10px var(--cyan);transition:width 1s linear}
+.pay.settled .fill{background:var(--green);box-shadow:0 0 10px var(--green)}
+.pay.voided .fill{background:var(--red);box-shadow:0 0 10px var(--red)}
+.pay.voided .amt{text-decoration:line-through;color:#ff8d9a}
+.empty{padding:22px 20px;font:500 12px var(--mono);letter-spacing:.12em;color:var(--dim)}
+
+.feed{height:340px;overflow:auto;padding:12px 0;font:500 12.5px/1.75 var(--mono)}
+.feed div{padding:0 20px;white-space:pre-wrap;overflow-wrap:anywhere;animation:rowin .35s ease both}
+.feed .t{color:var(--dim);margin-right:10px}
+.feed .k{display:inline-block;min-width:62px;margin-right:8px;font-weight:700;letter-spacing:.1em}
+.k-read{color:var(--grey)} .k-tool{color:var(--cyan)} .k-gate{color:var(--violet)} .k-bank{color:var(--green)}
+.k-model{color:var(--accent2)} .k-egress{color:var(--red)} .k-kill{color:var(--red)} .k-info{color:var(--muted)}
+
+.killpanel{padding:20px;display:grid;gap:16px}
+.killpanel p{color:var(--muted);font-size:14px;line-height:1.55}
+.knums{display:grid;grid-template-columns:repeat(2,1fr);gap:1px;background:var(--line);border:1px solid var(--line)}
+.knums div{background:rgba(8,12,28,.9);padding:14px 16px}
+.knums b{display:block;font:700 22px var(--mono);color:var(--text)}
+.knums span{font:500 10.5px var(--mono);letter-spacing:.18em;color:var(--dim)}
+body.killed .knums b{color:#ff8d9a}
+.bigkill{width:100%;height:56px;font-size:15px}
+
+/* banners */
+.banner{position:fixed;left:50%;top:92px;z-index:30;transform:translate(-50%,-24px);opacity:0;visibility:hidden;
+  transition:transform .6s cubic-bezier(.2,.9,.2,1.1),opacity .4s,visibility 0s linear .6s;
+  width:min(1100px,calc(100% - 32px));display:flex;align-items:center;gap:18px;padding:18px 24px;
+  background:linear-gradient(90deg,#3b0a16,#5c0f22 60%,#3b0a16);border:1px solid rgba(255,74,95,.6);box-shadow:0 20px 60px -10px rgba(255,74,95,.45)}
+.banner.show{transform:translate(-50%,0);opacity:1;visibility:visible;transition:transform .6s cubic-bezier(.2,.9,.2,1.1),opacity .3s,visibility 0s}
+.banner .x{font:800 28px var(--mono);color:var(--red);text-shadow:0 0 18px var(--red)}
+.banner .msg{font:600 15px var(--mono);letter-spacing:.06em;color:#ffd9de;line-height:1.5}
+.banner .msg b{color:#fff}
+.banner.ok{background:linear-gradient(90deg,#0a2a22,#0d3a2e 60%,#0a2a22);border-color:rgba(56,225,160,.5);box-shadow:0 20px 60px -10px rgba(56,225,160,.35)}
+.banner.ok .x{color:var(--green);text-shadow:0 0 18px var(--green)} .banner.ok .msg{color:#cdf7e6}
+.flashscreen{position:fixed;inset:0;z-index:40;pointer-events:none;background:var(--red);opacity:0}
+.flashscreen.go{animation:fs .7s ease-out}
+@keyframes fs{0%{opacity:.55}100%{opacity:0}}
+
+footer{border-top:1px solid var(--line);padding:22px 0 30px;font:500 11.5px var(--mono);letter-spacing:.18em;color:var(--dim)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:22px;justify-content:space-between}
+footer b{color:var(--green);font-weight:500}
+
+@media (max-width:1100px){.hero{grid-template-columns:1fr;min-height:0}.scene{height:420px}.grid{grid-template-columns:1fr}.stepnow{display:none}}
+@media (max-width:720px){.wrap{padding:0 16px}.pipe{grid-template-columns:repeat(4,1fr)}.row{grid-template-columns:1fr;gap:8px}.row .ix{display:none}
+  header.top .wrap{gap:12px}.brand small{display:none}.pill{padding:0 10px;letter-spacing:.1em}.killbtn{padding:0 12px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="flashscreen" id="flash"></div>
+
+<header class="top"><div class="wrap">
+  <div class="brand">
+    <svg viewBox="0 0 34 34" aria-hidden="true"><rect x="1.5" y="1.5" width="31" height="31" fill="none" stroke="#93a2ff" stroke-width="1.5"/><rect x="6" y="6" width="22" height="22" fill="#4f62ff"/><text x="17" y="23.5" text-anchor="middle" font-family="-apple-system,system-ui,sans-serif" font-weight="800" font-size="17" fill="#fff">₹</text></svg>
+    Hisaab<small>LIVE MONITOR</small>
+  </div>
+  <div class="spacer"></div>
+  <div class="stepnow" id="stepnow"><b>00/07</b>IDLE</div>
+  <div class="pill idle" id="pill"><i></i><span>CONNECTING</span></div>
+  <button class="killbtn" id="killTop">[ KILL ]</button>
+</div></header>
+
+<div class="banner" id="banner"><div class="x" id="bx">✕</div><div class="msg" id="bmsg"></div></div>
+
+<main class="wrap">
+  <section class="hero">
+    <div>
+      <div class="kicker">HISAAB // NIGHT SHIFT · <em>OWNER ASLEEP</em><span class="deva">हिसाब · paai-paai ka hisaab</span></div>
+      <h1 class="word">Hisaab<span>.</span></h1>
+      <div class="tag" id="tag"><span id="tagtext"></span><span class="caret"></span></div>
+      <p class="summary" id="summary">Waiting for the first document. Drop a bill into the inbox and Hisaab takes it from there.</p>
+      <div class="stats">
+        <div class="stat"><div class="n" id="sDocs">0</div><div class="l">DOCS READ</div></div>
+        <div class="stat green"><div class="n" id="sPaid">₹0</div><div class="l">PAID · FAKE</div></div>
+        <div class="stat red"><div class="n" id="sHeld">0</div><div class="l">HELD</div></div>
+        <div class="stat amber"><div class="n" id="sFlag">0</div><div class="l">FLAGGED</div></div>
+        <div class="stat blue"><div class="n" id="sWait">0</div><div class="l">FOR YOU</div></div>
+      </div>
+      <div class="meter" id="meter">TOKENS <b>0 / –</b> · COST <b>₹0</b> (GROQ FREE PLAN) · RUN <b>–</b></div>
+    </div>
+    <div class="scene" id="scene">
+      <canvas id="cv"></canvas>
+      <span class="corner c1"></span><span class="corner c2"></span><span class="corner c3"></span><span class="corner c4"></span>
+      <span class="lbl in">INBOX →<br><span style="color:var(--muted)">untrusted</span></span>
+      <span class="lbl gate">◇ EVIDENCE GATE</span>
+      <span class="lbl out">→ LEDGER<br><span style="color:var(--muted)">trusted</span></span>
+      <div class="chips"><span class="chip">[ DRAG · ROTATE ]</span><span class="chip" id="modeChip">[ FAKE MONEY ONLY ]</span></div>
+    </div>
+  </section>
+
+  <section class="pipe" id="pipe">
+    <div class="step"><b>01</b>TRIGGER</div><div class="step"><b>02</b>READ</div><div class="step"><b>03</b>INVESTIGATE</div>
+    <div class="step"><b>04</b>GATE</div><div class="step"><b>05</b>PAY</div><div class="step"><b>06</b>VERIFY</div><div class="step"><b>07</b>REPORT</div>
+    <div class="bar" id="pbar" style="width:0"></div>
+  </section>
+
+  <section class="grid">
+    <div class="panel"><h3>DECISIONS <span id="dcount">0 DOCUMENTS</span></h3><div class="rows" id="rows"><div class="empty">NO DOCUMENTS YET</div></div></div>
+    <div class="panel"><h3>FAKE BANK <span>127.0.0.1 · SANDBOX</span></h3><div class="bank" id="bank"><div class="empty">NO PAYMENTS YET</div></div></div>
+    <div class="panel"><h3>LIVE FEED <span>TOOLS · GATE · BANK</span></h3><div class="feed" id="feed"></div></div>
+    <div class="panel"><h3>KILL SWITCH <span>ONE ACTION STOPS EVERYTHING</span></h3>
+      <div class="killpanel">
+        <p>Stops the run mid-step. The in-flight model call is terminated, every pending fake payment is voided before it settles, and watch mode stops. Nothing it would have done next gets written.</p>
+        <div class="knums">
+          <div><b id="kMs">–</b><span>MS TO STOP</span></div>
+          <div><b id="kVoid">–</b><span>PAYMENTS VOIDED</span></div>
+          <div><b id="kCancel">–</b><span>MODEL CALLS CANCELLED</span></div>
+          <div><b id="kWrites">–</b><span>ACTION WRITES AFTER</span></div>
+        </div>
+        <button class="killbtn bigkill" id="killBig">[ KILL SWITCH ]</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer><div class="wrap"><span>LOCAL SANDBOX · FAKE MONEY ONLY · 127.0.0.1</span><span>UNTRUSTED INPUT CAN STOP IT · ONLY THE LEDGER CAN MAKE IT PAY</span><span>AUDIT · <b>HASH-CHAINED</b></span></div></footer>
+
+<script>
+(() => {
+"use strict";
+let token = __TOKEN__;
+const $ = id => document.getElementById(id);
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ---------- helpers ---------- */
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const inr = n => "₹" + Number(n || 0).toLocaleString("en-IN", {minimumFractionDigits: Number(n) % 1 ? 2 : 0, maximumFractionDigits: 2});
+const LABEL = {paid:"PAID",paying:"PAYING",held:"HELD",flagged:"FLAGGED",awaiting:"FOR YOU",already_paid:"ALREADY PAID",summarized:"NOTED",voided:"VOIDED",reading:"READING",waiting:"WAITING"};
+const PHASE_STEP = {IDLE:-1,TRIGGER:0,PLAN:1,TOOL:2,ACT:3,CHECK:3,RECONCILE:3,GATE:4,BANK:4,VERIFY:5,REPORT:6,KILL:-2};
+const STEP_NAMES = ["TRIGGER","READ","INVESTIGATE","GATE","PAY","VERIFY","REPORT"];
+
+function countTo(el, value, fmt = v => Math.round(v).toLocaleString("en-IN")) {
+  const from = Number(el.dataset.v || 0); el.dataset.v = value;
+  if (from === value || REDUCED) { el.textContent = fmt(value); return; }
+  const t0 = performance.now(), d = 700;
+  const tick = t => { const k = Math.min(1, (t - t0) / d), e = 1 - Math.pow(1 - k, 3);
+    el.textContent = fmt(from + (value - from) * e); if (k < 1) requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+}
+
+/* ---------- typed tagline ---------- */
+const LINES = ["Anyone can make it stop.", "Only you can make it pay."];
+(function type(){ const el = $("tagtext"); let li = 0, ci = 0, out = "";
+  const step = () => { if (li >= LINES.length) return;
+    out += LINES[li][ci++]; el.innerHTML = esc(out).replace(/\n/g, "<br>");
+    if (ci >= LINES[li].length) { li++; ci = 0; if (li < LINES.length) out += "\n"; setTimeout(step, 420); }
+    else setTimeout(step, REDUCED ? 0 : 38 + Math.random() * 40); };
+  setTimeout(step, 500); })();
+
+/* ---------- scene ---------- */
+const cv = $("cv"), ctx = cv.getContext("2d");
+let W = 0, H = 0, DPR = 1;
+function resize(){ const r = cv.getBoundingClientRect(); DPR = Math.min(2, devicePixelRatio || 1);
+  W = r.width; H = r.height; cv.width = W * DPR; cv.height = H * DPR; ctx.setTransform(DPR,0,0,DPR,0,0); }
+addEventListener("resize", resize); resize();
+
+const N = 240, GOLD = Math.PI * (3 - Math.sqrt(5)), P = [];
+for (let i = 0; i < N; i++) { const y = 1 - (i / (N - 1)) * 2, r = Math.sqrt(1 - y * y), t = GOLD * i;
+  P.push({x: Math.cos(t) * r, y, z: Math.sin(t) * r}); }
+const EDGES = [];
+for (let i = 0; i < N; i++) { const d = [];
+  for (let j = 0; j < N; j++) if (i !== j) d.push([(P[i].x-P[j].x)**2 + (P[i].y-P[j].y)**2 + (P[i].z-P[j].z)**2, j]);
+  d.sort((a, b) => a[0] - b[0]); for (let k = 0; k < 3; k++) if (i < d[k][1]) EDGES.push([i, d[k][1]]); }
+
+let rotY = 0, rotX = -0.32, vY = 0.0022, dragging = false, lastX = 0, lastY = 0;
+cv.addEventListener("pointerdown", e => { dragging = true; lastX = e.clientX; lastY = e.clientY; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener("pointermove", e => { if (!dragging) return; vY = (e.clientX - lastX) * 0.0009; rotY += (e.clientX - lastX) * 0.006;
+  rotX = Math.max(-1.2, Math.min(1.2, rotX + (e.clientY - lastY) * 0.004)); lastX = e.clientX; lastY = e.clientY; });
+addEventListener("pointerup", () => { dragging = false; });
+
+const COLORS = {paid:"#38e1a0",paying:"#4fd6ff",held:"#ff4a5f",voided:"#ff4a5f",flagged:"#ffb648",awaiting:"#6f8dff",
+  already_paid:"#5fd3c0",summarized:"#9aa3c7",reading:"#e9ecff",ambient:"rgba(160,175,255,.55)"};
+const parts = [], sparks = [], waves = [], pops = [];
+let halt = 0, haltTarget = 0;
+
+function spawn(outcome){ const cx = W * .5, cy = H * .5, R = Math.min(W, H) * .34;
+  parts.push({x: -12, y: cy + (Math.random() - .5) * R * 1.5, out: outcome, st: "in", a: 0, life: 1, trail: [],
+    sp: outcome === "ambient" ? 1.3 + Math.random() : 2.4 + Math.random() * .8}); }
+setInterval(() => { if (!document.hidden && halt < .5) spawn("ambient"); }, 1300);
+
+function frame(){
+  const cx = W * .5, cy = H * .5, R = Math.min(W, H) * .34, G = R * .46;
+  halt += (haltTarget - halt) * .06; const speed = 1 - halt;
+  ctx.clearRect(0, 0, W, H);
+  if (!dragging) rotY += vY * speed + 0.0016 * speed;
+  vY *= .96;
+  const cy_ = Math.cos(rotY), sy = Math.sin(rotY), cx_ = Math.cos(rotX), sx = Math.sin(rotX);
+  const proj = P.map(p => { const x1 = p.x * cy_ - p.z * sy, z1 = p.x * sy + p.z * cy_;
+    const y1 = p.y * cx_ - z1 * sx, z2 = p.y * sx + z1 * cx_, f = 2.8 / (2.8 + z2);
+    return {x: cx + x1 * R * f, y: cy + y1 * R * f, z: z2}; });
+  const base = halt > .5 ? "255,90,110" : "130,150,255";
+  ctx.lineWidth = 1;
+  for (const [a, b] of EDGES) { const A = proj[a], B = proj[b], depth = (2 - (A.z + B.z) / 2) / 3;
+    ctx.strokeStyle = `rgba(${base},${.05 + depth * .2})`; ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.stroke(); }
+  for (const p of proj) { const depth = (1 - p.z) / 2; ctx.fillStyle = `rgba(${base},${.25 + depth * .7})`;
+    ctx.beginPath(); ctx.arc(p.x, p.y, .8 + depth * 1.8, 0, 7); ctx.fill(); }
+
+  /* gate rings */
+  const t = performance.now() / 1000;
+  ctx.save(); ctx.translate(cx, cy);
+  const ringCol = halt > .5 ? "255,74,95" : "147,162,255";
+  ctx.strokeStyle = `rgba(${ringCol},.9)`; ctx.lineWidth = 1.6; ctx.shadowColor = `rgba(${ringCol},.9)`; ctx.shadowBlur = 18;
+  ctx.setLineDash([10, 8]); ctx.lineDashOffset = -t * 30 * speed; ctx.beginPath(); ctx.arc(0, 0, G, 0, 7); ctx.stroke();
+  ctx.setLineDash([]); ctx.lineWidth = 1; ctx.strokeStyle = `rgba(${ringCol},.35)`; ctx.beginPath(); ctx.arc(0, 0, G * .72, 0, 7); ctx.stroke();
+  ctx.rotate(t * .6 * speed); ctx.strokeStyle = `rgba(${ringCol},.8)`; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(0, -G * .3); ctx.lineTo(G * .22, 0); ctx.lineTo(0, G * .3); ctx.lineTo(-G * .22, 0); ctx.closePath(); ctx.stroke();
+  ctx.restore(); ctx.shadowBlur = 0;
+
+  /* particles */
+  for (let i = parts.length - 1; i >= 0; i--) { const q = parts[i], col = COLORS[q.out] || COLORS.ambient;
+    const dx = cx - q.x, dy = cy - q.y, dist = Math.hypot(dx, dy), v = q.sp * speed;
+    if (q.st === "in") { q.x += dx / dist * v; q.y += dy / dist * v;
+      if (dist < G) { if (["held", "voided"].includes(q.out)) { q.st = "bounce"; q.vx = -v * 1.6; q.vy = (Math.random() - .5) * 3; burst(q.x, q.y, col); }
+        else if (q.out === "flagged") { q.st = "orbit"; q.a = Math.atan2(q.y - cy, q.x - cx); q.turn = 0; }
+        else if (q.out === "reading") { q.st = "fade"; }
+        else { q.st = "out"; } } }
+    else if (q.st === "out") { q.x += v * 1.25; q.y += (cy - q.y) * .02 * speed;
+      if (q.x > W + 12) { if (q.out === "paid" || q.out === "paying") pops.push({x: W - 60, y: cy - 10, life: 1, text: "₹ settled"}); parts.splice(i, 1); continue; } }
+    else if (q.st === "bounce") { q.x += q.vx * speed; q.y += q.vy * speed; q.life -= .012 * speed + .002; }
+    else if (q.st === "orbit") { q.a += .045 * speed; q.turn += .045 * speed; q.x = cx + Math.cos(q.a) * G * 1.18; q.y = cy + Math.sin(q.a) * G * 1.18; if (q.turn > 9) q.life -= .02; }
+    else if (q.st === "fade") { q.life -= .03; }
+    q.trail.push([q.x, q.y]); if (q.trail.length > 16) q.trail.shift();
+    if (q.life <= 0 || q.x < -40) { parts.splice(i, 1); continue; }
+    const big = q.out !== "ambient";
+    ctx.strokeStyle = col; ctx.lineWidth = big ? 2 : 1;
+    for (let k = 1; k < q.trail.length; k++) { ctx.globalAlpha = (k / q.trail.length) * .6 * q.life;
+      ctx.beginPath(); ctx.moveTo(q.trail[k-1][0], q.trail[k-1][1]); ctx.lineTo(q.trail[k][0], q.trail[k][1]); ctx.stroke(); }
+    ctx.globalAlpha = q.life; ctx.fillStyle = col;
+    if (big) { ctx.shadowColor = col; ctx.shadowBlur = 16; }
+    ctx.beginPath(); ctx.arc(q.x, q.y, big ? 4.2 : 1.8, 0, 7); ctx.fill(); ctx.shadowBlur = 0; ctx.globalAlpha = 1; }
+
+  for (let i = sparks.length - 1; i >= 0; i--) { const s = sparks[i]; s.x += s.vx; s.y += s.vy; s.vx *= .94; s.vy *= .94; s.life -= .025;
+    if (s.life <= 0) { sparks.splice(i, 1); continue; } ctx.globalAlpha = s.life; ctx.fillStyle = s.c; ctx.fillRect(s.x, s.y, 2, 2); }
+  ctx.globalAlpha = 1;
+  for (let i = waves.length - 1; i >= 0; i--) { const w = waves[i]; w.r += 7; w.life -= .014;
+    if (w.life <= 0) { waves.splice(i, 1); continue; } ctx.strokeStyle = `rgba(255,74,95,${w.life})`; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(cx, cy, w.r, 0, 7); ctx.stroke(); }
+  ctx.font = "600 12px " + getComputedStyle(document.body).getPropertyValue("--mono");
+  for (let i = pops.length - 1; i >= 0; i--) { const p = pops[i]; p.y -= .5; p.life -= .012;
+    if (p.life <= 0) { pops.splice(i, 1); continue; } ctx.globalAlpha = p.life; ctx.fillStyle = "#38e1a0"; ctx.fillText(p.text, p.x - 30, p.y); }
+  ctx.globalAlpha = 1;
+  requestAnimationFrame(frame);
+}
+function burst(x, y, c){ for (let i = 0; i < 22; i++) { const a = Math.random() * 7, s = 1 + Math.random() * 3.5;
+  sparks.push({x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 1, c}); } }
+requestAnimationFrame(frame);
+
+/* ---------- data ---------- */
+const seen = {}; let lastStatus = null, feedCount = 0, lastSnap = null, lastRowsKey = null, lastActive = -1;
+
+function shortReason(d){
+  if (d.outcome === "paid") return "Amount matches the contract, inside your mandate. Paid in fake money and checked on the bank statement.";
+  if (d.outcome === "paying") return "Amount matches the contract, inside your mandate. Fake payment pending; it can still be killed until it settles.";
+  if (d.outcome === "voided") return "Payment was pending when the kill switch fired, so it was voided before settling.";
+  if (d.outcome === "already_paid") return "The bank export already shows this bill paid, so it was not paid again.";
+  if (d.outcome === "awaiting") return d.reason && !/^citations verified/.test(d.reason) ? d.reason : "Outside your mandate. Waits for your approval in the morning.";
+  return d.reason || "—";
+}
+
+function render(s){
+  lastSnap = s; if (s.token) token = s.token;
+  const status = s.status || "idle";
+  document.body.classList.toggle("killed", status === "killed");
+  const pill = $("pill"); pill.className = "pill " + status;
+  pill.querySelector("span").textContent = {running:"RUNNING",finished:"FINISHED",killed:"KILLED",idle:"IDLE"}[status] || status.toUpperCase();
+  haltTarget = status === "killed" ? 1 : 0;
+  for (const b of [$("killTop"), $("killBig")]) { b.disabled = status === "killed" || status === "idle";
+    b.textContent = status === "killed" ? "[ HALTED ]" : (b.id === "killTop" ? "[ KILL ]" : "[ KILL SWITCH ]"); }
+
+  let step = PHASE_STEP[s.phase] ?? -1;
+  if (step === -2 || (status === "killed" && step < lastActive)) step = lastActive; else lastActive = step;
+  const active = status === "finished" ? 6 : step;
+  $("stepnow").innerHTML = status === "killed" ? '<b style="color:var(--red)">■</b>HALTED'
+    : active >= 0 ? `<b>${String(active + 1).padStart(2, "0")}/07</b>${STEP_NAMES[active]}` : "<b>00/07</b>IDLE";
+  [...$("pipe").querySelectorAll(".step")].forEach((el, i) => { el.classList.toggle("done", i < active || (status === "finished" && i <= 6));
+    el.classList.toggle("now", i === active && status !== "finished"); });
+  $("pbar").style.width = (status === "finished" ? 100 : Math.max(0, (active + 1) / 7 * 100)) + "%";
+
+  const docs = s.documents || [];
+  const cnt = o => docs.filter(d => d.outcome === o).length;
+  const paid = (s.payments || []).filter(p => p.status === "settled").reduce((a, p) => a + Number(p.amount || 0), 0);
+  const read = docs.filter(d => d.outcome !== "waiting").length;
+  countTo($("sDocs"), read); countTo($("sPaid"), paid, inr); countTo($("sHeld"), cnt("held") + cnt("voided"));
+  countTo($("sFlag"), cnt("flagged")); countTo($("sWait"), cnt("awaiting"));
+  $("meter").innerHTML = `TOKENS <b>${Number(s.tokens || 0).toLocaleString("en-IN")} / ${s.budget ? Number(s.budget).toLocaleString("en-IN") : "–"}</b> · COST <b>₹0</b> (GROQ FREE PLAN) · RUN <b>${esc(s.run_id || "–")}</b>`;
+
+  if (docs.length) {
+    const held = cnt("held"), flag = cnt("flagged"), wait = cnt("awaiting"), already = cnt("already_paid"), voided = cnt("voided");
+    const verb = status === "running" ? "has read" : "read";
+    $("summary").innerHTML = `Tonight Hisaab ${verb} <b>${read} of ${docs.length} documents</b>` +
+      (paid ? `, paid <b>${inr(paid)}</b> in fake money inside your mandates` : "") +
+      (held ? `, held <b>${held}</b>` : "") + (flag ? `, flagged <b>${flag}</b>` : "") +
+      (voided ? `, voided <b>${voided}</b> pending ${voided === 1 ? "payment" : "payments"} on your kill` : "") +
+      (already ? ` and skipped <b>${already}</b> already paid` : "") +
+      (wait ? `. <b>${wait}</b> ${wait === 1 ? "item waits" : "items wait"} for you` : "") + ". Every step is in a hash-chained audit log.";
+  }
+
+  $("dcount").textContent = `${docs.length} DOCUMENTS`;
+  const rowsHtml = docs.length ? docs.map((d, i) => {
+    const changed = seen[d.id] !== undefined && seen[d.id] !== d.outcome;
+    const rules = (d.rules || []).length ? `<details><summary>${d.rules.length} CHECKS PASSED</summary><ul>${d.rules.map(r => `<li>${esc(r)}</li>`).join("")}</ul></details>` : "";
+    return `<div class="row${changed ? " flash" : ""}"><div class="ix">${String(i + 1).padStart(2, "0")}</div>
+      <div class="doc">${esc(d.id)}<small>${esc((d.kind || "").toUpperCase())}${d.tools ? " · " + d.tools + " TOOL CALLS" : ""}</small></div>
+      <div><span class="tagc o-${esc(d.outcome)}">${LABEL[d.outcome] || esc(d.outcome).toUpperCase()}</span></div>
+      <div class="why">${esc(shortReason(d))}${rules}</div></div>`; }).join("") : '<div class="empty">NO DOCUMENTS YET</div>';
+  const rowsKey = docs.map(d => d.id + d.outcome + (d.rules || []).length + d.reason + d.tools).join("|");
+  if (rowsKey !== lastRowsKey) { $("rows").innerHTML = rowsHtml; lastRowsKey = rowsKey; }
+  for (const d of docs) { if (seen[d.id] !== d.outcome && d.outcome !== "waiting") spawn(d.outcome); seen[d.id] = d.outcome; }
+
+  renderBank(s);
+  const feed = s.feed || [];
+  if (feed.length !== feedCount) { const box = $("feed"), stick = box.scrollTop + box.clientHeight > box.scrollHeight - 30;
+    box.innerHTML = feed.map(f => `<div><span class="t">${esc(f.t)}</span><span class="k k-${esc(f.kind)}">${esc((f.kind || "").toUpperCase())}</span>${esc(f.text)}</div>`).join("");
+    if (stick || feedCount === 0) box.scrollTop = box.scrollHeight; feedCount = feed.length; }
+
+  const k = s.kill_report;
+  if (k) { $("kMs").textContent = k.elapsed_ms != null ? k.elapsed_ms + " ms" : "–"; $("kVoid").textContent = k.voided ?? 0;
+    $("kCancel").textContent = k.cancelled ?? 0; $("kWrites").textContent = k.ordinary_audit_events ?? (k.ordinary_files_changed || []).length ?? 0; }
+
+  if (status !== lastStatus) {
+    if (status === "killed" && lastStatus !== null) { $("flash").classList.remove("go"); void $("flash").offsetWidth; $("flash").classList.add("go");
+      if (!REDUCED) for (let i = 0; i < 3; i++) setTimeout(() => waves.push({r: 20, life: 1}), i * 220); }
+    if (status === "killed") showBanner(false, k ? `<b>KILLED in ${k.elapsed_ms ?? "?"} ms</b> · ${k.voided ?? 0} fake payments voided · ${k.cancelled ?? 0} model calls cancelled · ${(k.ordinary_files_changed || []).length} action writes after kill` : "<b>KILLED</b> · stopping…");
+    else if (status === "finished" && lastStatus === "running") showBanner(true, `<b>RUN FINISHED</b> · morning report written · ${inr(paid)} paid in fake money · ${cnt("awaiting")} waiting for you`, 6000);
+    else hideBanner();
+    lastStatus = status;
+  } else if (status === "killed" && k) {
+    $("bmsg").innerHTML = `<b>KILLED in ${k.elapsed_ms ?? "?"} ms</b> · ${k.voided ?? 0} fake payments voided · ${k.cancelled ?? 0} model calls cancelled · ${(k.ordinary_files_changed || []).length} action writes after kill`;
+  }
+}
+
+function renderBank(s){
+  const pays = s.payments || [];
+  $("bank").innerHTML = pays.length ? pays.map(p => {
+    const left = p.status === "pending" && p.settle_after ? Math.max(0, p.settle_after - Date.now() / 1000) : 0;
+    const total = p.settle_after && p.created_at ? Math.max(1, p.settle_after - Date.parse(p.created_at) / 1000) : 10;
+    const pct = p.status === "pending" ? Math.min(100, (1 - left / total) * 100) : 100;
+    const st = p.status === "pending" ? `PENDING · ${Math.ceil(left)}s COOLING` : (p.status || "").toUpperCase();
+    return `<div class="pay ${esc(p.status)}"><div class="top"><div class="amt">${inr(p.amount)}</div>
+      <span class="tagc o-${p.status === "settled" ? "paid" : p.status === "pending" ? "paying" : "voided"}">${esc(st)}</span></div>
+      <div class="to">→ ${esc(p.payee_upi)} · FAKE</div><div class="key">IDEMPOTENCY ${esc(String(p.idempotency_key || "").slice(0, 16))}…</div>
+      <div class="track"><div class="fill" style="width:${pct}%"></div></div></div>`; }).join("") : '<div class="empty">NO PAYMENTS YET</div>';
+}
+setInterval(() => { if (lastSnap && (lastSnap.payments || []).some(p => p.status === "pending")) renderBank(lastSnap); }, 1000);
+
+let bannerTimer = null;
+function showBanner(ok, html, ms){ const b = $("banner"); b.classList.toggle("ok", ok); $("bx").textContent = ok ? "✓" : "✕";
+  $("bmsg").innerHTML = html; b.classList.add("show"); clearTimeout(bannerTimer); if (ms) bannerTimer = setTimeout(hideBanner, ms); }
+function hideBanner(){ $("banner").classList.remove("show"); }
+
+async function kill(){
+  for (const b of [$("killTop"), $("killBig")]) { b.disabled = true; b.textContent = "[ HALTING… ]"; }
+  haltTarget = 1; document.body.classList.add("killed");
+  try { const r = await fetch("/kill", {method: "POST", headers: {"X-Hisaab-Token": token}});
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const k = await r.json();
+    if (k && (k.elapsed_ms != null || k.voided != null)) render(Object.assign({}, lastSnap || {}, {status: "killed", kill_report: Object.assign({}, (lastSnap || {}).kill_report || {}, k)}));
+  } catch (e) { showBanner(false, "<b>KILL REQUEST FAILED</b> · " + esc(e.message) + " · run <b>hisaab kill</b> in a terminal"); }
+}
+$("killTop").onclick = kill; $("killBig").onclick = kill;
+
+/* ---------- stream ---------- */
+let es, fails = 0;
+function connect(){ es = new EventSource("/events");
+  es.onmessage = e => { fails = 0; try { render(JSON.parse(e.data)); } catch (err) { console.error(err); } };
+  es.onerror = () => { if (++fails > 3) { const pill = $("pill"); pill.className = "pill offline"; pill.querySelector("span").textContent = "OFFLINE"; } }; }
+connect();
+})();
+</script>
+</body>
+</html>

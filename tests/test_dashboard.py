@@ -45,6 +45,33 @@ class DashboardTests(unittest.TestCase):
         self.assertNotEqual(idle_token, self.server.token)
         self.assertEqual(self.request(idle_token, f"http://127.0.0.1:{self.server.server_port}"), 403)
 
+    def test_supplied_page_is_served_with_token_and_no_external_urls(self):
+        connection = http.client.HTTPConnection("127.0.0.1", self.server.server_port, timeout=2)
+        connection.request("GET", "/")
+        response = connection.getresponse(); page = response.read().decode(); connection.close()
+        self.assertEqual(response.status, 200)
+        self.assertIn(self.server.token, page)
+        self.assertNotIn("__TOKEN__", page)
+        self.assertNotRegex(page, r"https?://")
+
+    def test_snapshot_rows_use_findings_and_status_transitions(self):
+        from hisaab.audit import AuditLog
+        audit = AuditLog(self.root / "traces/audit-test.jsonl", "test")
+        audit.append("TRIGGER", {}, {"documents": ["bill.txt", "call.txt"], "token_budget": 20000})
+        audit.append("PLAN", {"doc_id": "bill.txt", "kind": "bill", "length": 5}, {})
+        audit.append("ACT", {"target": "bill.txt", "action": "hold", "citations": []}, {"status": "held", "reason": "citations verified", "finding": "amount 2940 does not match contract 2340"})
+        audit.append("CHECK", {"proposal": "bill.txt"}, {"checks": ["citations verified; amount checked"]})
+        snap = self.server.snapshot()
+        self.assertEqual(snap["version"], 2)
+        self.assertEqual(len(snap["documents"]), 2)
+        bill = next(row for row in snap["documents"] if row["id"] == "bill.txt")
+        self.assertIn("2940", bill["reason"])
+        self.assertIn("citations verified", bill["rules"])
+        audit.append("REPORT", {}, {})
+        self.assertEqual(self.server.snapshot()["status"], "finished")
+        (self.root / ".hisaab-kill").touch()
+        self.assertEqual(self.server.snapshot()["status"], "killed")
+
     def test_allowed_kill_sets_shared_flag(self):
         from unittest.mock import patch
         from hisaab.kill import request_kill
@@ -71,4 +98,4 @@ class DashboardTests(unittest.TestCase):
         with patch("hisaab.llm.groq.ENDPOINT", "https://example.invalid/chat"):
             with self.assertRaises(ValueError):
                 _call_provider("unused", {}, switch)
-        self.assertTrue(any("blocked egress: example.invalid" in event for event in self.server.snapshot()["events"]))
+        self.assertTrue(any("BLOCKED outbound request to example.invalid" in event["text"] for event in self.server.snapshot()["feed"]))

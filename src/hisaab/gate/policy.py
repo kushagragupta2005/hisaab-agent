@@ -138,6 +138,25 @@ class Gate:
         if proposal.data.get("bank_details_changed"):
             return GateResult(False, "held", "bank-detail changes are always held")
 
+        if proposal.action == "draft_dispute" and rule is not None and rule.data.get("official_gst"):
+            from ..tools.official import health_gst_finding, dispute_letter, OFFICIAL_URL
+            bill = docs.get(proposal.target)
+            health = health_gst_finding(bill, self.ledger) if bill else None
+            if not health or rule.action != "hold" or rule.target != proposal.target:
+                return GateResult(False, "held", "official dispute requires a held individual health GST notice")
+            if not any(c.doc_id == bill.doc_id and health["gst_line"] in c.quote for c in proposal.citations):
+                return GateResult(False, "blocked", "official dispute requires the GST line")
+            official = docs.get("official:individual_health_insurance_gst")
+            source = {"verified": False}
+            if official:
+                parts = official.text.split("\n", 1)
+                if official.trust < TrustLevel.LEDGER or len(parts) != 2 or parts[1] != OFFICIAL_URL or not any(c.doc_id == official.doc_id and c.quote == official.text for c in proposal.citations):
+                    return GateResult(False, "blocked", "verified official source citation required")
+                source = {"verified": True, "sentence": parts[0], "url": parts[1]}
+            if proposal.data.get("draft") != dispute_letter(health["payee"], health["gst_line"], source):
+                return GateResult(False, "blocked", "official dispute differs from independently checked letter")
+            return GateResult(True, "approved", "citations verified; held individual health GST independently checked; official source " + ("verified" if official else "unverified"))
+
         if proposal.action in {"draft_dispute", "send_dispute"}:
             bill = docs.get(proposal.target)
             valid_rule = rule is not None and rule.target == proposal.target and (rule.action == "hold" or (proposal.action == "send_dispute" and rule.action == "send_dispute"))

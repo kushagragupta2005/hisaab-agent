@@ -143,6 +143,37 @@ class GroqTests(unittest.TestCase):
                 analyse(Document("bill", "bill.txt", "bill", "A bill"), _Kill(), 6000)
         self.assertEqual(call.call_count, 1)
 
+    def test_tool_use_failed_retries_then_calls_structured_planning_against_fake_http(self):
+        import json
+        from hisaab.llm.tools import ToolSession
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self, *args): pass
+            def do_POST(self):
+                payload = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                self.server.requests.append(payload)
+                if len(self.server.requests) <= 2:
+                    code, data = 400, {"error": {"code": "tool_use_failed", "type": "invalid_request_error", "message": "private"}}
+                else:
+                    code, data = 200, {"usage": {"total_tokens": 100}, "choices": [{"message": {"content": json.dumps({"proposals": [{"action": "flag", "reason": "Review", "citations": [{"doc_id": "bill", "quote": "A bill"}]}]})}}]}
+                body = json.dumps(data).encode()
+                self.send_response(code); self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body)
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        server.requests = []
+        thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": .01}, daemon=True); thread.start()
+        events = []
+        kill = _Kill(); kill.audit = events.append
+        try:
+            env = {"GROQ_API_KEY": "test-key-value", "HISAAB_TEST_ENDPOINT": f"http://127.0.0.1:{server.server_port}/"}
+            with patch.dict(os.environ, env), patch("hisaab.llm.groq._request_worker", _local_http_worker):
+                proposals, _ = analyse(Document("bill", "bill.txt", "bill", "A bill"), kill, 6000, tool_session=ToolSession({}, []))
+            self.assertEqual([p.action for p in proposals], ["flag"])
+            self.assertEqual(len(server.requests), 3)
+            self.assertIn("tools", server.requests[0]); self.assertIn("tools", server.requests[1])
+            self.assertIn("response_format", server.requests[2]); self.assertNotIn("tools", server.requests[2])
+            self.assertEqual([e["status"] for e in events if e.get("operation") == "tool_phase_retry"], ["retrying", "skipping tools"])
+        finally:
+            server.shutdown(); server.server_close(); thread.join()
+
     def test_model_cannot_request_payment(self):
         response = {"usage": {"total_tokens": 100}, "choices": [{"message": {"content": '{"proposals":[{"action":"pay","reason":"Pay","citations":[]},{"action":"flag","reason":"Review","citations":[{"doc_id":"bill","quote":"A bill"}]}]}'}}]}
         context = _Context(_Connection((True, response)))
