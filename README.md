@@ -44,27 +44,25 @@ This is enforced in code by the evidence gate, not by asking the model to be car
 ## How it works
 
 ```mermaid
-flowchart LR
-  subgraph M["Your machine · egress allowlist: api.groq.com · api.keenable.ai · 127.0.0.1"]
-    IN["Inbox<br/>bills · emails · pages<br/>bank CSV · call notes<br/><b>untrusted</b>"] --> RD["Reader<br/>visible text only<br/>hidden HTML stripped<br/>bad rows flagged"]
-    RD --> PL["Model planner<br/>gpt-oss-120b on Groq<br/>strict JSON plans"]
-    RD --> RU["Rules<br/>arithmetic · scams · calls"]
-    PL <--> TL["Read-only tools<br/>lookup_payee · past_bills<br/>bank_transactions<br/>check_official_rule"]
-    TL --- LG
-    TL --> KN["Keenable keyless fetch<br/>one fixed gov.in URL"]
-    PL --> GT{{"Evidence gate<br/>quotes verbatim<br/>numbers checked<br/>pay needs the ledger"}}
-    RU --> GT
-    LG[("Ledger<br/>contracts · mandates<br/><b>trusted</b>")] --> GT
-    GT --> BK["Fake bank<br/>idempotent · 10 s cooling"]
-    GT --> ML["Sandbox mail<br/>ledger addresses only"]
-    GT --> FM["Forms · reminders"]
-    GT --> AQ["Approval queue<br/>hisaab approve / reject"]
-    KS["Kill switch<br/>button · CLI · signal · file"] -. halts .-> PL
-    KS -. voids pending .-> BK
-    AU[("Audit chain<br/>hash-linked JSONL")]
-    DB["Live dashboard<br/>127.0.0.1:8765"]
-  end
+flowchart TB
+  IN["Inbox (untrusted)<br/>bills · emails · web pages · bank CSV · call notes"] --> RD["Reader<br/>visible text only · hidden HTML stripped · bad rows flagged"]
+  RD --> PL["Model planner<br/>gpt-oss-120b on Groq · strict JSON plans"]
+  RD --> RU["Rules<br/>arithmetic · scams · calls"]
+  PL -- "up to 4 read-only calls" --> TL["Tools<br/>lookup_payee · past_bills · bank_transactions · check_official_rule"]
+  TL -- "one fixed gov.in URL" --> KN["Keenable keyless fetch"]
+  LG[("Ledger (trusted)<br/>contracts · mandates · payees")] --> TL
+  PL --> GT{"Evidence gate<br/>every quote verbatim · every number checked<br/>pay needs the ledger"}
+  RU --> GT
+  LG --> GT
+  GT -- "inside mandate" --> BK["Fake bank<br/>idempotent · 10 s cooling"]
+  GT -- "ledger address only" --> ML["Sandbox mail"]
+  GT -- "needs the owner" --> AQ["Approval queue<br/>hisaab approve / reject"]
+  GT -- "a check fails" --> HD["Held, in the morning report"]
+  KS["Kill switch<br/>button · CLI · Ctrl-C · file"] -. "cancels the model call" .-> PL
+  KS -. "voids pending payments" .-> BK
 ```
+
+Every step is written to a hash-chained audit log and streamed to the live dashboard on `127.0.0.1:8765`. Outbound HTTP is allowlisted to `api.groq.com`, `api.keenable.ai` and `127.0.0.1`; nothing else can leave the machine.
 
 The model plans. Code decides. The model only ever sees the document, the ledger and the results of four read-only tools; it never sees a raw web page, and it cannot reach any host the allowlist does not name.
 
