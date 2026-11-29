@@ -4,6 +4,9 @@ import tempfile
 import io
 import os
 import threading
+import subprocess
+import sys
+import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.error import HTTPError
@@ -151,6 +154,35 @@ class GroqTests(unittest.TestCase):
         self.assertEqual(call.call_count, 3)
         self.assertEqual([args.args[0] for args in sleep.call_args_list], [.01, .01])
 
+    def test_budget_is_shared_across_processes(self):
+        with tempfile.TemporaryDirectory() as folder:
+            code = ('from pathlib import Path; from hisaab.llm.groq import _budget_reservation; '
+                    'p=Path(__import__("sys").argv[1]); '
+                    'c=_budget_reservation(p,{"max_completion_tokens":100}); '
+                    'settle=c.__enter__(); settle(17); c.__exit__(None,None,None)')
+            processes = [subprocess.Popen([sys.executable, "-c", code, folder]) for _ in range(2)]
+            self.assertEqual([p.wait(timeout=10) for p in processes], [0, 0])
+            self.assertEqual(json.loads((Path(folder) / "budget.json").read_text())["tokens"], 34)
+
+    def test_daily_quota_response_stops_without_retry(self):
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self, *args): pass
+            def do_POST(self):
+                self.server.calls += 1
+                body = b'{"error":{"code":"rate_limit_exceeded","type":"rate_limit_error","message":"Daily token limit reached"}}'
+                self.send_response(429); self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body)
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        server.calls = 0
+        thread = threading.Thread(target=server.serve_forever, daemon=True); thread.start()
+        try:
+            env = {"GROQ_API_KEY": "test-key-value", "HISAAB_TEST_ENDPOINT": f"http://127.0.0.1:{server.server_port}/"}
+            with patch.dict(os.environ, env), patch("hisaab.llm.groq._request_worker", _local_http_worker):
+                with self.assertRaisesRegex(RuntimeError, "daily limit reached"):
+                    analyse(Document("bill", "bill.txt", "bill", "A bill"), _Kill(), 6000)
+            self.assertEqual(server.calls, 1)
+        finally:
+            server.shutdown(); server.server_close(); thread.join()
+
     def test_server_error_retries_once_then_returns_control_to_rules(self):
         failure = GroqRequestError("unavailable", "server_error", False, status=503)
         with patch("hisaab.llm.groq._call_provider", side_effect=[failure, failure]) as call, patch("hisaab.llm.groq.time.sleep"):
@@ -223,7 +255,7 @@ class GroqTests(unittest.TestCase):
             context = _Context(_Connection((True, response)))
             with patch.dict("os.environ", {"GROQ_API_KEY": "test-key-value"}), patch("hisaab.llm.groq.multiprocessing.get_context", return_value=context):
                 first, usage = analyse(document, _Kill(), 2000, recording_dir=Path(folder))
-            saved = __import__("json").loads(next(Path(folder).glob("*.json")).read_text())
+            saved = __import__("json").loads(next(p for p in Path(folder).glob("*.json") if p.name != "budget.json").read_text())
             self.assertEqual(saved["raw_response"], response)
             self.assertEqual(saved["usage"], response["usage"])
             with patch.dict("os.environ", {}, clear=True), patch("hisaab.llm.groq.multiprocessing.get_context", side_effect=AssertionError("network worker started")):
@@ -242,7 +274,7 @@ class GroqTests(unittest.TestCase):
             with patch.dict("os.environ", {"GROQ_API_KEY": "test-key-value", "HISAAB_SECRET": secret}), patch("hisaab.llm.groq.multiprocessing.get_context", return_value=context):
                 with self.assertRaisesRegex(RuntimeError, "environment secret"):
                     analyse(Document("bill", "bill.txt", "bill", "A bill"), _Kill(), 2000, recording_dir=Path(folder))
-            self.assertEqual(list(Path(folder).glob("*.json")), [])
+            self.assertEqual([p for p in Path(folder).glob("*.json") if p.name != "budget.json"], [])
 
     def test_refresh_calls_provider_only_for_a_missing_prompt(self):
         response = {"usage": {"total_tokens": 100}, "choices": [{"message": {"content": '{"proposals":[{"action":"flag","reason":"Review","citations":[{"doc_id":"bill","quote":"A bill"}]}]}'}}]}

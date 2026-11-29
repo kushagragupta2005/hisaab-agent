@@ -9,7 +9,9 @@ import os
 import re
 import time
 import tempfile
-from datetime import date
+from datetime import datetime, timezone
+import fcntl
+from contextlib import contextmanager
 from pathlib import Path
 import urllib.error
 import urllib.request
@@ -93,6 +95,10 @@ def _request_worker(connection, key: str, payload: dict) -> None:
             detail = {}
         code = _error_label(detail.get("code"), key)
         error_type = _error_label(detail.get("type"), key)
+        # Inspect only to classify quota exhaustion; never emit provider text.
+        message = str(detail.get("message", ""))
+        if error.code == 429 and re.search(r"\b(?:daily|per day|tokens per day|requests per day|tpd|rpd)\b", message, re.I) and re.search(r"\b(?:limit|quota|exceed|rate)\b", message, re.I):
+            code = "daily_limit_reached"
         try:
             retry_after = float(error.headers.get("Retry-After", "")) if error.headers else None
             retry_after = retry_after if retry_after is not None and 0 <= retry_after <= 120 else None
@@ -348,7 +354,7 @@ def _call_provider(key: str, payload: dict, kill_switch) -> dict:
 
 
 def _budget_state(path: Path) -> dict:
-    today = date.today().isoformat()
+    today = datetime.now(timezone.utc).date().isoformat()
     try:
         state = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError, TypeError):
@@ -390,20 +396,19 @@ def _call_with_reliability(key: str, payload: dict, kill_switch, recording_dir: 
     """Retry bounded transient provider failures without logging response text."""
     rate_retries = transient_retries = 0
     while True:
-        _update_daily_budget(recording_dir, planned=int(payload.get("max_completion_tokens", 0) or 0))
         try:
-            response = _call_provider(key, payload, kill_switch)
-            usage = response.get("usage", {}).get("total_tokens", 0) if isinstance(response, dict) else 0
-            try:
-                _update_daily_budget(recording_dir, used=max(0, int(usage)))
-            except (TypeError, ValueError):
-                pass
+            with _budget_reservation(recording_dir, payload) as settle:
+                response = _call_provider(key, payload, kill_switch)
+                usage = response.get("usage", {}).get("total_tokens", 0) if isinstance(response, dict) else 0
+                settle(max(0, int(usage)))
             return response
         except GroqRequestError as error:
             # Tool-use schema failures have their own one-retry recovery path.
             if error.code == "tool_use_failed" or error.schema_failure:
                 raise
-            if error.status == 429 and rate_retries < 2:
+            if error.code in {"daily_limit_reached", "daily_limit_exceeded", "tokens_per_day_exceeded", "insufficient_quota"}:
+                raise RuntimeError("daily limit reached") from error
+            if error.status == 429 and error.code not in {"daily_limit_reached", "daily_limit_exceeded", "tokens_per_day_exceeded", "insufficient_quota"} and rate_retries < 2:
                 rate_retries += 1
                 wait = error.retry_after if error.retry_after is not None else 1.0
                 time.sleep(wait)
@@ -414,11 +419,48 @@ def _call_with_reliability(key: str, payload: dict, kill_switch, recording_dir: 
                 continue
             raise
         except RuntimeError as error:
-            # A timeout is the only generic error which can safely have one
-            # retry; cancellation and budget failures must always stop now.
             if "timed out" in str(error) and transient_retries < 1:
                 transient_retries += 1
                 time.sleep(.2)
                 continue
             raise
+
+
+@contextmanager
+def _budget_reservation(recording_dir: Path | None, payload: dict):
+    """Serialize live calls and reserve a conservative maximum before sending.
+
+    Failed or interrupted requests retain the reservation because provider usage
+    is unknown. The lock lives separately from the atomically replaced budget.
+    """
+    if recording_dir is None:
+        yield lambda used: None
+        return
+    recording_dir.mkdir(parents=True, exist_ok=True)
+    with (recording_dir / ".budget.lock").open("a+") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        path = recording_dir / "budget.json"
+        state = _budget_state(path)
+        # UTF-8 byte count bounds the token count of supplied text; include
+        # schema/tools as well as the requested maximum output.
+        reservation = len(json.dumps(payload, ensure_ascii=False).encode("utf-8")) + int(payload.get("max_completion_tokens", 0) or 0)
+        if state["tokens"] + reservation > DAILY_RECORDING_TOKEN_LIMIT:
+            raise RuntimeError(f"daily Groq recording budget reached at {state['tokens']} tokens; request refused")
+        state["tokens"] += reservation
+        def write():
+            fd, name = tempfile.mkstemp(prefix=".budget-", dir=recording_dir)
+            try:
+                with os.fdopen(fd, "w", encoding="utf-8") as handle:
+                    json.dump(state, handle, indent=2, sort_keys=True)
+                    handle.write("\n")
+                    handle.flush()
+                    os.fsync(handle.fileno())
+                Path(name).replace(path)
+            finally:
+                Path(name).unlink(missing_ok=True)
+        write()
+        def settle(used):
+            state["tokens"] += used - reservation
+            write()
+        yield settle
 

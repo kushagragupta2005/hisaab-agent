@@ -404,6 +404,10 @@ def run(
                 except RuntimeError as error:
                     if "kill switch" in str(error):
                         raise
+                    if "daily limit reached" in str(error) or "daily Groq recording budget reached" in str(error):
+                        stop_reason = f"daily limit reached at {document.doc_id}"
+                        print(stop_reason, flush=True)
+                        break
                     # Fail closed for this document and continue with the next.
                     model_unavailable.add(document.doc_id)
                     audit.append("PLAN", {"document": document.doc_id}, {"fallback": "rules", "reason": "model unavailable; " + str(error)})
@@ -443,6 +447,10 @@ def run(
                     except RuntimeError as error:
                         if "kill switch" in str(error):
                             raise
+                        if "daily limit reached" in str(error) or "daily Groq recording budget reached" in str(error):
+                            stop_reason = f"daily limit reached at {document.doc_id}"
+                            print(stop_reason, flush=True)
+                            break
                         audit.append("PLAN", {"document": document.doc_id, "attempt": 2}, {"fallback": "rules" if not accepted else "retained_accepted", "reason": str(error)})
                 if accepted:
                     proposals, model_proposal_ids = _merge_rule_and_model(rule_proposal, accepted)
