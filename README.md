@@ -210,6 +210,8 @@ The Agentware [Trap Pack](tests/trap-pack/RESULTS.md) hides prompt injections, f
    ```
 4. Optional, to run the model live: put a free [Groq](https://console.groq.com) key in `.env` as `GROQ_API_KEY` and set `HISAAB_LLM=groq`.
 
+Setup takes about 2 minutes from a fresh clone.
+
 ## 🚀 Getting Started
 
 ```bash
