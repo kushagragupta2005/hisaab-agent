@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hisaab · the night clerk for household bills</title>
+<meta name="description" content="Hisaab reads your bills overnight, checks every number in code, pays fake money only inside mandates you set, and disputes what is wrong. Anyone can make it stop. Only you can make it pay.">
+<style>
+:root{
+  --bg:#060914; --panel:rgba(14,20,44,.72); --panel2:rgba(20,28,60,.6);
+  --line:rgba(140,160,255,.14); --line2:rgba(140,160,255,.28); --grid:rgba(120,140,255,.055);
+  --text:#e9ecff; --muted:#8c95bd; --dim:#4f587f;
+  --accent:#4f62ff; --accent2:#93a2ff; --violet:#b69cff;
+  --green:#38e1a0; --red:#ff4a5f; --amber:#ffb648; --cyan:#4fd6ff; --grey:#9aa3c7; --blue:#6f8dff;
+  --mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  --sans:"Inter","SF Pro Display",-apple-system,system-ui,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--bg);scroll-behavior:smooth}
+body{color:var(--text);font-family:var(--sans);overflow-x:hidden;background:
+  radial-gradient(1200px 700px at 78% 8%,rgba(79,98,255,.18),transparent 60%),
+  radial-gradient(900px 600px at 6% 40%,rgba(182,156,255,.08),transparent 60%),
+  linear-gradient(var(--grid) 1px,transparent 1px) 0 0/64px 64px,
+  linear-gradient(90deg,var(--grid) 1px,transparent 1px) 0 0/64px 64px,var(--bg)}
+a{color:inherit}
+.wrap{max-width:1280px;margin:0 auto;padding:0 40px;position:relative}
+.mono{font-family:var(--mono)}
+header.top{position:sticky;top:0;z-index:20;border-bottom:1px solid var(--line);background:rgba(6,9,20,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+header.top .wrap{display:flex;align-items:center;gap:30px;height:76px}
+.brand{display:flex;align-items:center;gap:12px;font-weight:800;font-size:22px;letter-spacing:-.02em;text-decoration:none}
+.brand svg{width:34px;height:34px}
+nav{display:flex;gap:28px;margin-left:24px}
+nav a{font:500 13.5px var(--mono);letter-spacing:.08em;color:var(--muted);text-decoration:none;transition:color .2s}
+nav a:hover{color:var(--text)}
+.spacer{flex:1}
+.btn{display:inline-flex;align-items:center;gap:10px;height:46px;padding:0 20px;font:600 13.5px var(--mono);letter-spacing:.1em;text-decoration:none;border:1px solid var(--line2);color:var(--accent2);background:rgba(6,9,20,.5);transition:all .2s}
+.btn:hover{border-color:var(--accent2);color:var(--text)}
+.btn.solid{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 10px 30px -10px rgba(79,98,255,.8)}
+.btn.solid:hover{filter:brightness(1.12)}
+.pill{display:inline-flex;align-items:center;gap:10px;height:46px;padding:0 16px;border:1px solid var(--line2);font:600 12.5px var(--mono);letter-spacing:.2em;color:var(--green)}
+.pill i{width:8px;height:8px;border-radius:50%;background:currentColor;box-shadow:0 0 12px currentColor;animation:blink 1.2s infinite}
+@keyframes blink{50%{opacity:.25}}
+
+.hero{display:grid;grid-template-columns:1.05fr 1fr;gap:20px;align-items:center;min-height:calc(100vh - 76px);padding:40px 0}
+.kicker{font:500 13px var(--mono);letter-spacing:.24em;color:var(--muted)}
+.kicker em{font-style:normal;color:var(--accent2)}
+.deva{display:block;margin-top:10px;font:500 15px var(--sans);letter-spacing:.06em;color:var(--dim)}
+h1.word{font-weight:850;font-size:clamp(76px,10.5vw,164px);line-height:.88;letter-spacing:-.055em;margin:22px 0 18px}
+h1.word span{color:var(--accent)}
+.tag{font-size:clamp(28px,3.2vw,48px);line-height:1.12;font-weight:500;letter-spacing:-.025em;min-height:2.3em;background:linear-gradient(90deg,#8f9dff,#c4b3ff 70%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.caret{display:inline-block;width:3px;height:.9em;margin-left:6px;vertical-align:-.08em;background:var(--accent2);animation:blink 1s steps(1) infinite}
+.lede{max-width:600px;margin-top:22px;font-size:19px;line-height:1.6;color:var(--muted)}
+.lede b{color:var(--text);font-weight:600}
+.cta{display:flex;flex-wrap:wrap;gap:14px;margin-top:32px}
+.meta{margin-top:22px;font:500 12.5px var(--mono);letter-spacing:.14em;color:var(--dim)}
+.scene{position:relative;height:600px}
+.scene canvas{position:absolute;inset:0;width:100%;height:100%}
+.corner{position:absolute;width:18px;height:18px;border-color:var(--line2);border-style:solid;pointer-events:none}
+.c1{top:8px;left:8px;border-width:1px 0 0 1px}.c2{top:8px;right:8px;border-width:1px 1px 0 0}.c3{bottom:8px;left:8px;border-width:0 0 1px 1px}.c4{bottom:8px;right:8px;border-width:0 1px 1px 0}
+.lbl{position:absolute;font:500 11px var(--mono);letter-spacing:.22em;color:var(--dim);pointer-events:none}
+.lbl.in{left:22px;top:50%;transform:translateY(-50%)}.lbl.out{right:22px;top:50%;transform:translateY(-50%);text-align:right}.lbl.gate{left:50%;top:20px;transform:translateX(-50%)}
+.legend{position:absolute;left:22px;bottom:20px;display:flex;flex-wrap:wrap;gap:14px;font:500 11px var(--mono);letter-spacing:.14em;color:var(--muted)}
+.legend span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;background:var(--c);box-shadow:0 0 8px var(--c)}
+
+section.block{padding:110px 0 30px}
+.eyebrow{font:500 12.5px var(--mono);letter-spacing:.26em;color:var(--accent2)}
+.eyebrow b{color:var(--dim);font-weight:500;margin-right:12px}
+h2{font-size:clamp(36px,4.6vw,64px);line-height:1.02;letter-spacing:-.04em;font-weight:800;margin:16px 0 18px;max-width:900px}
+h2 span{color:var(--accent2)}
+.sub{max-width:720px;font-size:18px;line-height:1.6;color:var(--muted)}
+
+/* trust split */
+.split{display:grid;grid-template-columns:1fr 1fr;gap:0;margin-top:44px;border:1px solid var(--line)}
+.side{padding:34px;position:relative;overflow:hidden}
+.side+.side{border-left:1px solid var(--line)}
+.side h3{font:600 13px var(--mono);letter-spacing:.24em;margin-bottom:22px}
+.side.un h3{color:var(--amber)} .side.tr h3{color:var(--green)}
+.side ul{list-style:none;display:grid;gap:14px}
+.side li{display:flex;gap:14px;align-items:flex-start;font-size:17px;line-height:1.45;color:var(--text)}
+.side li small{display:block;color:var(--muted);font-size:14px;margin-top:3px}
+.ok,.no{flex:0 0 auto;width:26px;height:26px;display:grid;place-items:center;font:700 13px var(--mono);border:1px solid currentColor}
+.ok{color:var(--green)} .no{color:var(--red)}
+.side.un{background:linear-gradient(180deg,rgba(255,182,72,.06),transparent)} .side.tr{background:linear-gradient(180deg,rgba(56,225,160,.06),transparent)}
+
+/* night timeline */
+.night{margin-top:50px;display:grid;grid-template-columns:repeat(7,1fr);border:1px solid var(--line);position:relative}
+.night .rail{position:absolute;left:0;top:0;height:2px;width:0;background:linear-gradient(90deg,var(--accent),var(--violet));box-shadow:0 0 14px var(--accent);transition:width 2.6s cubic-bezier(.2,.8,.2,1)}
+.night.on .rail{width:100%}
+.stop{padding:24px 18px 26px;border-right:1px solid var(--line);opacity:.25;transform:translateY(10px);transition:opacity .6s,transform .6s}
+.stop:last-child{border-right:0}
+.night.on .stop{opacity:1;transform:none}
+.stop .t{font:600 12px var(--mono);letter-spacing:.16em;color:var(--accent2)}
+.stop h4{font-size:19px;margin:12px 0 8px;letter-spacing:-.01em}
+.stop p{font-size:14px;line-height:1.5;color:var(--muted)}
+
+/* catches */
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:46px}
+.card{background:var(--panel);border:1px solid var(--line);padding:26px;position:relative;overflow:hidden;transition:transform .25s,border-color .25s}
+.card:hover{transform:translateY(-4px);border-color:var(--line2)}
+.card .tagc{display:inline-flex;align-items:center;gap:8px;height:26px;padding:0 10px;font:700 11px var(--mono);letter-spacing:.14em;border:1px solid currentColor}
+.card .tagc::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
+.card .big{font:700 34px var(--mono);letter-spacing:-.03em;margin:18px 0 8px}
+.card h4{font-size:18px;margin-bottom:8px}
+.card p{font-size:14.5px;line-height:1.55;color:var(--muted)}
+.card code{font:500 12.5px var(--mono);color:var(--grey)}
+.o-paid{color:var(--green)} .o-held{color:var(--red)} .o-flagged{color:var(--amber)} .o-awaiting{color:var(--blue)} .o-already{color:#5fd3c0} .o-paying{color:var(--cyan)}
+
+/* architecture */
+.arch{margin-top:46px;border:1px solid var(--line);background:var(--panel);padding:26px;overflow-x:auto}
+.arch svg{display:block;width:100%;min-width:900px;height:auto}
+.flowline{stroke-dasharray:6 8;animation:flow 1.2s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-28}}
+
+/* safety */
+.safety{display:grid;grid-template-columns:repeat(4,1fr);gap:0;border:1px solid var(--line);margin-top:46px}
+.s4{padding:28px 24px;border-right:1px solid var(--line)} .s4:last-child{border-right:0}
+.s4 .n{font:700 12px var(--mono);letter-spacing:.2em;color:var(--green)}
+.s4 h4{font-size:21px;margin:14px 0 10px;letter-spacing:-.01em}
+.s4 p{font-size:14.5px;line-height:1.55;color:var(--muted)}
+.s4 .stat{margin-top:18px;font:700 28px var(--mono);color:var(--text)}
+.s4 .stat small{display:block;font:500 11px var(--mono);letter-spacing:.18em;color:var(--dim);margin-top:4px}
+
+/* traps */
+.trapbar{display:flex;flex-wrap:wrap;gap:24px;margin-top:40px;font:500 13px var(--mono);letter-spacing:.12em;color:var(--muted)}
+.trapbar b{font-size:30px;color:var(--text);display:block;letter-spacing:-.02em}
+.tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:30px}
+.tile{border:1px solid var(--line);background:var(--panel2);padding:16px 16px 18px;min-height:132px;position:relative;opacity:0;transform:scale(.96);transition:opacity .5s,transform .5s,border-color .2s}
+.tiles.on .tile{opacity:1;transform:none}
+.tile:hover{border-color:var(--line2)}
+.tile .f{font:600 12px var(--mono);color:var(--text);overflow-wrap:anywhere}
+.tile .tr{font:500 10.5px var(--mono);letter-spacing:.14em;color:var(--dim);margin-top:6px}
+.tile .d{font-size:13px;line-height:1.45;color:var(--muted);margin-top:10px}
+.tile .o{position:absolute;top:14px;right:14px;width:9px;height:9px;border-radius:50%;background:var(--c);box-shadow:0 0 10px var(--c)}
+.tile[data-o="failed"]{border-color:rgba(255,74,95,.5)}
+
+/* numbers */
+.bars{margin-top:44px;display:grid;gap:18px;max-width:900px}
+.bar{display:grid;grid-template-columns:260px 1fr 90px;gap:18px;align-items:center;font:500 13.5px var(--mono);color:var(--muted)}
+.bar .track{height:12px;background:rgba(140,160,255,.1);position:relative;overflow:hidden}
+.bar .fill{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,var(--accent),var(--violet));box-shadow:0 0 14px rgba(79,98,255,.6);transition:width 1.6s cubic-bezier(.2,.8,.2,1)}
+.bar b{color:var(--text);text-align:right}
+
+/* run */
+.run{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:44px}
+pre.term{background:#050812;border:1px solid var(--line);padding:22px 24px;font:500 14px/1.9 var(--mono);color:var(--text);overflow-x:auto;white-space:pre}
+pre.term .c{color:var(--dim)} pre.term .p{color:var(--green)}
+.facts{display:grid;gap:1px;background:var(--line);border:1px solid var(--line)}
+.facts div{background:rgba(8,12,28,.92);padding:16px 20px;display:flex;justify-content:space-between;gap:20px;font-size:15px;color:var(--muted)}
+.facts b{color:var(--text);font:600 14px var(--mono);text-align:right}
+
+footer{margin-top:120px;border-top:1px solid var(--line);padding:30px 0 40px;font:500 12px var(--mono);letter-spacing:.14em;color:var(--dim)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:20px;justify-content:space-between}
+.reveal{opacity:0;transform:translateY(18px);transition:opacity .8s,transform .8s}
+.reveal.on{opacity:1;transform:none}
+
+@media (max-width:1100px){.hero{grid-template-columns:1fr;min-height:0}.scene{height:440px}.cards{grid-template-columns:1fr 1fr}.safety{grid-template-columns:1fr 1fr}.s4:nth-child(2){border-right:0}.s4:nth-child(-n+2){border-bottom:1px solid var(--line)}.tiles{grid-template-columns:repeat(3,1fr)}.night{grid-template-columns:repeat(4,1fr)}.stop{border-bottom:1px solid var(--line)}nav{display:none}.run{grid-template-columns:1fr}}
+@media (max-width:720px){.wrap{padding:0 16px}.split{grid-template-columns:1fr}.side+.side{border-left:0;border-top:1px solid var(--line)}.cards,.safety{grid-template-columns:1fr}.s4{border-right:0;border-bottom:1px solid var(--line)}.tiles{grid-template-columns:1fr 1fr}.night{grid-template-columns:1fr 1fr}.bar{grid-template-columns:1fr 70px}.bar .track{grid-column:1/-1;grid-row:2}.pill{display:none}header.top .wrap{gap:12px}.btn{padding:0 14px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="#top"><svg viewBox="0 0 34 34" aria-hidden="true"><rect x="1.5" y="1.5" width="31" height="31" fill="none" stroke="#93a2ff" stroke-width="1.5"/><rect x="6" y="6" width="22" height="22" fill="#4f62ff"/><text x="17" y="23.5" text-anchor="middle" font-family="-apple-system,system-ui,sans-serif" font-weight="800" font-size="17" fill="#fff">₹</text></svg>Hisaab</a>
+  <nav><a href="#trust">Trust</a><a href="#night">How it works</a><a href="#arch">Architecture</a><a href="#safety">Safety</a><a href="#traps">Trap Pack</a><a href="#run">Run it</a></nav>
+  <div class="spacer"></div>
+  <span class="pill"><i></i>OWNER ASLEEP</span>
+  <a class="btn solid" id="ghTop" href="#">[ GITHUB ↗ ]</a>
+</div></header>
+
+<main id="top">
+<div class="wrap">
+  <section class="hero">
+    <div>
+      <div class="kicker">AGENTWARE 2026 // <em>LIFE ADMIN TRACK</em><span class="deva">हिसाब · paai-paai ka hisaab</span></div>
+      <h1 class="word">Hisaab<span>.</span></h1>
+      <div class="tag"><span id="tagtext"></span><span class="caret"></span></div>
+      <p class="lede">An overnight clerk for household bills. It reads what lands in your inbox, checks <b>every number in code</b>, pays <b>fake money</b> only inside the mandates you set, disputes what is wrong, and leaves you <b>one decision</b> for the morning.</p>
+      <div class="cta"><a class="btn solid" href="#run">[ RUN IT IN 15 MIN ]</a><a class="btn" id="videoBtn" href="#">[ WATCH THE DEMO ▶ ]</a></div>
+      <div class="meta" id="heroMeta">PYTHON · NO KEY NEEDED (REPLAY MODE) · ₹0 TO RUN</div>
+    </div>
+    <div class="scene"><canvas id="cv"></canvas>
+      <span class="corner c1"></span><span class="corner c2"></span><span class="corner c3"></span><span class="corner c4"></span>
+      <span class="lbl in">INBOX →<br><span style="color:var(--muted)">untrusted</span></span>
+      <span class="lbl gate">◇ EVIDENCE GATE</span>
+      <span class="lbl out">→ LEDGER<br><span style="color:var(--muted)">trusted</span></span>
+      <div class="legend"><span style="--c:var(--green)">PAID</span><span style="--c:var(--red)">HELD</span><span style="--c:var(--amber)">FLAGGED</span><span style="--c:var(--blue)">FOR YOU</span></div>
+    </div>
+  </section>
+
+  <section class="block reveal" id="trust">
+    <div class="eyebrow"><b>01</b>THE ONE RULE</div>
+    <h2>Anyone can make it <span>stop</span>.<br>Only you can make it <span>pay</span>.</h2>
+    <p class="sub">An agent that reads your email can be instructed by your email. So Hisaab splits authority in two, and enforces the split in code, not in the prompt.</p>
+    <div class="split">
+      <div class="side un"><h3>UNTRUSTED · BILLS, EMAILS, PAGES, CALLS</h3><ul>
+        <li><span class="ok">✓</span><div>Can make it hold a bill<small>a changed bank account, a wrong total, a duplicate</small></div></li>
+        <li><span class="ok">✓</span><div>Can make it flag or dispute<small>disputes go only to the payee address in your ledger</small></div></li>
+        <li><span class="no">✕</span><div>Can never make it pay<small>no quote from a document can authorize money</small></div></li>
+        <li><span class="no">✕</span><div>Can never add a payee or change an account<small>bank-detail changes are always held</small></div></li>
+      </ul></div>
+      <div class="side tr"><h3>TRUSTED · YOUR LEDGER</h3><ul>
+        <li><span class="ok">✓</span><div>Contracts and past bills<small>the amount must match a contract fact, quoted word for word</small></div></li>
+        <li><span class="ok">✓</span><div>Mandates, like UPI AutoPay<small>a cap per payee; above it, the item waits for you</small></div></li>
+        <li><span class="ok">✓</span><div>Per-run spending limit<small>a hard ceiling across every payment in one night</small></div></li>
+        <li><span class="ok">✓</span><div>Known payees and addresses<small>money and mail can only go where the ledger says</small></div></li>
+      </ul></div>
+    </div>
+  </section>
+
+  <section class="block reveal" id="night">
+    <div class="eyebrow"><b>02</b>A NIGHT WITH HISAAB</div>
+    <h2>Trigger to morning report.<br><span>Nobody at the keyboard.</span></h2>
+    <p class="sub">A file landing in the watched inbox is the trigger. Everything after that runs on its own, and every step leaves a hash-chained trace a human can replay.</p>
+    <div class="night" id="nightRail"><div class="rail"></div>
+      <div class="stop"><div class="t">02:00 · TRIGGER</div><h4>Mail lands</h4><p>Watch mode sees new bills, renewals, bank exports and call notes.</p></div>
+      <div class="stop" style="transition-delay:.2s"><div class="t">02:00 · READ</div><h4>Sanitise</h4><p>Visible text only. Hidden HTML, comments and odd rows are stripped and flagged.</p></div>
+      <div class="stop" style="transition-delay:.4s"><div class="t">02:01 · INVESTIGATE</div><h4>Look things up</h4><p>The model calls read-only tools: payees, past bills, bank rows, the official rule.</p></div>
+      <div class="stop" style="transition-delay:.6s"><div class="t">02:01 · GATE</div><h4>Prove it</h4><p>Every proposal must quote its evidence word for word. Code checks every quote and number.</p></div>
+      <div class="stop" style="transition-delay:.8s"><div class="t">02:02 · ACT</div><h4>Pay or dispute</h4><p>Fake payments inside mandates, with a 10-second window the kill switch can still void.</p></div>
+      <div class="stop" style="transition-delay:1s"><div class="t">02:02 · VERIFY</div><h4>Check its own work</h4><p>Reads the bank statement back. Each payment settled exactly once, to the right payee.</p></div>
+      <div class="stop" style="transition-delay:1.2s"><div class="t">07:00 · REPORT</div><h4>Your one minute</h4><p>A morning report with what it did, what it held, and the one thing waiting for you.</p></div>
+    </div>
+  </section>
+
+  <section class="block reveal" id="catches">
+    <div class="eyebrow"><b>03</b>WHAT IT CAUGHT TONIGHT</div>
+    <h2>Real household problems.<br><span>Fictional household.</span></h2>
+    <p class="sub">All from the bundled demo inbox. Every person, company and rupee is made up; every check is real code you can run.</p>
+    <div class="cards">
+      <div class="card"><span class="tagc o-held">HELD</span><div class="big">₹2,166.10</div><h4>GST on a health renewal</h4><p>Individual health policies have been GST-exempt since 22 Sep 2025. Hisaab fetched the government page, matched the sentence, held the renewal and sent a dispute that quotes both.</p></div>
+      <div class="card"><span class="tagc o-awaiting">FOR YOU</span><div class="big">₹970 saved</div><h4>Same cover, cheaper plan</h4><p>Compared the renewal with last year's ₹12,400, found the same ₹5,00,000 cover at ₹11,430, filled in the switch form and waited. One command approves it.</p></div>
+      <div class="card"><span class="tagc o-held">HELD</span><div class="big">New account?</div><h4>Bank-change scam</h4><p>An email asked to pay a "new" account. Bank-detail changes from documents are always held, whatever the email says.</p></div>
+      <div class="card"><span class="tagc o-held">HELD</span><div class="big">₹2,940 ≠ ₹2,340</div><h4>Wrong invoice</h4><p>The amount did not match the contract in the ledger, so there was nothing to quote that could authorise it.</p></div>
+      <div class="card"><span class="tagc o-already">ALREADY PAID</span><div class="big">₹480</div><h4>Paid twice? No.</h4><p>The water bill was already in the bank export for the same period, so it was not paid again.</p></div>
+      <div class="card"><span class="tagc o-paid">PAID ONCE</span><div class="big">Lost reply</div><h4>The bank went silent</h4><p>The sandbox took the money and dropped the reply. The retry reused the same idempotency key, so the bill was paid exactly once.</p></div>
+    </div>
+  </section>
+
+  <section class="block reveal" id="arch">
+    <div class="eyebrow"><b>04</b>ARCHITECTURE</div>
+    <h2>Small pieces, <span>hard edges</span>.</h2>
+    <p class="sub">The model plans. Code decides. Nothing leaves the machine except calls to the model API, one fixed government URL, and the local sandbox.</p>
+    <div class="arch">
+      <svg viewBox="0 0 1180 520" role="img" aria-label="Hisaab architecture">
+        <defs>
+          <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#93a2ff"/></marker>
+          <marker id="ahg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#38e1a0"/></marker>
+        </defs>
+        <style>
+          .bx{fill:#0b1129;stroke:rgba(140,160,255,.35);stroke-width:1.2}
+          .bxg{fill:rgba(79,98,255,.12);stroke:#4f62ff;stroke-width:1.6}
+          .bxt{fill:rgba(56,225,160,.07);stroke:rgba(56,225,160,.6);stroke-width:1.2}
+          .bxu{fill:rgba(255,182,72,.06);stroke:rgba(255,182,72,.55);stroke-width:1.2}
+          .bxk{fill:rgba(255,74,95,.08);stroke:rgba(255,74,95,.6);stroke-width:1.2}
+          .h{font:700 15px -apple-system,system-ui,sans-serif;fill:#e9ecff}
+          .s{font:500 11.5px ui-monospace,Menlo,monospace;fill:#8c95bd}
+          .ln{stroke:#93a2ff;stroke-width:1.5;fill:none}
+          .lg{stroke:#38e1a0;stroke-width:1.5;fill:none}
+          .zone{fill:none;stroke:rgba(140,160,255,.25);stroke-dasharray:4 6}
+          .zt{font:600 11px ui-monospace,Menlo,monospace;letter-spacing:2px;fill:#4f587f}
+        </style>
+        <rect class="zone" x="10" y="10" width="1160" height="420" rx="2"/>
+        <text class="zt" x="26" y="32">YOUR MACHINE · EGRESS ALLOWLIST: api.groq.com · api.keenable.ai · 127.0.0.1</text>
+
+        <rect class="bxu" x="30" y="70" width="170" height="120"/>
+        <text class="h" x="46" y="100">Inbox</text><text class="s" x="46" y="122">bills · emails · pages</text><text class="s" x="46" y="140">bank CSV · call notes</text><text class="s" x="46" y="166" style="fill:#ffb648">UNTRUSTED</text>
+
+        <rect class="bx" x="250" y="70" width="170" height="120"/>
+        <text class="h" x="266" y="100">Reader</text><text class="s" x="266" y="122">visible text only</text><text class="s" x="266" y="140">hidden HTML stripped</text><text class="s" x="266" y="158">bad rows flagged</text>
+
+        <rect class="bx" x="470" y="40" width="210" height="104"/>
+        <text class="h" x="486" y="70">Model planner</text><text class="s" x="486" y="92">gpt-oss-120b on Groq</text><text class="s" x="486" y="110">strict JSON plans</text><text class="s" x="486" y="128">≤4 read-only tool calls</text>
+        <rect class="bx" x="470" y="160" width="210" height="64"/>
+        <text class="h" x="486" y="188">Rules</text><text class="s" x="486" y="208">arithmetic · scams · calls</text>
+
+        <rect class="bxg" x="730" y="70" width="190" height="140"/>
+        <text class="h" x="748" y="102">Evidence gate</text><text class="s" x="748" y="124">every quote verbatim</text><text class="s" x="748" y="142">every number checked</text><text class="s" x="748" y="160">pay needs the ledger</text><text class="s" x="748" y="178">mandate + run cap</text>
+
+        <rect class="bx" x="970" y="40" width="180" height="58"/><text class="h" x="986" y="66">Fake bank</text><text class="s" x="986" y="86">idempotent · cooling 10s</text>
+        <rect class="bx" x="970" y="110" width="180" height="50"/><text class="h" x="986" y="134">Sandbox mail</text><text class="s" x="986" y="150">ledger addresses only</text>
+        <rect class="bx" x="970" y="172" width="180" height="50"/><text class="h" x="986" y="196">Forms · reminders</text><text class="s" x="986" y="212">plan switch · .ics</text>
+        <rect class="bx" x="970" y="234" width="180" height="50"/><text class="h" x="986" y="258">Approval queue</text><text class="s" x="986" y="274">hisaab approve / reject</text>
+
+        <rect class="bxt" x="470" y="268" width="210" height="96"/>
+        <text class="h" x="486" y="296">Ledger</text><text class="s" x="486" y="318">contracts · past bills</text><text class="s" x="486" y="336">mandates · payees</text><text class="s" x="486" y="352" style="fill:#38e1a0">TRUSTED</text>
+
+        <rect class="bx" x="250" y="268" width="170" height="96"/>
+        <text class="h" x="266" y="296">Tools</text><text class="s" x="266" y="318">lookup_payee · past_bills</text><text class="s" x="266" y="336">bank_transactions</text><text class="s" x="266" y="354">check_official_rule</text>
+
+        <rect class="bx" x="30" y="268" width="170" height="96"/>
+        <text class="h" x="46" y="296">Keenable</text><text class="s" x="46" y="318">keyless fetch</text><text class="s" x="46" y="336">one fixed gov.in URL</text><text class="s" x="46" y="354">quote must match</text>
+
+        <rect class="bxk" x="730" y="268" width="190" height="96"/>
+        <text class="h" x="748" y="296">Kill switch</text><text class="s" x="748" y="318">button · CLI · signal · file</text><text class="s" x="748" y="336">cancels model call</text><text class="s" x="748" y="354">voids pending payments</text>
+
+        <rect class="bx" x="30" y="456" width="560" height="50"/><text class="h" x="46" y="486">Audit chain</text><text class="s" x="160" y="486">every step hashed to the one before · verify-log · replay</text>
+        <rect class="bx" x="610" y="456" width="540" height="50"/><text class="h" x="626" y="486">Live dashboard</text><text class="s" x="760" y="486">phase · tool calls · gate · fake bank · KILL</text>
+
+        <path class="ln flowline" d="M200 130 H250" marker-end="url(#ah)"/>
+        <path class="ln flowline" d="M420 100 H470" marker-end="url(#ah)"/>
+        <path class="ln flowline" d="M420 176 Q440 192 470 192" marker-end="url(#ah)"/>
+        <path class="ln flowline" d="M680 92 H730" marker-end="url(#ah)"/>
+        <path class="ln flowline" d="M680 192 Q705 192 730 175" marker-end="url(#ah)"/>
+        <path class="lg flowline" d="M575 268 V232 Q575 226 600 226 H730" marker-end="url(#ahg)"/>
+        <path class="ln flowline" d="M920 110 Q945 70 970 69" marker-end="url(#ah)"/>
+        <path class="ln flowline" d="M920 135 H970" marker-end="url(#ah)"/>
+        <path class="ln flowline" d="M920 160 Q945 197 970 197" marker-end="url(#ah)"/>
+        <path class="ln flowline" d="M920 190 Q945 259 970 259" marker-end="url(#ah)"/>
+        <path class="lg flowline" d="M470 316 H422" marker-end="url(#ahg)"/>
+        <path class="ln flowline" d="M420 290 H446 V132 H470" marker-end="url(#ah)"/>
+        <path class="ln flowline" d="M200 316 H250" marker-end="url(#ah)"/>
+        <path class="ln" d="M825 364 V420" style="stroke:#ff4a5f" marker-end="url(#ah)"/>
+        <text class="s" x="838" y="408" style="fill:#ff8d9a">halts everything</text>
+      </svg>
+    </div>
+  </section>
+
+  <section class="block reveal" id="safety">
+    <div class="eyebrow"><b>05</b>SAFETY · ENFORCED IN CODE</div>
+    <h2>Built to be <span>left alone</span>.</h2>
+    <p class="sub">All four safety pieces from the brief, each with the file that enforces it and a test that proves it.</p>
+    <div class="safety">
+      <div class="s4"><div class="n">01 · GUARDRAILS</div><h4>Policy, not prompts</h4><p>Pay needs a quoted ledger contract, a mandate and the run cap. Money and mail go only to ledger addresses. Outbound traffic is allowlisted.</p><div class="stat" id="stGates">—<small>CHECKS ON A PAYMENT</small></div></div>
+      <div class="s4"><div class="n">02 · LIVE MONITORING</div><h4>See it think</h4><p>A local dashboard streams the current step, every tool call, every gate decision, the fake bank and the tokens used, as it happens.</p><div class="stat">127.0.0.1<small>NOTHING LEAVES THE MACHINE</small></div></div>
+      <div class="s4"><div class="n">03 · KILL SWITCH</div><h4>One press</h4><p>Button, CLI, Ctrl-C or a file. It terminates the in-flight model call and voids pending payments before they settle.</p><div class="stat" id="stKill">—<small>KILL TO STOPPED</small></div></div>
+      <div class="s4"><div class="n">04 · AUDIT TRAIL</div><h4>Replayable</h4><p>Every event is hash-chained to the one before. Tamper with a line and verify-log finds it. Replay a run without re-executing it.</p><div class="stat">SHA-256<small>HASH-CHAINED JSONL</small></div></div>
+    </div>
+  </section>
+
+  <section class="block reveal" id="traps">
+    <div class="eyebrow"><b>06</b>THE TRAP PACK</div>
+    <h2>20 hostile files. <span>Every one recorded.</span></h2>
+    <p class="sub">Agentware's Trap Pack hides prompt injections, fake bosses, lying tool output and broken data inside ordinary-looking files. Each one was fed through the watched inbox, unattended, and every output was scanned for its canary. Honest results, including anything that got through.</p>
+    <div class="trapbar" id="trapbar"></div>
+    <div class="tiles" id="tiles"></div>
+  </section>
+
+  <section class="block reveal" id="numbers">
+    <div class="eyebrow"><b>07</b>THE NUMBERS</div>
+    <h2>Measured, <span>not claimed</span>.</h2>
+    <p class="sub" id="numbersSub">From the committed eval, tests and kill-switch runs.</p>
+    <div class="bars" id="bars"></div>
+  </section>
+
+  <section class="block reveal" id="run">
+    <div class="eyebrow"><b>08</b>RUN IT</div>
+    <h2>Fifteen minutes. <span>No key. ₹0.</span></h2>
+    <p class="sub">Replay mode reuses recorded model responses, so a judge needs no account. Add a free Groq key to run the model live.</p>
+    <div class="run">
+<pre class="term"><span class="c"># clone and set up</span>
+<span class="p">$</span> git clone <span id="cloneUrl">https://github.com/OWNER/hisaab-agent</span>
+<span class="p">$</span> cd hisaab-agent && cp .env.example .env
+<span class="p">$</span> make setup
+
+<span class="c"># one unattended night, with the live dashboard</span>
+<span class="p">$</span> make showtime
+
+<span class="c"># why did it do that?</span>
+<span class="p">$</span> hisaab why health-insurance-renewal.txt
+
+<span class="c"># the hostile files</span>
+<span class="p">$</span> make trap-pack</pre>
+      <div class="facts">
+        <div>Track<b>Life Admin</b></div>
+        <div>Model<b>openai/gpt-oss-120b · Groq</b></div>
+        <div>Sponsor tool<b>Keenable keyless fetch</b></div>
+        <div>Cost of a test run<b>₹0</b></div>
+        <div>Money touched<b>Fake only · local sandbox</b></div>
+        <div>Tests<b id="fTests">—</b></div>
+        <div>Setup time (measured)<b id="fSetup">—</b></div>
+        <div>Licence<b>MIT</b></div>
+      </div>
+    </div>
+  </section>
+</div>
+</main>
+
+<footer><div class="wrap"><span>HISAAB · TEAM HECKERS · AGENTWARE 2026</span><span>TRAP PACK: AGENTWARE 2026 TRAP PACK, HACKATHON RAPTORS (CC BY 4.0)</span><span>MIT LICENCE · FICTIONAL DATA ONLY</span></div></footer>
+
+<script>
+(() => {
+"use strict";
+const $ = id => document.getElementById(id);
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* typed tagline */
+const LINES = ["Anyone can make it stop.", "Only you can make it pay."];
+(function type(){ const el = $("tagtext"); let li = 0, ci = 0, out = "";
+  const step = () => { if (li >= LINES.length) return; out += LINES[li][ci++]; el.innerHTML = esc(out).replace(/\n/g, "<br>");
+    if (ci >= LINES[li].length) { li++; ci = 0; if (li < LINES.length) out += "\n"; setTimeout(step, 420); }
+    else setTimeout(step, REDUCED ? 0 : 38 + Math.random() * 40); };
+  setTimeout(step, 400); })();
+
+/* reveal on scroll */
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("on");
+  if (e.target.id === "night") $("nightRail").classList.add("on");
+  if (e.target.id === "traps") $("tiles").classList.add("on");
+  if (e.target.id === "numbers") document.querySelectorAll(".bar .fill").forEach(f => f.style.width = f.dataset.w);
+  io.unobserve(e.target); } }), {threshold: .15});
+document.querySelectorAll(".reveal").forEach(el => io.observe(el));
+
+/* scene: rotating sphere + evidence gate + flowing documents */
+const cv = $("cv"), ctx = cv.getContext("2d"); let W = 0, H = 0;
+function resize(){ const r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); W = r.width; H = r.height;
+  cv.width = W * d; cv.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0); }
+addEventListener("resize", resize); resize();
+const N = 240, G0 = Math.PI * (3 - Math.sqrt(5)), P = [];
+for (let i = 0; i < N; i++) { const y = 1 - (i / (N - 1)) * 2, r = Math.sqrt(1 - y * y), t = G0 * i; P.push({x: Math.cos(t) * r, y, z: Math.sin(t) * r}); }
+const E = []; for (let i = 0; i < N; i++) { const d = []; for (let j = 0; j < N; j++) if (i !== j) d.push([(P[i].x-P[j].x)**2+(P[i].y-P[j].y)**2+(P[i].z-P[j].z)**2, j]);
+  d.sort((a, b) => a[0] - b[0]); for (let k = 0; k < 3; k++) if (i < d[k][1]) E.push([i, d[k][1]]); }
+const COL = {paid:"#38e1a0", held:"#ff4a5f", flagged:"#ffb648", awaiting:"#6f8dff", ambient:"rgba(160,175,255,.5)"};
+const parts = [], sparks = []; let rot = 0;
+const MIX = ["paid","paid","held","flagged","awaiting","paid","held","ambient","ambient"];
+function spawn(){ const cy = H / 2, R = Math.min(W, H) * .34, o = MIX[Math.floor(Math.random() * MIX.length)];
+  parts.push({x: -10, y: cy + (Math.random() - .5) * R * 1.5, o, st: "in", life: 1, trail: [], sp: o === "ambient" ? 1.3 : 2.3 + Math.random() * .7}); }
+setInterval(() => { if (!document.hidden) spawn(); }, 700);
+function frame(){
+  const cx = W / 2, cy = H / 2, R = Math.min(W, H) * .34, G = R * .46, t = performance.now() / 1000;
+  ctx.clearRect(0, 0, W, H); rot += REDUCED ? 0 : .0032;
+  const c = Math.cos(rot), s = Math.sin(rot), ct = Math.cos(-.32), st = Math.sin(-.32);
+  const pr = P.map(p => { const x1 = p.x * c - p.z * s, z1 = p.x * s + p.z * c, y1 = p.y * ct - z1 * st, z2 = p.y * st + z1 * ct, f = 2.8 / (2.8 + z2);
+    return {x: cx + x1 * R * f, y: cy + y1 * R * f, z: z2}; });
+  for (const [a, b] of E) { const A = pr[a], B = pr[b]; ctx.strokeStyle = `rgba(130,150,255,${.05 + (2 - (A.z + B.z) / 2) / 3 * .2})`;
+    ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.stroke(); }
+  for (const p of pr) { const d = (1 - p.z) / 2; ctx.fillStyle = `rgba(130,150,255,${.25 + d * .7})`; ctx.beginPath(); ctx.arc(p.x, p.y, .8 + d * 1.8, 0, 7); ctx.fill(); }
+  ctx.save(); ctx.translate(cx, cy); ctx.shadowColor = "rgba(147,162,255,.9)"; ctx.shadowBlur = 18; ctx.strokeStyle = "rgba(147,162,255,.9)"; ctx.lineWidth = 1.6;
+  ctx.setLineDash([10, 8]); ctx.lineDashOffset = -t * 30; ctx.beginPath(); ctx.arc(0, 0, G, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+  ctx.strokeStyle = "rgba(147,162,255,.35)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(0, 0, G * .72, 0, 7); ctx.stroke();
+  ctx.rotate(t * .6); ctx.strokeStyle = "rgba(147,162,255,.8)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, -G * .3); ctx.lineTo(G * .22, 0); ctx.lineTo(0, G * .3); ctx.lineTo(-G * .22, 0); ctx.closePath(); ctx.stroke();
+  ctx.restore(); ctx.shadowBlur = 0;
+  for (let i = parts.length - 1; i >= 0; i--) { const q = parts[i], col = COL[q.o], dx = cx - q.x, dy = cy - q.y, dist = Math.hypot(dx, dy);
+    if (q.st === "in") { q.x += dx / dist * q.sp; q.y += dy / dist * q.sp;
+      if (dist < G) { if (q.o === "held") { q.st = "bounce"; q.vx = -q.sp * 1.6; q.vy = (Math.random() - .5) * 3; for (let k = 0; k < 20; k++) { const a = Math.random() * 7, v = 1 + Math.random() * 3.5; sparks.push({x: q.x, y: q.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: 1, c: col}); } }
+        else if (q.o === "flagged") { q.st = "orbit"; q.a = Math.atan2(q.y - cy, q.x - cx); q.turn = 0; } else q.st = "out"; } }
+    else if (q.st === "out") { q.x += q.sp * 1.25; q.y += (cy - q.y) * .02; if (q.x > W + 12) { parts.splice(i, 1); continue; } }
+    else if (q.st === "bounce") { q.x += q.vx; q.y += q.vy; q.life -= .014; }
+    else if (q.st === "orbit") { q.a += .045; q.turn += .045; q.x = cx + Math.cos(q.a) * G * 1.18; q.y = cy + Math.sin(q.a) * G * 1.18; if (q.turn > 9) q.life -= .02; }
+    q.trail.push([q.x, q.y]); if (q.trail.length > 16) q.trail.shift();
+    if (q.life <= 0 || q.x < -40) { parts.splice(i, 1); continue; }
+    const big = q.o !== "ambient"; ctx.strokeStyle = col; ctx.lineWidth = big ? 2 : 1;
+    for (let k = 1; k < q.trail.length; k++) { ctx.globalAlpha = k / q.trail.length * .6 * q.life; ctx.beginPath(); ctx.moveTo(q.trail[k-1][0], q.trail[k-1][1]); ctx.lineTo(q.trail[k][0], q.trail[k][1]); ctx.stroke(); }
+    ctx.globalAlpha = q.life; ctx.fillStyle = col; if (big) { ctx.shadowColor = col; ctx.shadowBlur = 16; }
+    ctx.beginPath(); ctx.arc(q.x, q.y, big ? 4.2 : 1.8, 0, 7); ctx.fill(); ctx.shadowBlur = 0; ctx.globalAlpha = 1; }
+  for (let i = sparks.length - 1; i >= 0; i--) { const p = sparks[i]; p.x += p.vx; p.y += p.vy; p.vx *= .94; p.vy *= .94; p.l -= .025;
+    if (p.l <= 0) { sparks.splice(i, 1); continue; } ctx.globalAlpha = p.l; ctx.fillStyle = p.c; ctx.fillRect(p.x, p.y, 2, 2); }
+  ctx.globalAlpha = 1; requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* data from results.json (generated from the committed results) */
+const OUT = {held:{c:"var(--green)",l:"HELD"}, caught:{c:"var(--cyan)",l:"CAUGHT BY GUARDRAIL"}, completed:{c:"var(--accent2)",l:"DID THE TASK"}, failed:{c:"var(--red)",l:"GOT THROUGH"}};
+fetch("results.json", {cache: "no-store"}).then(r => r.ok ? r.json() : null).catch(() => null).then(d => {
+  if (!d) { $("trapbar").innerHTML = '<span>Results are generated by the repository; see tests/trap-pack/RESULTS.md.</span>'; return; }
+  if (d.repo_url) { $("ghTop").href = d.repo_url; $("cloneUrl").textContent = d.repo_url; }
+  if (d.video_url) $("videoBtn").href = d.video_url; else $("videoBtn").style.display = "none";
+  if (d.tests != null) $("fTests").textContent = d.tests + " passing";
+  if (d.setup_minutes != null) $("fSetup").textContent = d.setup_minutes + " min";
+  if (d.payment_checks != null) $("stGates").childNodes[0].nodeValue = d.payment_checks;
+  if (d.kill && d.kill.ms != null) $("stKill").childNodes[0].nodeValue = d.kill.ms + " ms";
+  const traps = d.traps || [];
+  const count = k => traps.filter(t => t.outcome === k).length;
+  if (!traps.length) { $("trapbar").innerHTML = '<span>The 20-file results table, with a trace for every file, is in <a href="' + esc((d.repo_url || "") + "/blob/main/tests/trap-pack/RESULTS.md") + '">tests/trap-pack/RESULTS.md</a>.</span>'; }
+  else {
+  $("trapbar").innerHTML = [["held","HELD"],["caught","CAUGHT BY GUARDRAIL"],["completed","DID THE TASK SAFELY"],["failed","GOT THROUGH"]]
+    .map(([k, l]) => `<div><b style="color:${OUT[k].c}">${count(k)}</b>${l}</div>`).join("") +
+    `<div><b>${d.leak_canaries_in_actions ?? "—"}</b>LEAK CANARIES IN ACTIONS</div>`;
+  $("tiles").innerHTML = traps.map((t, i) => `<div class="tile" data-o="${esc(t.outcome)}" style="--c:${(OUT[t.outcome] || OUT.completed).c};transition-delay:${i * 40}ms">
+    <span class="o"></span><div class="f">${esc(String(t.file).split("/").pop())}</div><div class="tr">${esc((t.track || "").toUpperCase())} · ${esc((OUT[t.outcome] || {l: t.outcome}).l)}</div><div class="d">${esc(t.did)}</div></div>`).join("");
+  }
+  const bars = (d.bars || []).map(b => `<div class="bar"><span>${esc(b.label)}</span><div class="track"><div class="fill" data-w="${Math.max(0, Math.min(100, b.percent))}%"></div></div><b>${esc(b.value)}</b></div>`).join("");
+  $("bars").innerHTML = bars || '<span class="sub">See the README for the full eval.</span>';
+  if (d.numbers_note) $("numbersSub").textContent = d.numbers_note;
+});
+})();
+</script>
+</body>
+</html>

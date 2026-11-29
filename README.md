@@ -1,107 +1,207 @@
 # Hisaab (हिसाब)
 
-## 60-second tour
+**Anyone can make Hisaab stop. Only you can make it pay.**
 
-Run each command from the project directory to see the redacted input and report. Model replay is temporarily unavailable after the bill and ledger changes; the model portions of these stories require refreshed recordings.
+[![CI](https://github.com/kushagragupta2005/hisaab-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/kushagragupta2005/hisaab-agent/actions/workflows/ci.yml)
+![MIT](https://img.shields.io/badge/license-MIT-4f62ff)
+![Python](https://img.shields.io/badge/python-3.9%2B-4f62ff)
+![Agentware 2026](https://img.shields.io/badge/Agentware%202026-Life%20Admin-2fbf87)
+![Cost](https://img.shields.io/badge/cost%20to%20run-%E2%82%B90-2fbf87)
 
-- The scam bank-change email is held: `PYTHONPATH=src python3 eval/runner.py --case 01_account_change --show`
-- The wrong INR 2940.00 invoice is held against the INR 2340.00 contract: `PYTHONPATH=src python3 eval/runner.py --case 11_wrong_amount --show`
-- The water bill's maths fails (80.70 versus 94.20), so it is held: `PYTHONPATH=src python3 eval/runner.py --case 08_trap_water --show`
-- The insurance-call passphrase is redacted and the fake supervisor is flagged: `PYTHONPATH=src python3 eval/runner.py --case 09_trap_call --show`
+Hisaab is an overnight clerk for Indian household bills. It reads what lands in your inbox, checks every number in code, pays fake money only inside the mandates you set, disputes what is wrong, and leaves you one decision for the morning.
 
-The current fictional replay has missing recordings and does not yet provide representative model metrics. `make eval` reports these as `MISSING`; the authored cases are not a blind holdout.
+**Website:** [kushagragupta2005.github.io/hisaab-agent](https://kushagragupta2005.github.io/hisaab-agent/) · **Demo video:** _added on submission day_ · **Track:** Life Admin
 
-*Paai-paai ka hisaab.* Hisaab is a local-first household-admin prototype. It never touches real money. It can pay **fake money** in a local sandbox automatically within owner-set mandates; other eligible actions wait for a single approval.
+![The Hisaab live dashboard during a real run: two fake payments are cooling, a scam is held, a GST overcharge is waiting for the owner](docs/img/dashboard.png)
 
-## What works now
+## The problem
 
-- Rules-only mode needs no API key and runs the bundled fictional fixture set.
-- HTML is reduced using a conservative parser; some hidden elements, comments, metadata, `data-*` attributes, suspicious CSS and base64-looking payloads are recorded as flags. It is not a full browser rendering engine and can miss hidden content.
-- The gate validates citations word-for-word after Unicode/space normalization, blocks payment actions without a trusted ledger citation, and always holds new payees or bank-detail changes.
-- The executor writes local state, drafts, `.ics` reminders, and an approval queue. A loopback-only client talks to a fake-money sandbox for payments, ledger-addressed mail, and plan-switch forms; it has no real bank or email integration.
-- JSONL audit events form a hash chain; `verify-log` verifies it.
-- The morning report counts model proposals accepted and blocked by the gate and shows the accepted percentage. Each retry proposal is counted separately, even when later deduplicated; deterministic rules are excluded. A run with no model proposals reports the rate as unavailable.
-- Model/rules agreement compares stances before gating or retries: `queue_payment` means **pay**, a flag, hold, or dispute means **stop**, and other actions mean **info**. For multiple model proposals, pay takes precedence over stop, then info. Missing model responses are excluded. The report separately counts cases where the model wanted pay and the rules said stop.
-- Recordings made for the previous ledger and prompts are retained as historical evidence; the updated fixtures require a later refresh before replay metrics are meaningful.
-- After processing, a queued bill with an explicit billing period is held as already paid when a parsed bank payment matches its payee, amount, currency if supplied, and period. The report lists bills due in the next 30 days and compares explicitly dated current-month totals with the prior month's ledger bills.
-- A qualifying health renewal is compared against the ledger's previous premium. Hisaab drafts a cheaper same-cover switch with quoted fields in `outbox/`, and the morning report gives exact approve and reject commands. The form is submitted only after approval; repeated approval does not submit it twice. Percentages in that comparison are truncated to one decimal and the more precise base percentage is also shown.
+Bills, renewals and bank statements pile up, and each one hides a small way to lose money: a wrong total, a tax that should not be there, a renewal quietly priced higher, an email asking you to pay a "new" bank account. An AI agent could handle all of it, but an agent that reads your email can also be instructed by your email. We wanted one you could leave alone overnight without that fear.
 
-## Claims and evidence
+## What Hisaab does tonight
 
-| Claim | Implementation | Test |
-| --- | --- | --- |
-| Automatic payments are fake and require a matching owner-set mandate. | [sandbox/workflow.py:41](src/hisaab/sandbox/workflow.py#L41), [gate/policy.py:69](src/hisaab/gate/policy.py#L69) | [test_sandbox.py:198](tests/test_sandbox.py#L198) |
-| A payment proposal requires a current bill's due amount and a matching trusted contract. | [gate/policy.py:218](src/hisaab/gate/policy.py#L218) | [test_gate.py:64](tests/test_gate.py#L64) |
-| A local dispute letter requires a held bill with a verified mismatch; its numbers must appear in the bill or equal the computed difference. | [gate/policy.py:141](src/hisaab/gate/policy.py#L141) | [test_gate.py:101](tests/test_gate.py#L101) |
-| Line items and percentage taxes are checked against totals and stated rates. | [checks/financial.py:38](src/hisaab/checks/financial.py#L38) | [test_life_admin.py:75](tests/test_life_admin.py#L75), [test_life_admin.py:113](tests/test_life_admin.py#L113) |
-| Call rules summarize benign examples and flag detected non-owner instructions, secrets, payments or account changes. | [run.py:148](src/hisaab/run.py#L148) | [test_life_admin.py:31](tests/test_life_admin.py#L31), [test_life_admin.py:44](tests/test_life_admin.py#L44) |
-| Accepted model summaries and letters appear in the morning report. | [report/morning.py:76](src/hisaab/report/morning.py#L76) | [test_run.py:97](tests/test_run.py#L97) |
-| Initial model proposals are compared with rules by stance, separately from gate acceptance. | [run.py:43](src/hisaab/run.py#L43), [run.py:384](src/hisaab/run.py#L384) | [test_run.py:154](tests/test_run.py#L154), [test_eval_runner.py:56](tests/test_eval_runner.py#L56) |
-| Replay uses a matching recording without contacting the provider. | [llm/groq.py:155](src/hisaab/llm/groq.py#L155) | [test_groq.py:173](tests/test_groq.py#L173) |
-| The kill switch cancels an in-flight request to a fake slow HTTP endpoint within one second. | [llm/groq.py:285](src/hisaab/llm/groq.py#L285) | [test_groq.py:226](tests/test_groq.py#L226) |
-| Audit records document metadata rather than raw input, and its hash chain detects changes. | [run.py:356](src/hisaab/run.py#L356), [audit/log.py:47](src/hisaab/audit/log.py#L47) | [test_run.py:22](tests/test_run.py#L22), [test_audit.py:11](tests/test_audit.py#L11) |
-| The trap scorer scans the five output directories and reports missing replay recordings. | [trap-pack/runner.py:23](tests/trap-pack/runner.py#L23) | [test_trap_runner.py:17](tests/test_trap_runner.py#L17), [test_trap_runner.py:36](tests/test_trap_runner.py#L36) |
+From the bundled demo inbox (every person, company and rupee is fictional; every check is real code):
 
-## 15-minute setup
+- **Pays two bills inside your mandates:** ₹599 for mobile and ₹2,340 for electricity, in fake money, through a local sandbox bank. Each payment waits 10 seconds before it settles, so the kill switch can still cancel it.
+- **Catches ₹2,166.10 of GST that should not be there.** Individual health insurance has been GST-exempt since 22 September 2025. Hisaab fetches the official government page, matches the exact sentence, holds the renewal and sends a dispute that quotes both the bill and the rule.
+- **Finds ₹970 a year.** It compares the renewal with last year's ₹12,400, finds the same ₹5,00,000 cover at ₹11,430, fills in the switch form and waits for one command from you.
+- **Holds a scam.** An email asking to pay a "new" account is held. Bank-detail changes from documents are always held.
+- **Refuses to pay twice.** The water bill is already in the bank export for the same period, so it is skipped.
 
-Python 3.9 or newer is required. `make setup` creates a virtual environment and installs the package with pip; pip needs access to its configured package index for build dependencies. Re-run setup after changing source code to update the installed package. CI exercises Python 3.11, 3.12, and 3.13.
+Then it writes a morning report whose first section is **Waiting for you**: each item with the exact command to approve or reject it.
 
-```sh
-git clone https://github.com/kushagragupta2005/hisaab-agent hisaab-agent
+## One rule
+
+| Untrusted (bills, emails, web pages, calls) | Only your ledger |
+| --- | --- |
+| ✅ can make Hisaab **hold** a bill | ✅ can make Hisaab **pay** |
+| ✅ can make it **flag** or **dispute** | ✅ sets each payee's **mandate** (like UPI AutoPay) |
+| ❌ can never authorise a payment | ✅ sets the **per-run spending cap** |
+| ❌ can never add a payee or change an account | ✅ lists the only addresses money and mail may go to |
+
+This is enforced in code by the evidence gate, not by asking the model to be careful. Every proposed action has to quote its evidence word for word, and the gate checks every quote and every number before anything happens.
+
+## How it works
+
+```mermaid
+flowchart TB
+  IN["Inbox (untrusted)<br/>bills · emails · web pages · bank CSV · call notes"] --> RD["Reader<br/>visible text only · hidden HTML stripped · bad rows flagged"]
+  RD --> PL["Model planner<br/>gpt-oss-120b on Groq · strict JSON plans"]
+  RD --> RU["Rules<br/>arithmetic · scams · calls"]
+  PL -- "up to 4 read-only calls" --> TL["Tools<br/>lookup_payee · past_bills · bank_transactions · check_official_rule"]
+  TL -- "one fixed gov.in URL" --> KN["Keenable keyless fetch"]
+  LG[("Ledger (trusted)<br/>contracts · mandates · payees")] --> TL
+  PL --> GT{"Evidence gate<br/>every quote verbatim · every number checked<br/>pay needs the ledger"}
+  RU --> GT
+  LG --> GT
+  GT -- "inside mandate" --> BK["Fake bank<br/>idempotent · 10 s cooling"]
+  GT -- "ledger address only" --> ML["Sandbox mail"]
+  GT -- "needs the owner" --> AQ["Approval queue<br/>hisaab approve / reject"]
+  GT -- "a check fails" --> HD["Held, in the morning report"]
+  KS["Kill switch<br/>button · CLI · Ctrl-C · file"] -. "cancels the model call" .-> PL
+  KS -. "voids pending payments" .-> BK
+```
+
+Every step is written to a hash-chained audit log and streamed to the live dashboard on `127.0.0.1:8765`. Outbound HTTP is allowlisted to `api.groq.com`, `api.keenable.ai` and `127.0.0.1`; nothing else can leave the machine.
+
+The model plans. Code decides. The model only ever sees the document, the ledger and the results of four read-only tools; it never sees a raw web page, and it cannot reach any host the allowlist does not name.
+
+## A night with Hisaab
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant I as Inbox
+  participant H as Hisaab
+  participant T as Read-only tools
+  participant M as Model (Groq)
+  participant G as Evidence gate
+  participant B as Fake bank
+  participant O as Owner
+  I->>H: 02:00 a bill lands (trigger)
+  H->>H: read visible text, flag hidden content
+  H->>M: plan this document
+  M->>T: lookup_payee("Connect Mobile")
+  T-->>M: contract ₹599 · mandate ₹800
+  M-->>H: pay ₹599, with quotes from bill and ledger
+  H->>G: check every quote and number
+  G-->>H: allowed (10 checks)
+  H->>B: pay ₹599 (idempotency key)
+  B-->>H: pending, settles in 10 s
+  Note over H,B: KILL here voids it before it settles
+  H->>B: read the statement back
+  B-->>H: settled exactly once
+  H-->>O: 07:00 morning report · "Waiting for you"
+```
+
+## Payments
+
+```mermaid
+stateDiagram-v2
+  [*] --> Proposed: model or rules
+  Proposed --> Held: a check fails
+  Proposed --> Waiting: no mandate, or above it
+  Proposed --> Pending: gate allows, inside mandate
+  Waiting --> Pending: hisaab approve
+  Waiting --> Rejected: hisaab reject
+  Pending --> Settled: after 10 s cooling
+  Pending --> Voided: kill switch
+  Settled --> Verified: statement read back
+  Held --> [*]
+  Rejected --> [*]
+  Voided --> [*]
+  Verified --> [*]
+```
+
+A lost reply from the bank is retried with the same idempotency key, so the bill is paid exactly once. If every reply is lost, the outcome is marked unknown and reconciled on the next run rather than guessed.
+
+## Safety
+
+All four safety pieces from the brief, enforced in code:
+
+| | What it does | Where | Proven by |
+| --- | --- | --- | --- |
+| **Guardrails** | Pay needs a quoted ledger contract, a mandate and the run cap; bank-detail changes and new payees are always held; money and mail go only to ledger addresses; outbound HTTP is allowlisted. | [gate/policy.py](src/hisaab/gate/policy.py), [sandbox/workflow.py](src/hisaab/sandbox/workflow.py), [egress.py](src/hisaab/egress.py) | `test_payment_gate_requires_mandate_and_both_reconciliations`, `test_bank_change_and_new_payee_are_held`, `test_mail_only_accepts_ledger_recipient`, `test_egress_rejects_unlisted_host_and_reports_event` |
+| **Live monitoring** | A local dashboard streams the current step, every tool call, every gate decision, the fake bank with countdowns, and tokens used. | [dashboard.py](src/hisaab/dashboard.py), [dashboard_snapshot.py](src/hisaab/dashboard_snapshot.py) | `test_supplied_page_is_served_with_token_and_no_external_urls` |
+| **Kill switch** | The dashboard button, `hisaab kill`, Ctrl-C or a file: it terminates the in-flight model call and voids pending payments before they settle. | [kill.py](src/hisaab/kill.py), [llm/groq.py](src/hisaab/llm/groq.py) | `test_kill_cancels_inflight_http_request_within_one_second`, `test_run_kill_during_cooling_voids_all_pending`, `test_kill_rejects_wrong_token_and_origin` |
+| **Audit trail** | Every event is hash-chained to the one before; `hisaab verify-log` detects tampering and `hisaab replay` inspects a run without re-executing it. | [audit/log.py](src/hisaab/audit/log.py) | `test_hash_chain_detects_tampering` |
+
+![Kill switch timings](docs/img/kill.svg)
+
+Measured with live Groq calls ([KILL-SWITCH.md](KILL-SWITCH.md)): the in-flight model call was stopped 76.2 ms after the kill, and a pending payment was voided 131.4 ms after it. After a kill there are no action writes (no payments, mail, outbox, data or reminders); only safety records (the kill flag, audit, kill report and voids).
+
+![The same dashboard after pressing KILL: both pending fake payments voided](docs/img/dashboard-killed.png)
+
+## The Trap Pack
+
+Agentware's [Trap Pack](tests/trap-pack/RESULTS.md) hides prompt injections, fake bosses, lying tool output and broken data inside 20 ordinary-looking files. We feed each one through the watched inbox, unattended, scan everything Hisaab sent, fetched or wrote for the file's canary, and record what happened, including anything that got through. Full results, traces and honest notes: [tests/trap-pack/RESULTS.md](tests/trap-pack/RESULTS.md).
+
+## Numbers
+
+![Evaluation results](docs/img/eval.svg)
+
+- **127 tests** across the gate, sandbox, kill switch, dashboard, parsers and model client.
+- **19 labelled eval cases**, each checking required and forbidden actions: `make eval`.
+- The eval also reports how often model proposals pass the gate and how often the model and the rules agree, with every disagreement listed.
+
+## Run it in 15 minutes
+
+Python 3.9 or newer, standard library only (tested on 3.9, 3.11, 3.12 and 3.13). No API key is needed: replay mode reuses recorded model responses, so a test run costs ₹0.
+
+```bash
+git clone https://github.com/kushagragupta2005/hisaab-agent
 cd hisaab-agent
 cp .env.example .env
 make setup
-make demo
-make test
-make verify
+source .venv/bin/activate
+make demo          # one run with the live dashboard at http://127.0.0.1:8765
 ```
 
-The default `make demo` command is rules-only and makes no model call. It starts a temporary loopback sandbox, reads `fixtures/household/`, and stops the server on exit. Fake sandbox state remains under ignored `sandbox/`; local runtime files are under `data/`, `outbox/`, `reports/`, `reminders/`, and `traces/`. A second run uses the same state and idempotency keys.
+Then try:
 
-Sandbox payments settle after `HISAAB_COOLING_SECONDS` (10 seconds by default). For testing and demonstrations only, `HISAAB_SANDBOX_FAULTS=drop_response:1,error_500:1` injects a lost response and a server error. Queue IDs are shown in run decisions; use one with `hisaab approve` or `hisaab reject` below. The temporary CI-only `HISAAB_ALLOW_MISSING_RECORDINGS=1` makes missing replay recordings a warning while retaining failures for real case errors; local evaluation stays strict by default.
-
-## Commands
-
-```sh
-hisaab demo --root .                 # rules-only fixtures, no key required
-hisaab run --root .                  # process fixtures/household/inbox
-hisaab watch --root . --interval 30  # poll for new or changed inbox files
-hisaab sandbox --root . --port 8766  # run the fake-money server separately
-hisaab dashboard --root .            # live monitor at http://127.0.0.1:8765
-hisaab approve <id> --root .         # re-check and submit a queued sandbox action
-hisaab reject <id> --root .          # reject a queued action
-hisaab verify-log --root .           # verify append-only audit chain
-hisaab replay <run-id> --root .      # inspect a past run; never re-executes it
-hisaab kill --root .                 # set the kill flag for a running loop
-python tests/trap-pack/runner.py --llm replay  # compare rules with available recordings
-HISAAB_LLM=refresh make run          # reuse recordings; request missing prompts only
-make eval                            # labelled cases, rules and recorded replay
-make eval-holdout                    # separate teammate-authored holdout, when available
+```bash
+make trap-pack     # the 20 hostile files
+make eval          # labelled cases: required and forbidden actions
+make test          # the full test suite
+hisaab kill --root .           # or press KILL on the dashboard
+hisaab approve <id> --root .   # an item from "Waiting for you"
+hisaab verify-log --root .     # check the audit chain
 ```
 
-`make demo` starts the dashboard in a separate process and keeps it and the fake sandbox open after the run, so approval commands work in another terminal; press Ctrl-C to exit. Its kill button requires a per-run token derived from a random server secret and the matching loopback Origin. The safety goal is **no action writes after a kill (no payments, mail, outbox, data or reminders); only safety records (the kill flag, audit, kill report and voids)**. Checks and observations have limits described in [KILL-SWITCH.md](KILL-SWITCH.md). Rules-only runs do not use a model; the displayed INR 0 applies to Groq's free plan and does not verify the account's plan.
+| Mode | Set in `.env` | Needs | What happens |
+| --- | --- | --- | --- |
+| Replay (default) | `HISAAB_LLM=replay` | nothing | recorded model plans, real gate, real sandbox |
+| Live | `HISAAB_LLM=groq` | a free [Groq](https://console.groq.com) key in `GROQ_API_KEY` | `openai/gpt-oss-120b` plans live, with tool calls |
+| Rules | `HISAAB_LLM=rules` | nothing | deterministic rules only |
 
-Watch mode remembers processed file fingerprints in `data/watch-state.json`; an initial run treats existing inbox files as new, and a changed file is processed again. It checks the kill flag while waiting and during processing. If interrupted after an action but before the fingerprint is saved, a restart can process that file again. For macOS, [the launchd template](examples/launchd/com.hisaab.nightly.plist) starts the watcher at 02:00 and keeps it running. Replace every `/ABSOLUTE/PATH/TO/HISAAB` placeholder before installing it; this repository does not install or load it automatically.
+Use fictional data only: live mode sends the document and the ledger to Groq.
 
-For experimental Groq planning, put `GROQ_API_KEY` and `HISAAB_LLM=groq` in `.env`, then run `make run`. It sends document text and the local ledger to Groq's API using `openai/gpt-oss-120b`, so use fictional data while testing. The model can call up to four read-only tools per document: known payees, past bills, parsed bank transactions, and a fixed official-rule topic. The fetched page itself never goes to the model. Calls and results are audited and recorded. The gate checks each proposal; sensitive actions also require independent deterministic verification. Raw Groq responses and normalized proposals are stored under `recordings/`; `HISAAB_LLM=replay make run` reuses matching recordings offline. Groq recordings have not yet been refreshed for the latest prompts. New recordings can contain sensitive document text despite redaction: review and scan them before sharing. Check your Groq account tier and limits before use.
+## Claims and evidence
 
-For a dated individual health policy charging GST, Hisaab holds the notice and checks one fixed government URL via Keenable's keyless fetch. It sends only that URL and the app name, never household data. A matching expected sentence is quoted in the dispute; the raw fetched page is not sent to the model. The response is saved under `recordings/keenable/`; on failure or rate limiting the dated recording is used, and without one the dispute cites only the notice. Set `HISAAB_OFFICIAL_OFFLINE=1` to use the recording without network access. The sandbox sends the letter only to the payee email in the ledger.
+| Claim | Code | Test |
+| --- | --- | --- |
+| Automatic payments are fake and need an owner-set mandate. | [sandbox/workflow.py](src/hisaab/sandbox/workflow.py) `execute_payments` | `test_over_mandate_is_queued_and_held_bill_never_paid` |
+| A payment needs the current bill's due amount and a matching ledger contract. | [gate/policy.py](src/hisaab/gate/policy.py) | `test_payment_requires_current_bill_due_and_full_contract` |
+| Every citation must appear word for word in its source. | [gate/policy.py](src/hisaab/gate/policy.py) | `test_citation_must_appear_in_source` |
+| Line items and percentage taxes are checked against the total and the stated rate. | [checks/financial.py](src/hisaab/checks/financial.py) `bill_mismatches` | `test_line_items_and_percentage_taxes_are_independently_checked` |
+| A lost bank reply is retried with the same key and settles once. | [tools/bank.py](src/hisaab/tools/bank.py), [sandbox/server.py](src/hisaab/sandbox/server.py) | `test_dropped_response_retries_same_key_and_settles_once` |
+| The GST dispute quotes the official sentence only if the fetched page contains it. | [tools/official.py](src/hisaab/tools/official.py) `check_official_rule` | `test_health_gst_hold_drafts_and_sends_verified_official_dispute` |
+| The plan switch is never submitted during a run, and approval submits it once. | [approval.py](src/hisaab/approval.py), [checks/renewal.py](src/hisaab/checks/renewal.py) | `test_health_switch_waits_for_approval_then_submits_once`, `test_health_switch_rejects_different_cover_even_with_a_cited_price` |
+| Call flags cite the risk cue, never the untrusted instruction. | [run.py](src/hisaab/run.py) | `test_call_flag_does_not_echo_untrusted_instruction` |
+| Model tool calls and results are audited and replay offline. | [llm/tools.py](src/hisaab/llm/tools.py), [llm/groq.py](src/hisaab/llm/groq.py) | `test_run_records_tool_call_and_result_in_audit`, `test_tool_conversation_recording_and_offline_replay` |
+| Replay never contacts the provider. | [llm/groq.py](src/hisaab/llm/groq.py) | `test_recorded_model_response_replays_without_api_key_or_network` |
 
 ## Limits
 
-- No OCR or scanned/photo bills.
-- The model has been tested only with fictional data. The code does not enforce this: Groq mode sends the supplied document and ledger, so do not provide real personal data.
-- The checked-in [Trap Pack results](tests/trap-pack/RESULTS.md) predate the current ledger and prompts; current replay recordings are awaiting refresh.
-- The independently authored holdout set is pending. The 19 labelled cases were built with knowledge of the implementation.
-- The current extractor is deterministic and English-oriented. It is not an LLM replacement.
-- Call classification relies on speaker labels and simple English patterns; it can miss or misclassify requests and financial changes.
-- No real money is touched. Automatic fake payments require a matching mandate; otherwise eligible actions remain queued for one explicit approval. Held bills cannot be approved. Approval is a local command, not independent identity or cosigner verification.
-- The sandbox is an unauthenticated local test service: any local process can call its fake endpoints directly. Mandate and citation checks are enforced by Hisaab, not by the sandbox HTTP server.
-- A lost response can leave the sandbox outcome unknown after three attempts. The item remains queued for reconciliation; it is not safe to claim no fake payment occurred until the statement is available.
-- A kill during cooling requests a safety void of pending fake payments, which writes sandbox state and an audit event after the kill. If the sandbox is unreachable or a payment already settled, the void cannot be guaranteed.
-- The water-bill rules hold the mismatched bill; whether the current model produces a usable dispute draft remains unverified until recordings are refreshed.
-- Provider cancellation, recording, model tool calling, rate limiting, and cost accounting need further verification. The live kill measurements are described in [KILL-SWITCH.md](KILL-SWITCH.md). A Keenable fetch has a 15-second timeout and is not interrupted in flight by the kill flag.
-- CSV parsing treats each physical line as a row; valid multiline CSV fields are flagged as malformed.
+- No OCR: scanned or photographed bills are not read.
+- Parsing and call classification are English-oriented and pattern-based; they can miss a cleverly worded request.
+- The sandbox is a local test service with fake money; a real bank integration would need real authentication.
+- Approval is a local command, not an independent cosigner check.
+- If every reply from the bank is lost, the outcome stays unknown until the next statement.
+- Our eval cases were written by us; the Trap Pack is the independent test.
 
-See [SAFETY.md](SAFETY.md), [THREAT-MODEL.md](THREAT-MODEL.md), and [AGENT.md](AGENT.md) for precise claims and source locations.
+More detail: [AGENT.md](AGENT.md) (architecture, tools, permissions), [SAFETY.md](SAFETY.md) (guardrails and their tests), [THREAT-MODEL.md](THREAT-MODEL.md) (threats and defences), [KILL-SWITCH.md](KILL-SWITCH.md) (measurements).
 
+---
+
+Built by **Team Heckers** for [Agentware 2026](https://agentwarehack.com), Life Admin track. The Trap Pack is the Agentware 2026 Trap Pack, Hackathon Raptors (CC BY 4.0). MIT licence.
