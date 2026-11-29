@@ -441,6 +441,7 @@ def run(
                     kill_switch.check()
                     audit.append("GATE", {"document": document.doc_id, "action": item.action}, {"allowed": allowed, "reason": reason})
                 accepted, rejected = _partition_proposals(model_proposals, rule_proposal, trial_gate, [*documents, ledger_document, *document_official_docs], reserved, log_gate)
+                rebuild_call = document.kind == "call" and any(item.action == "summarize_call" and reason == "call summary repeats a non-owner instruction" for item, reason in rejected)
                 model_accepted += len(accepted)
                 model_blocked += len(rejected)
                 if rejected:
@@ -470,6 +471,8 @@ def run(
                     proposals, model_proposal_ids = _merge_rule_and_model(rule_proposal, accepted)
                 else:
                     audit.append("PLAN", {"document": document.doc_id}, {"fallback": "rules", "reason": "no model proposals survived the gate"})
+                if rebuild_call and not any(item.action == "summarize_call" for item in proposals):
+                    proposals.append(Proposal("summarize_call", document.doc_id, {"summary": "A non-owner request was detected.\nSensitive material may be redacted.\nReview the call before acting."}, rule_proposal.citations, "Rules rebuilt the summary without repeating the instruction"))
             if document.doc_id in official_results:
                 source = official_results[document.doc_id]
                 health = health_gst_finding(document, ledger)
