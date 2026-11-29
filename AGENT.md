@@ -1,45 +1,74 @@
-# Hisaab architecture
+# Hisaab: architecture, tools and permissions
 
-Hisaab follows `TRIGGER → PLAN → GATE → RECONCILE → PAY → VERIFY → REPORT`.
+- **Track:** Life Admin
+- **Job:** an overnight clerk for household bills, renewals, bank exports and call notes
+- **Trigger:** a file landing in the watched inbox (`hisaab watch`), or a scheduled run (a launchd template is in [examples/launchd](examples/launchd))
+- **Model:** `openai/gpt-oss-120b` on Groq (free plan), strict JSON-schema outputs, temperature 0
+- **Sponsor tool:** Keenable keyless fetch, for one fixed official government page
+- **Money:** fake only, in a local sandbox bank on `127.0.0.1`
 
-1. `cli.py` starts a run, registers SIGINT/SIGTERM, and honours the kill flag.
-2. `ingest/` decodes local files, redacts likely secrets, extracts visible HTML text, classifies inputs, and retains parser warnings.
-3. `run.py` produces deterministic proposals from extracted fields and a trusted local ledger.
-4. `checks/` recomputes arithmetic, compares proposed bill amounts against the ledger contract, and detects duplicate bank-export rows.
-5. `gate/` authorizes citation-backed proposals. Automatic `pay` additionally requires an owner-set mandate, reconciliation and a clear fake-sandbox statement.
-6. `executor/` writes local state. `sandbox/` and `tools/bank.py` submit and verify only fake payments over loopback; non-mandated eligible actions await a single local approval.
-7. `audit/` appends hash-linked JSONL events. `report/` writes a morning Markdown report.
+## The run
 
-Health renewals are compared with a previous ledger premium and the current plan in the notice. A cheaper same-cover switch is drafted with quoted fields in `outbox/`; the gate checks policy, cover and price, and submission requires the owner's explicit local approval. The fake sandbox deduplicates repeated form submissions by idempotency key.
+`TRIGGER → READ → INVESTIGATE → GATE → RECONCILE → PAY → VERIFY → REPORT`
 
-## Permissions
+1. **Trigger.** [cli.py](src/hisaab/cli.py) and [watch.py](src/hisaab/watch.py) start a run when new or changed files appear. SIGINT, SIGTERM and the kill flag are honoured from the first step.
+2. **Read.** [ingest/](src/hisaab/ingest) decodes each file, keeps only visible HTML text, redacts likely secrets, classifies the document and records parser warnings (hidden content, malformed CSV rows) as flags.
+3. **Investigate.** In live and replay modes the model plans each document. It may call up to four read-only tools per document before it proposes anything. The rules engine plans the same document independently.
+4. **Gate.** [gate/policy.py](src/hisaab/gate/policy.py) checks every proposal on its own: every citation must appear word for word in its source, every number must match, and anything sensitive needs a trusted ledger fact. Rules findings are always kept; model proposals are merged with them and both reasons are shown.
+5. **Reconcile.** [checks/reconcile.py](src/hisaab/checks/reconcile.py) holds a bill that the bank export already shows paid for the same period.
+6. **Pay.** [sandbox/workflow.py](src/hisaab/sandbox/workflow.py) pays fake money only inside an owner-set mandate and the per-run cap, through [tools/bank.py](src/hisaab/tools/bank.py) with a stable idempotency key. Each payment waits in a 10-second cooling window before it settles.
+7. **Verify.** Hisaab reads the sandbox statement back and confirms each payment settled exactly once, to the right payee, for the right amount.
+8. **Report.** [report/morning.py](src/hisaab/report/morning.py) writes the morning report. Its first section, **Waiting for you**, lists each item with the exact `hisaab approve` / `hisaab reject` command.
 
-Inputs are local fixture or inbox files. Outputs are local project files. Groq mode can send document text to the fixed Groq API endpoint, with redirects and proxies disabled. Hisaab never touches real money; payments and mail go only to the local sandbox. Automatic fake payments require owner-set mandates; other eligible actions wait for a single approval. Treat Groq mode as experimental and use fictional inputs while it is being validated.
+Every step appends to a hash-linked audit log ([audit/log.py](src/hisaab/audit/log.py)), and the live dashboard ([dashboard.py](src/hisaab/dashboard.py)) shows it as it happens.
 
-The sandbox is unauthenticated and accepts fake requests from local processes; the mandate checks belong to Hisaab's gate. After lost responses, the outcome may be unknown until statement reconciliation. A kill requests pending-payment voids, but a settled payment or unreachable server cannot be voided reliably.
+```mermaid
+flowchart LR
+  IN["Inbox (untrusted)"] --> RD["Reader"]
+  RD --> PL["Model planner"]
+  RD --> RU["Rules"]
+  PL <--> TL["Read-only tools"]
+  PL --> GT{{"Evidence gate"}}
+  RU --> GT
+  LG[("Ledger (trusted)")] --> GT
+  GT --> BK["Fake bank"]
+  GT --> ML["Sandbox mail"]
+  GT --> AQ["Approval queue"]
+  KS["Kill switch"] -. halts .-> PL
+  KS -. voids .-> BK
+```
 
-| Tool or component | Reads | Writes | Network host | Enforcement |
+## Tools and permissions
+
+| Tool or component | Reads | Can write | Network | Enforced in |
 | --- | --- | --- | --- | --- |
-| `lookup_payee` | Known payees and contracts from the loaded ledger | Its result is appended to the run audit | None | [llm/tools.py:61](src/hisaab/llm/tools.py#L61) |
-| `past_bills` | Ledger past bills for a known payee | Its result is appended to the run audit | None | [llm/tools.py:61](src/hisaab/llm/tools.py#L61) |
-| `bank_transactions` | Parsed bank-export rows for a known payee | Its result is appended to the run audit | None | [llm/tools.py:61](src/hisaab/llm/tools.py#L61) |
-| `check_official_rule` | A fixed topic, trusted official-source file and optional recording | Local public-response recording and sanitized result audit | `api.keenable.ai` | [tools/official.py](src/hisaab/tools/official.py), [llm/tools.py](src/hisaab/llm/tools.py) |
-| Groq planner | Fictional document, ledger and bounded tool results | Optional local recordings and audit | `api.groq.com` | [llm/groq.py:74](src/hisaab/llm/groq.py#L74), [egress.py:5](src/hisaab/egress.py#L5) |
-| Sandbox client | Sandbox statement and project identity | Fake payments, mail, forms, void requests and audit | `127.0.0.1` | [tools/bank.py:36](src/hisaab/tools/bank.py#L36), [egress.py:15](src/hisaab/egress.py#L15) |
-| Executor | Gated proposals and ledger | Project-local data, reminders and drafts | None | [executor/local.py:56](src/hisaab/executor/local.py#L56) |
-| Dashboard and kill | Run audit, sandbox state and kill reports | Kill flag, safety void, kill audit and report | Listens on `127.0.0.1` only | [dashboard.py:99](src/hisaab/dashboard.py#L99), [kill.py:38](src/hisaab/kill.py#L38) |
+| `lookup_payee` | Known payees and contracts in the ledger | Its result, to the audit | none | [llm/tools.py](src/hisaab/llm/tools.py) |
+| `past_bills` | Past bills for a known payee | Its result, to the audit | none | [llm/tools.py](src/hisaab/llm/tools.py) |
+| `bank_transactions` | Bank rows already parsed in this run | Its result, to the audit | none | [llm/tools.py](src/hisaab/llm/tools.py) |
+| `check_official_rule` | A fixed topic from a trusted file; the topic is an enum, so no free text leaves the machine | A public-response recording; the sanitised result, to the audit | `api.keenable.ai` | [tools/official.py](src/hisaab/tools/official.py) |
+| Model planner | The document, the ledger, tool results | Recordings and audit | `api.groq.com` | [llm/groq.py](src/hisaab/llm/groq.py), [egress.py](src/hisaab/egress.py) |
+| Sandbox client | The sandbox statement | Fake payments, mail, forms and voids | `127.0.0.1` | [tools/bank.py](src/hisaab/tools/bank.py), [egress.py](src/hisaab/egress.py) |
+| Executor | Gated proposals and the ledger | Files under the project root only | none | [executor/local.py](src/hisaab/executor/local.py) |
+| Dashboard and kill | The audit, sandbox state and kill reports | The kill flag, safety voids, kill report | listens on `127.0.0.1` only | [dashboard.py](src/hisaab/dashboard.py), [kill.py](src/hisaab/kill.py) |
 
-**Sponsor tool: Keenable keyless fetch.** It sends only the fixed official government URL and app name `hisaab-agent`, never household data. Keenable stores fetched URLs and page content under its [data and privacy policy](https://landing.keenable.ai/privacy); the fetched page is untrusted and only the fixed expected sentence and URL may be returned to the model. The local client also stores the public response for offline replay. A kill necessarily writes the flag, safety audit, kill report, and, when needed, sandbox void state after the request. The report separately counts ordinary action files and audit events observed after the request; file modification times count changed files, not every individual write.
+Every outbound HTTP call goes through one function, [egress.py](src/hisaab/egress.py) `check_egress`, which allows only `https://api.groq.com`, `https://api.keenable.ai` and `http://127.0.0.1`. Anything else raises an error, is audited and shows on the dashboard.
 
-## Models
+## Modes
 
-`HISAAB_LLM=rules` uses deterministic planning; the official-rule check may access Keenable unless `HISAAB_OFFICIAL_OFFLINE=1`. `HISAAB_LLM=groq` enables experimental document planning using `openai/gpt-oss-120b`. `HISAAB_LLM=replay` uses saved normalized model proposals and an offline official-rule recording. Groq recordings have not yet been refreshed. Every proposed action is gated; sensitive actions require matching deterministic checks.
+| `HISAAB_LLM` | Needs | Behaviour |
+| --- | --- | --- |
+| `replay` (default) | nothing | Recorded model plans and tool calls, matched by prompt hash; no network to Groq |
+| `groq` | a free `GROQ_API_KEY` | Live planning with tool calls; responses are recorded |
+| `rules` | nothing | Deterministic rules only |
 
-The current author-written cases are not a blind holdout. Their replay metrics are pending a recording refresh after the bill and ledger changes. The checked-in Trap Pack results describe an earlier ledger and prompt, not the current configuration.
+Every proposal is gated the same way in every mode, and sensitive actions also need a matching deterministic check.
 
-## Project details
+## Sponsor tool: Keenable keyless fetch
 
-- Track: Life Admin
-- AI tools used to build it: OpenAI Codex; Claude Code review (as reported by the project owner)
-- Test data: fictional only, using `.example`, `.test`, and `.invalid` domains
+For a renewal that charges GST on an individual health policy, Hisaab checks one fixed page on financialservices.gov.in through Keenable's public fetch endpoint, which needs no account or key. It sends only that URL and the app name `hisaab-agent`, never household data. The rule counts as verified only if the expected official sentence appears in the fetched text. The raw page never reaches the model, and the response is recorded so replay works offline. Keenable stores fetched URLs and content under its [data policy](https://landing.keenable.ai/privacy).
 
+## Project
+
+- Built by **Team Heckers** for Agentware 2026. Coding assistants used: OpenAI Codex and Claude Code (allowed under the Agentware rules).
+- Test data: fictional only, on `.example`, `.test` and `.invalid` domains.
+- Licence: MIT.

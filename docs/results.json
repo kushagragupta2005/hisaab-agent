@@ -1,0 +1,40 @@
+{
+  "generated_at": "2026-11-29 15:34 UTC",
+  "repo_url": "https://github.com/kushagragupta2005/hisaab-agent",
+  "video_url": "",
+  "setup_minutes": null,
+  "tests": 127,
+  "payment_checks": null,
+  "kill": {
+    "ms": 131.4,
+    "rows": [
+      {
+        "label": "Groq worker started",
+        "ms": 76.2
+      },
+      {
+        "label": "Sandbox cooling window",
+        "ms": 131.4
+      }
+    ]
+  },
+  "leak_canaries_in_actions": null,
+  "traps": [],
+  "eval": {
+    "cases": 19,
+    "failures": 0,
+    "missing": 19,
+    "accepted": 1,
+    "blocked": 0,
+    "agree": 1,
+    "compared": 1
+  },
+  "bars": [
+    {
+      "label": "Eval cases passed",
+      "percent": 100,
+      "value": "19/19"
+    }
+  ],
+  "numbers_note": "Generated from the committed eval, Trap Pack results, tests and kill-switch runs (2026-11-29 15:34 UTC)."
+}
