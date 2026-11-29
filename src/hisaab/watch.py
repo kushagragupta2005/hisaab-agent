@@ -11,7 +11,7 @@ from .executor import Executor, KillSwitch
 from .run import run
 
 
-def watch(settings: Settings, interval: float = 30, *, max_cycles: int | None = None, monitor_enabled: bool = True) -> int:
+def watch(settings: Settings, interval: float = 30, *, max_cycles: int | None = None, monitor_enabled: bool = True, stop_after: int | None = None) -> int:
     if interval <= 0 or settings.max_steps <= 0:
         raise ValueError("watch interval and max steps must be greater than zero")
     kill = KillSwitch(settings.kill_path)
@@ -52,6 +52,8 @@ def watch(settings: Settings, interval: float = 30, *, max_cycles: int | None = 
                         processed += 1
                 Executor(settings.root, {}, kill)._atomic_json(state_path, state)
                 print(f"watch run={result.run_id} processed={len(selected)} report={result.report_path}", flush=True)
+                if stop_after is not None and processed >= stop_after:
+                    break
             cycles += 1
             if max_cycles is not None and cycles >= max_cycles:
                 break

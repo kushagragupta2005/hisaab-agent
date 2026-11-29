@@ -22,6 +22,8 @@ from .run import run
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="hisaab", description="Hisaab: guarded household administration. Never touches real money.")
     subparsers = parser.add_subparsers(dest="command", required=True)
+    showtime_parser = subparsers.add_parser("showtime", help="run the fictional delivery demo")
+    showtime_parser.add_argument("--root", type=Path, default=Path.cwd())
     for name in ("demo", "run", "watch"):
         child = subparsers.add_parser(name)
         child.add_argument("--root", type=Path, default=Path.cwd())
@@ -33,6 +35,7 @@ def _parser() -> argparse.ArgumentParser:
         child.add_argument("--quiet", action="store_true")
         if name == "watch":
             child.add_argument("--interval", type=float, default=30, help="seconds between inbox checks (default: 30)")
+            child.add_argument("--stop-after", type=int, help=argparse.SUPPRESS)
         if name == "demo":
             child.add_argument("--sandbox-port", type=int, default=8766)
             child.add_argument("--dashboard-port", type=int, default=8765)
@@ -48,6 +51,9 @@ def _parser() -> argparse.ArgumentParser:
         action = subparsers.add_parser(name, help=f"{name} a queued sandbox action")
         action.add_argument("id")
         action.add_argument("--root", type=Path, default=Path.cwd())
+    why = subparsers.add_parser("why", help="explain a recorded decision")
+    why.add_argument("id")
+    why.add_argument("--root", type=Path, default=Path.cwd())
     verify = subparsers.add_parser("verify-log", help="verify an append-only audit chain")
     verify.add_argument("--root", type=Path, default=Path.cwd())
     verify.add_argument("--log", type=Path)
@@ -98,6 +104,17 @@ def _listener_error(kind: str, port: int) -> SystemExit:
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     root = args.root.resolve()
+    if args.command == "showtime":
+        from .showtime import showtime
+        showtime(root)
+        return 0
+    if args.command == "why":
+        from .why import explain
+        try:
+            print(explain(root, args.id), end="")
+        except ValueError as error:
+            raise SystemExit(str(error)) from error
+        return 0
     if args.command == "dashboard":
         from .dashboard import DashboardServer
         server = DashboardServer(root, args.port)
@@ -127,7 +144,7 @@ def main(argv: list[str] | None = None) -> int:
             if args.interval <= 0 or args.max_steps <= 0:
                 raise SystemExit("watch interval and max steps must be greater than zero")
             from .watch import watch
-            watch(settings, interval=args.interval, monitor_enabled=not args.quiet)
+            watch(settings, interval=args.interval, monitor_enabled=not args.quiet, stop_after=args.stop_after)
             return 0
         if args.command == "demo":
             from .sandbox.server import SandboxServer

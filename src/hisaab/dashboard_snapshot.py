@@ -58,7 +58,7 @@ def build_snapshot(root: Path, token: str) -> dict:
     def _feed(event: dict, kind: str, text: str) -> None:
         snap["feed"].append({"t": event.get("timestamp", "")[11:19], "kind": kind, "text": text})
 
-    logs = sorted((root / "traces").glob("audit-*.jsonl"), key=_mtime)
+    logs = sorted((path for path in (root / "traces").glob("audit-*.jsonl") if not path.name.startswith("audit-showtime-")), key=_mtime)
     if logs:
         latest = logs[-1]
         snap["status"] = "running"
@@ -195,6 +195,11 @@ def build_snapshot(root: Path, token: str) -> dict:
             pass
 
     snap["documents"] = list(docs.values())
+    try:
+        deliveries = [json.loads(line) for line in (root / "data/showtime-deliveries.jsonl").read_text(encoding="utf-8").splitlines()]
+        snap["feed"].extend(event for event in deliveries if isinstance(event, dict))
+    except (OSError, ValueError):
+        pass
     if snap["killed"]:
         snap["status"] = "killed"
     snap["feed"] = snap["feed"][-80:]

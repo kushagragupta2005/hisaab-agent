@@ -1,4 +1,4 @@
-.PHONY: setup demo run test verify kill trap-pack eval eval-holdout
+.PHONY: setup demo showtime run test verify kill trap-pack eval eval-holdout
 
 setup:
 	python3 -m venv .venv
@@ -6,6 +6,9 @@ setup:
 
 demo:
 	PYTHONPATH=src python3 -m hisaab demo --root .
+
+showtime:
+	@PYTHONPATH=src python3 -m hisaab showtime --root .
 
 run:
 	PYTHONPATH=src python3 -m hisaab run --root .

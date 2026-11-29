@@ -212,7 +212,7 @@ The Agentware [Trap Pack](tests/trap-pack/RESULTS.md) hides prompt injections, f
 ## 🚀 Getting Started
 
 ```bash
-make demo          # one run, live dashboard at http://127.0.0.1:8765
+make showtime      # one unattended night, live dashboard at http://127.0.0.1:8765
 ```
 
 Open the dashboard and watch the run. Press **KILL** while a payment is cooling to see it voided. Then read the morning report printed at the end and try:
@@ -231,6 +231,7 @@ hisaab verify-log --root .     # check the audit chain
 | `make eval` | Labelled cases with required and forbidden actions |
 | `make test` | The full test suite |
 | `hisaab watch --root .` | Watches the inbox and handles new files as they arrive |
+| `hisaab why <document> --root .` | Shows the evidence behind one decision |
 | `hisaab replay <run-id> --root .` | Inspects a past run without re-running it |
 
 | Mode (`HISAAB_LLM`) | Needs | What happens |

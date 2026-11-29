@@ -13,5 +13,6 @@ reports/
 traces/*.jsonl
 .hisaab-kill
 /sandbox/
+/showtime-backups/
 recordings/.budget.lock
 
