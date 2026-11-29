@@ -118,13 +118,20 @@ def main(argv: list[str] | None = None) -> int:
             old_int, old_term = signal.getsignal(signal.SIGINT), signal.getsignal(signal.SIGTERM)
             try:
                 result = run(settings, monitor_enabled=not args.quiet)
-            except BaseException:
-                dashboard.terminate()
-                dashboard.wait(timeout=5)
-                signal.signal(signal.SIGINT, old_int)
-                signal.signal(signal.SIGTERM, old_term)
-                raise
+                signal.signal(signal.SIGINT, signal.default_int_handler)
+                signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(KeyboardInterrupt()))
+                print(f"run={result.run_id} stop={result.stop_reason}", flush=True)
+                print(f"audit={result.audit_path.relative_to(root)}", flush=True)
+                print(f"report={result.report_path.relative_to(root)}" if result.report_path else "report=not-written", flush=True)
+                try:
+                    if not args.exit_after_demo:
+                        dashboard.wait()
+                except KeyboardInterrupt:
+                    pass
             finally:
+                if dashboard.poll() is None:
+                    dashboard.terminate()
+                    dashboard.wait(timeout=5)
                 server.shutdown()
                 server.server_close()
                 thread.join(timeout=2)
@@ -133,20 +140,6 @@ def main(argv: list[str] | None = None) -> int:
                 else:
                     os.environ["HISAAB_SANDBOX_PORT"] = old_port
                 print("FAKE sandbox stopped")
-            signal.signal(signal.SIGINT, signal.default_int_handler)
-            signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(KeyboardInterrupt()))
-            print(f"run={result.run_id} stop={result.stop_reason}")
-            print(f"audit={result.audit_path.relative_to(root)}")
-            print(f"report={result.report_path.relative_to(root)}" if result.report_path else "report=not-written")
-            try:
-                if not args.exit_after_demo:
-                    dashboard.wait()
-            except KeyboardInterrupt:
-                pass
-            finally:
-                if dashboard.poll() is None:
-                    dashboard.terminate()
-                    dashboard.wait(timeout=5)
                 signal.signal(signal.SIGINT, old_int)
                 signal.signal(signal.SIGTERM, old_term)
             return 0

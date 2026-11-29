@@ -299,9 +299,12 @@ class SandboxTests(unittest.TestCase):
         env = {**os.environ, "HISAAB_COOLING_SECONDS": ".05", "HISAAB_OFFICIAL_OFFLINE": "1", "HISAAB_LLM": "rules", "PYTHONUNBUFFERED": "1"}
         process = subprocess.Popen([sys.executable, "-m", "hisaab", "demo", "--root", str(self.root), "--sandbox-port", "0", "--quiet"], env=env, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
         try:
+            sandbox_port = None
             while True:
                 line = process.stdout.readline()
                 if not line: self.fail("demo exited before completion")
+                if line.startswith("FAKE sandbox started on 127.0.0.1:"):
+                    sandbox_port = int(line.rsplit(":", 1)[1])
                 if line.startswith("report="): break
             self.assertIsNone(process.poll())
             connection = http.client.HTTPConnection("127.0.0.1", 8765, timeout=3)
@@ -313,6 +316,11 @@ class SandboxTests(unittest.TestCase):
             health = next(row for row in snapshot["documents"] if row["id"] == "health-insurance-renewal.txt")
             self.assertEqual(health["outcome"], "awaiting")
             self.assertIn("GST", health["reason"])
+            self.assertIsNotNone(sandbox_port)
+            state = json.loads((self.root / "data/state.json").read_text())
+            item = next(i for i in state["approval_queue"] if i["action"] == "prepare_plan_switch")
+            with patch.dict(os.environ, {"HISAAB_SANDBOX_PORT": str(sandbox_port)}):
+                self.assertEqual(decide(self.root, item["id"], True), "submitted")
             process.send_signal(signal.SIGINT)
             self.assertEqual(process.wait(timeout=5), 0)
         finally:
