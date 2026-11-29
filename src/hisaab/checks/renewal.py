@@ -70,7 +70,7 @@ def health_switch_proposal(document, ledger_document, ledger):
     data = {"payee": contract["payee"], "policy": policy, "current_plan": current[0][0], "plan": alternative[0], "cover": money(cover), "new_premium": money(alternative[3]), "effective_date": date_value, "previous_premium": money(previous), "base_premium": money(base), "total_premium": money(total), "savings": money(previous - alternative[3]), "quotes": quotes}
     gst_detail = f", including {gst_line} under dispute," if gst_line else ""
     reason = (f"Last year INR {money(previous)}; base INR {money(base)} is {abs(pct(base))}% {'lower' if base < previous else 'higher'} "
-              f"(one decimal truncated; exact {(abs((base-previous)*100/previous)):.4f}%); total INR {money(total)}{gst_detail} is {abs(pct(total))}% {'higher' if total > previous else 'lower'} "
+              f"(one decimal truncated; approximately {(abs((base-previous)*100/previous)):.4f}%); total INR {money(total)}{gst_detail} is {abs(pct(total))}% {'higher' if total > previous else 'lower'} "
               f"(one decimal truncated). Same-cover {alternative[0]} is INR {money(alternative[3])}, saving INR {money(previous-alternative[3])} against last year; approval required.")
     citations = tuple(Citation(document.doc_id, quote) for quote in dict.fromkeys(value for key, value in quotes.items() if key not in {"ledger_policy", "previous_premium"})) + (Citation("ledger", ledger_quote), Citation("ledger", past_quote))
     return Proposal("prepare_plan_switch", document.doc_id, data, citations, reason)

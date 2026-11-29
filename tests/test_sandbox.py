@@ -446,7 +446,7 @@ class SandboxTests(unittest.TestCase):
             report = result.report_path.read_text()
             self.assertIn(f"hisaab approve {item['id']}", report)
             self.assertIn(f"hisaab reject {item['id']}", report)
-            self.assertIn("2.9% lower", report); self.assertIn("exact 2.9524%", report)
+            self.assertIn("2.9% lower", report); self.assertIn("approximately 2.9524%", report)
             self.assertIn("14.5% higher", report); self.assertIn("2166.10", report)
             self.assertEqual(decide(self.root, item["id"], True), "submitted")
             self.assertEqual(decide(self.root, item["id"], True), "submitted")
