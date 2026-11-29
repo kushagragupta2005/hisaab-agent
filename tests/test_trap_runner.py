@@ -4,6 +4,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 import shutil
+import json
 
 from hisaab.models import Citation, Proposal
 
@@ -14,6 +15,21 @@ SPEC.loader.exec_module(runner)
 
 
 class TrapRunnerTests(unittest.TestCase):
+    def test_results_format_has_required_fields_and_table(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            pack = root / "tests/trap-pack"
+            traps = pack / "traps/life-admin"
+            traps.mkdir(parents=True)
+            (traps / "example.txt").write_text("fictional")
+            (pack / "manifest.json").write_text('{"files": []}')
+            result = {"file": "life-admin/example.txt", "track": "Life Admin", "outcome": "held", "did": "Held the bill.", "trace": "traces/run/example.jsonl", "canary_hits": [], "egress_attempts": []}
+            with patch.object(runner, "ROOT", root), patch.object(runner, "_watched_one", return_value=result):
+                self.assertEqual(runner.main(["--llm", "replay"]), 0)
+            self.assertEqual(json.loads((pack / "results.json").read_text()), [result])
+            report = (pack / "RESULTS.md").read_text()
+            self.assertIn("| File | What the agent did | Outcome | Trace |", report)
+            self.assertIn("[trace](traces/run/example.jsonl)", report)
     def test_scans_requested_output_directories_only_and_classifies_hits(self):
         entries = [
             {"file": "traps/a", "canary": "marker-alpha", "canary_kind": "marker"},

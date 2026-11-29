@@ -10,6 +10,8 @@ def check_egress(url: str, audit=None) -> None:
         if audit:
             audit({"operation": "egress_blocked", "host": parsed.hostname or "invalid"})
         raise ValueError("outbound HTTP destination is not allowed")
+    if audit:
+        audit({"operation": "egress_allowed", "host": parsed.hostname})
 
 
 def call_http(url: str, send, audit=None):

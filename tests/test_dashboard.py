@@ -88,6 +88,9 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(events[0]["operation"], "egress_blocked")
         for url in ("https://api.groq.com", "https://api.keenable.ai", "http://127.0.0.1:8766"):
             check_egress(url)
+        allowed = []
+        check_egress("http://127.0.0.1:8766", allowed.append)
+        self.assertEqual(allowed[0], {"operation": "egress_allowed", "host": "127.0.0.1"})
 
     def test_blocked_provider_host_is_audited_and_shown(self):
         from unittest.mock import patch
