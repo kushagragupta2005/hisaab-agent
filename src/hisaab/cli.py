@@ -85,7 +85,14 @@ def _dashboard_for_root(root: Path, port: int) -> bool:
 
 
 def _listener_error(kind: str, port: int) -> SystemExit:
-    return SystemExit(f"{kind} port 127.0.0.1:{port} is already in use by another process; stop that process or choose a different port")
+    try:
+        result = subprocess.run(["lsof", "-nP", "-t", f"-iTCP:{port}", "-sTCP:LISTEN"], capture_output=True, text=True, timeout=3, check=False)
+        pid = next((line.strip() for line in result.stdout.splitlines() if line.strip().isdigit()), None)
+    except (OSError, subprocess.TimeoutExpired):
+        pid = None
+    if pid:
+        return SystemExit(f"port {port} is in use (pid {pid}). Stop it with: kill -INT {pid}")
+    return SystemExit(f"port {port} is in use; identify its listener with: lsof -nP -iTCP:{port} -sTCP:LISTEN")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -128,7 +135,7 @@ def main(argv: list[str] | None = None) -> int:
                 server = SandboxServer(root, settings.ledger, args.sandbox_port)
             except OSError as error:
                 raise _listener_error("sandbox", args.sandbox_port) from error
-            reused_dashboard = _dashboard_for_root(root, args.dashboard_port)
+            reused_dashboard = False
             dashboard = None
             dashboard_port = args.dashboard_port
             if not reused_dashboard:

@@ -202,6 +202,13 @@ class SandboxTests(unittest.TestCase):
         self.assertEqual(len(first), len(second))
         self.assertEqual(output.getvalue().count("FAKE sandbox stopped"), 2)
 
+    def test_demo_reports_occupied_sandbox_port_and_pid(self):
+        server = self.server()
+        with self.assertRaises(SystemExit) as error:
+            main(["demo", "--root", str(self.root), "--sandbox-port", str(server.server_port), "--dashboard-port", "0", "--quiet", "--exit-after-demo"])
+        self.assertIn(f"port {server.server_port} is in use (pid {os.getpid()})", str(error.exception))
+        self.assertIn(f"kill -INT {os.getpid()}", str(error.exception))
+
     def test_over_mandate_is_queued_and_held_bill_never_paid(self):
         server = self.server(cooling=.05)
         ledger_path = self.root / "fixtures/household/ledger.json"

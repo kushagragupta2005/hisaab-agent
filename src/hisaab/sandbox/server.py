@@ -97,8 +97,9 @@ class SandboxServer(ThreadingHTTPServer):
             self.store.tick()
 
     def server_close(self):
-        self.stop_settler.set()
-        self.settler.join(timeout=1)
+        if hasattr(self, "stop_settler"):
+            self.stop_settler.set()
+            self.settler.join(timeout=1)
         super().server_close()
 
 
