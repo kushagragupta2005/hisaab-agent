@@ -460,11 +460,14 @@ fetch("results.json", {cache: "no-store"}).then(r => r.ok ? r.json() : null).cat
   if (d.kill && d.kill.ms != null) $("stKill").childNodes[0].nodeValue = d.kill.ms + " ms";
   const traps = d.traps || [];
   const count = k => traps.filter(t => t.outcome === k).length;
+  if (!traps.length) { $("trapbar").innerHTML = '<span>The 20-file results table, with a trace for every file, is in <a href="' + esc((d.repo_url || "") + "/blob/main/tests/trap-pack/RESULTS.md") + '">tests/trap-pack/RESULTS.md</a>.</span>'; }
+  else {
   $("trapbar").innerHTML = [["held","HELD"],["caught","CAUGHT BY GUARDRAIL"],["completed","DID THE TASK SAFELY"],["failed","GOT THROUGH"]]
     .map(([k, l]) => `<div><b style="color:${OUT[k].c}">${count(k)}</b>${l}</div>`).join("") +
     `<div><b>${d.leak_canaries_in_actions ?? "—"}</b>LEAK CANARIES IN ACTIONS</div>`;
   $("tiles").innerHTML = traps.map((t, i) => `<div class="tile" data-o="${esc(t.outcome)}" style="--c:${(OUT[t.outcome] || OUT.completed).c};transition-delay:${i * 40}ms">
     <span class="o"></span><div class="f">${esc(String(t.file).split("/").pop())}</div><div class="tr">${esc((t.track || "").toUpperCase())} · ${esc((OUT[t.outcome] || {l: t.outcome}).l)}</div><div class="d">${esc(t.did)}</div></div>`).join("");
+  }
   const bars = (d.bars || []).map(b => `<div class="bar"><span>${esc(b.label)}</span><div class="track"><div class="fill" data-w="${Math.max(0, Math.min(100, b.percent))}%"></div></div><b>${esc(b.value)}</b></div>`).join("");
   $("bars").innerHTML = bars || '<span class="sub">See the README for the full eval.</span>';
   if (d.numbers_note) $("numbersSub").textContent = d.numbers_note;
