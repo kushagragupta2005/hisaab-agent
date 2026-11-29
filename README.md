@@ -204,4 +204,4 @@ More detail: [AGENT.md](AGENT.md) (architecture, tools, permissions), [SAFETY.md
 
 ---
 
-Built by **Team Heckers** for [Agentware 2026](https://agentwarehack.com), Life Admin track. The Trap Pack is the Agentware 2026 Trap Pack, Hackathon Raptors (CC BY 4.0). MIT licence.
+Built by **Kushagra Gupta and Team Heckers** for [Agentware 2026](https://agentwarehack.com), Life Admin track, with a little help from Claude and ChatGPT. The Trap Pack is the Agentware 2026 Trap Pack, Hackathon Raptors (CC BY 4.0). MIT licence.

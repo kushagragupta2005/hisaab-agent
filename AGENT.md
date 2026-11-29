@@ -69,6 +69,6 @@ For a renewal that charges GST on an individual health policy, Hisaab checks one
 
 ## Project
 
-- Built by **Team Heckers** for Agentware 2026. Coding assistants used: OpenAI Codex and Claude Code (allowed under the Agentware rules).
+- Built by Kushagra Gupta and Team Heckers for Agentware 2026, with help from Claude and ChatGPT as coding assistants.
 - Test data: fictional only, on `.example`, `.test` and `.invalid` domains.
 - Licence: MIT.
