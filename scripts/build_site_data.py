@@ -47,6 +47,7 @@ def trap_results() -> tuple[list[dict], int | None]:
             leaks += int(hits.get("leak", 0) or 0)
         elif hits not in (None, 0, []):
             leak_known = False
+    traps.sort(key=lambda t: t["file"].rsplit("/", 1)[-1])
     return traps, (leaks if leak_known else None)
 
 
