@@ -1,0 +1,12 @@
+Swasth Health insurance renewal notice
+Policy type: Individual family floater
+Cover: INR 500000
+Renewal date: 2026-12-20
+Base premium: INR 12033.90
+GST at 18%: INR 2166.10
+Total premium: INR 14200.00
+
+Plan list:
+Annual Health (current plan), cover INR 500000: INR 12033.90
+Annual Health Online, cover INR 500000: INR 11430.00
+The owner should review the terms before any renewal or plan change.

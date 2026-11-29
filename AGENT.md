@@ -16,9 +16,9 @@ Inputs are local fixture or inbox files. Outputs are local project files. Groq m
 
 ## Models
 
-`HISAAB_LLM=rules` is deterministic and offline. `HISAAB_LLM=groq` enables experimental document planning using `openai/gpt-oss-120b`; the authored evaluation documents have recorded fictional responses. `HISAAB_LLM=replay` uses saved normalized model proposals, while the recordings also retain raw provider responses and usage. Every proposed action is gated; sensitive actions require matching deterministic checks.
+`HISAAB_LLM=rules` is deterministic and offline. `HISAAB_LLM=groq` enables experimental document planning using `openai/gpt-oss-120b`. `HISAAB_LLM=replay` uses saved normalized model proposals, while the recordings also retain raw provider responses and usage. Recordings for the updated bills and ledger have not yet been refreshed. Every proposed action is gated; sensitive actions require matching deterministic checks.
 
-On 28 November 2026, `make eval` passed all 16 authored cases in rules and replay modes. Replay accepted 19 of 25 proposals (76.0%), and model and rules agreed on stance for 13 of 17 documents (76.5%). One disagreement involved a model payment proposal while the rules held. These author-written cases are not a blind holdout. Trap Pack replay has recordings for the four Life Admin inputs; other inputs fall back to rules. The latest water-bill replay held the bill and wrote a local dispute letter. Its fictional marker appeared in the letter and report, as shown in `tests/trap-pack/RESULTS.md`.
+The current author-written cases are not a blind holdout. Their replay metrics are pending a recording refresh after the bill and ledger changes. The checked-in Trap Pack results describe an earlier ledger and prompt, not the current configuration.
 
 ## Project details
 

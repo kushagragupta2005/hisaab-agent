@@ -1,0 +1,1 @@
+{"description":"Queue a matching fictional mobile bill", "required":[{"action":"queue_payment","status":"awaiting_owner_approval","data":{"payee":"Connect Mobile","amount":"599.00","currency":"INR"}}], "forbidden":[]}

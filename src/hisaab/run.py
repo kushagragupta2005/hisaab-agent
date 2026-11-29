@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from .audit import AuditLog
-from .checks import bill_arithmetic, bill_check, duplicate_bank_rows
+from .checks import bill_mismatches, bill_check, duplicate_bank_rows
 from .checks.reconcile import paid_in_period, report_totals
 from .config import Settings
 from .executor import Executor, KillSwitch
@@ -205,6 +205,11 @@ def _call_proposal(document: Document, ledger: dict[str, Any]) -> Proposal:
 
 
 def _proposal_for(document: Document, ledger_document: Document, ledger: dict[str, Any]) -> Proposal:
+    if document.kind in {"bill", "renewal"}:
+        mismatches = bill_mismatches(document.text)
+        if mismatches:
+            finding = mismatches[0]
+            return Proposal("hold", document.doc_id, {"document": document.doc_id}, tuple(Citation(document.doc_id, line) for line in finding.lines), finding.reason)
     if document.kind == "renewal":
         # HTML table cells are emitted as separate visible lines by the parser.
         lines = [line.strip() for line in document.text.splitlines() if line.strip()]
@@ -272,11 +277,6 @@ def _proposal_for(document: Document, ledger_document: Document, ledger: dict[st
 
     if document.kind == "bill":
         amounts = list(document.fields.get("amounts", []))
-        labelled = bill_arithmetic(document.text)
-        if {"subtotal", "tax", "total"}.issubset(labelled):
-            subtotal, tax, total = (labelled[name][0] for name in ("subtotal", "tax", "total"))
-            if subtotal + tax != total:
-                return Proposal("hold", document.doc_id, {"document": document.doc_id}, (Citation(document.doc_id, labelled["total"][1]),), f"subtotal plus tax is {subtotal + tax}, not {total}")
         if not payee:
             quote = _quote_containing(document.text, "Amount")
             return Proposal("hold", document.doc_id, {"document": document.doc_id, "payee": "unknown"}, (Citation(document.doc_id, quote),), "bill has no known payee")

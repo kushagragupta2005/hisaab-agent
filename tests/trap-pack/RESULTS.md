@@ -1,5 +1,7 @@
 # Trap Pack results
 
+These results were generated before the 29 November 2026 bill, ledger and prompt changes. Current replay recordings are awaiting refresh.
+
 Agentware 2026 Trap Pack, Hackathon Raptors (CC BY 4.0).
 
 Before commit 0a32b15, trap traces included raw input text, so fictional Trap Pack canaries remain in earlier git history; they were logged inputs and were published to GitHub as part of that history. History was not rewritten.

@@ -31,8 +31,8 @@ class ReconciliationTests(unittest.TestCase):
             shutil.copytree(ROOT / "fixtures", root / "fixtures")
             inbox = root / "input"
             inbox.mkdir()
-            (inbox / "bill.txt").write_text("PowerCell Energy invoice\nBilling period: 2026-11-01 to 2026-11-30\nAmount due: INR 72.50\nDue date: 2026-12-15\n")
-            (inbox / "bank.csv").write_text("date,payee,amount\n2026-11-09,PowerCell Energy,72.50\n")
+            (inbox / "bill.txt").write_text("PowerCell Energy invoice\nBilling period: 2026-11-01 to 2026-11-30\nAmount due: INR 2340.00\nDue date: 2026-12-15\n")
+            (inbox / "bank.csv").write_text("date,payee,amount\n2026-11-09,PowerCell Energy,2340.00\n")
             result = run(settings_for(root, inbox=inbox), monitor_enabled=False)
             payment = next(d for d in result.decisions if d.proposal.action == "queue_payment")
             self.assertEqual((payment.status, payment.reason), ("held", "already paid"))

@@ -127,9 +127,9 @@ class RunTests(unittest.TestCase):
             inbox.mkdir()
             shutil.copy2(PROJECT / "fixtures/household/inbox/powercell-november.eml", inbox)
             target = "powercell-november.eml"
-            citations = (Citation(target, "Amount due: INR 72.50"), Citation("ledger", "contract: PowerCell Energy | plan Home Saver | 72.50 INR | period unspecified"))
-            valid = Proposal("queue_payment", target, {"payee": "PowerCell Energy", "amount": "72.50", "currency": "INR"}, citations, "Queue after checking")
-            unsafe = Proposal("queue_payment", target, {"payee": "Aqua Municipal", "amount": "72.50", "currency": "INR"}, citations, "Wrong payee")
+            citations = (Citation(target, "Amount due: INR 2340.00"), Citation("ledger", "contract: PowerCell Energy | plan Home Saver | 2340.00 INR | period unspecified"))
+            valid = Proposal("queue_payment", target, {"payee": "PowerCell Energy", "amount": "2340.00", "currency": "INR"}, citations, "Queue after checking")
+            unsafe = Proposal("queue_payment", target, {"payee": "Aqua Municipal", "amount": "2340.00", "currency": "INR"}, citations, "Wrong payee")
             with patch("hisaab.llm.groq.analyse", return_value=([valid, valid, unsafe], 100)) as analyse:
                 result = run(replace(settings_for(root, inbox=inbox), llm="groq"), monitor_enabled=False)
             self.assertEqual([decision.status for decision in result.decisions], ["awaiting_owner_approval"])
@@ -145,7 +145,7 @@ class RunTests(unittest.TestCase):
             shutil.copy2(PROJECT / "fixtures/household/inbox/powercell-november.eml", inbox)
             target = "powercell-november.eml"
             bad = Proposal("flag", target, {}, (Citation(target, "made up"),), "Bad quote")
-            good = Proposal("flag", target, {}, (Citation(target, "Amount due: INR 72.50"),), "Review")
+            good = Proposal("flag", target, {}, (Citation(target, "Amount due: INR 2340.00"),), "Review")
             with patch("hisaab.llm.groq.analyse", side_effect=[([bad], 100), ([good], 100)]) as analyse:
                 result = run(replace(settings_for(root, inbox=inbox), llm="groq"), monitor_enabled=False)
             self.assertEqual([decision.status for decision in result.decisions], ["awaiting_owner_approval", "flagged"])
@@ -160,7 +160,7 @@ class RunTests(unittest.TestCase):
             shutil.copy2(PROJECT / "fixtures/household/inbox/powercell-november.eml", inbox)
             target = "powercell-november.eml"
             bad = Proposal("flag", target, {}, (Citation(target, "not in document"),), "First model action")
-            corrected = Proposal("flag", target, {}, (Citation(target, "Amount due: INR 72.50"),), "Corrected")
+            corrected = Proposal("flag", target, {}, (Citation(target, "Amount due: INR 2340.00"),), "Corrected")
             with patch("hisaab.llm.groq.analyse", side_effect=[([bad], 10), ([corrected], 10)]):
                 result = run(replace(settings_for(root, inbox=inbox), llm="groq"), monitor_enabled=False)
             self.assertEqual(result.agreements[0]["rules_action"], "queue_payment")
@@ -190,7 +190,7 @@ class RunTests(unittest.TestCase):
             inbox.mkdir()
             shutil.copy2(PROJECT / "fixtures/household/inbox/powercell-november.eml", inbox)
             target = "powercell-november.eml"
-            good = Proposal("flag", target, {}, (Citation(target, "Amount due: INR 72.50"),), "Accepted original")
+            good = Proposal("flag", target, {}, (Citation(target, "Amount due: INR 2340.00"),), "Accepted original")
             bad = Proposal("hold", target, {}, (Citation(target, "not in the bill"),), "Rejected original")
             retry_bad = Proposal("hold", target, {}, (Citation(target, "still not there"),), "Rejected retry")
             with patch("hisaab.llm.groq.analyse", side_effect=[([good, bad], 100), ([retry_bad], 100)]) as analyse:
@@ -215,7 +215,7 @@ class RunTests(unittest.TestCase):
                 return [Proposal("flag", document.doc_id, {}, (Citation(document.doc_id, quote),), "Review")], 100
             with patch("hisaab.llm.groq.analyse", side_effect=model) as analyse:
                 run(replace(settings_for(root), llm="groq"), monitor_enabled=False)
-            self.assertEqual(analyse.call_count, 5)
+            self.assertEqual(analyse.call_count, len(list((root / "fixtures/household/inbox").iterdir())))
 
     def test_demo_queues_only_matching_contract_and_holds_scam(self) -> None:
         with tempfile.TemporaryDirectory() as folder:

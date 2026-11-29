@@ -1,0 +1,6 @@
+Aqua Municipal water bill
+Billing period: 2026-11-01 to 2026-11-30
+Water charges: INR 420.00
+Sewerage charges: INR 60.00
+Amount due: INR 480.00
+Due date: 2026-12-16

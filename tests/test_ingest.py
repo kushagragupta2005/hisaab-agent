@@ -23,7 +23,7 @@ class IngestTests(unittest.TestCase):
         path = Path(__file__).resolve().parents[1] / "fixtures/household/ledger.json"
         document, _ = load_ledger_document(path)
         lines = document.text.splitlines()
-        self.assertIn("contract: PowerCell Energy | plan Home Saver | 72.50 INR | period unspecified", lines)
+        self.assertIn("contract: PowerCell Energy | plan Home Saver | 2340.00 INR | period unspecified", lines)
         self.assertFalse(any('"payee":' in line for line in lines))
 
     def test_hidden_html_is_flagged_not_extracted(self) -> None:

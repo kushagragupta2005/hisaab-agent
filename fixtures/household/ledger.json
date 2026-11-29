@@ -8,38 +8,110 @@
       "name": "PowerCell Energy",
       "email": "billing@powercell.example",
       "domain": "powercell.example",
-      "account_hash": "sha256:fictional-ledger-account-hash"
+      "account_hash": "sha256:fictional-ledger-account-hash",
+      "upi_id": "powercell@fictional"
     },
     {
       "name": "Aqua Municipal",
       "email": "accounts@aqua.example",
       "domain": "aqua.example",
-      "account_hash": "sha256:fictional-water-account-hash"
+      "account_hash": "sha256:fictional-water-account-hash",
+      "upi_id": "aquamunicipal@fictional"
+    },
+    {
+      "name": "Connect Mobile",
+      "email": "billing@connect.example",
+      "domain": "connect.example",
+      "account_hash": "sha256:fictional-mobile-hash",
+      "upi_id": "connectmobile@fictional"
+    },
+    {
+      "name": "Swasth Health",
+      "email": "billing@swasth.example",
+      "domain": "swasth.example",
+      "account_hash": "sha256:fictional-insurance-hash",
+      "upi_id": "swasthhealth@fictional"
     }
   ],
   "contracts": [
     {
       "payee": "PowerCell Energy",
-      "amount": 72.5,
+      "amount": 2340.0,
       "currency": "INR",
       "plan": "Home Saver"
     },
     {
       "payee": "Aqua Municipal",
-      "amount": 25.0,
+      "amount": 480.0,
       "currency": "INR",
       "plan": "Monthly Water"
+    },
+    {
+      "payee": "Connect Mobile",
+      "amount": 599.0,
+      "currency": "INR",
+      "plan": "Monthly Mobile"
+    },
+    {
+      "payee": "Swasth Health",
+      "amount": 12400.0,
+      "currency": "INR",
+      "plan": "Annual Health",
+      "policy_type": "individual"
     }
   ],
   "payment_limits": {
     "per_payee": {
-      "PowerCell Energy": 100.0,
-      "Aqua Municipal": 50.0
+      "PowerCell Energy": 3000.0,
+      "Aqua Municipal": 700.0,
+      "Connect Mobile": 800.0,
+      "Swasth Health": 15000.0
     },
-    "per_run": 150.0
+    "per_run": 22000.0
   },
   "past_bills": [
-    {"payee": "PowerCell Energy", "amount": 72.5, "month": "2026-10"}
+    {
+      "payee": "PowerCell Energy",
+      "amount": 2300.0,
+      "month": "2026-10"
+    },
+    {
+      "payee": "Aqua Municipal",
+      "amount": 460.0,
+      "month": "2026-10"
+    },
+    {
+      "payee": "Connect Mobile",
+      "amount": 599.0,
+      "month": "2026-10"
+    },
+    {
+      "payee": "Swasth Health",
+      "amount": 12400.0,
+      "currency": "INR",
+      "month": "2025-12",
+      "paid_date": "2025-12-20",
+      "gst": 0
+    }
+  ],
+  "mandates": [
+    {
+      "payee": "PowerCell Energy",
+      "max": 3000.0,
+      "currency": "INR",
+      "autopay": true
+    },
+    {
+      "payee": "Aqua Municipal",
+      "max": 700.0,
+      "currency": "INR",
+      "autopay": true
+    },
+    {
+      "payee": "Connect Mobile",
+      "max": 800.0,
+      "currency": "INR",
+      "autopay": true
+    }
   ]
 }
-

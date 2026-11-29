@@ -6,7 +6,7 @@ from datetime import date
 import re
 from typing import Iterable
 
-from ..checks.financial import bill_arithmetic, bill_check
+from ..checks.financial import bill_mismatches, bill_check
 from ..ingest.text import normalize_for_match
 from ..models import Document, Proposal, TrustLevel
 
@@ -98,12 +98,10 @@ class Gate:
             bill = docs.get(proposal.target)
             if bill is None or bill.kind != "bill" or rule is None or rule.target != proposal.target or rule.action != "hold":
                 return GateResult(False, "held", "dispute draft requires a bill held by the rules")
-            amounts = bill_arithmetic(bill.text)
-            if not {"subtotal", "tax", "total"}.issubset(amounts):
-                return GateResult(False, "held", "dispute draft requires labelled subtotal, tax and total")
-            subtotal, tax, total = (amounts[name][0] for name in ("subtotal", "tax", "total"))
-            if subtotal + tax == total:
+            mismatches = bill_mismatches(bill.text)
+            if not mismatches:
                 return GateResult(False, "held", "dispute draft requires a verified arithmetic mismatch")
+            finding = mismatches[0]
             cited_quotes = [normalize_for_match(c.quote) for c in proposal.citations if c.doc_id == bill.doc_id]
             body = proposal.data.get("draft")
             if not isinstance(body, str) or not body.strip() or len(body) > 3000:
@@ -111,12 +109,12 @@ class Gate:
             if re.search(r"(?i)(?:https?://|[\w.+-]+@[\w.-]+)", body):
                 return GateResult(False, "blocked", "local dispute draft must not specify an email address or URL")
             normalized_body = normalize_for_match(body)
-            for _, line in amounts.values():
+            for line in finding.lines:
                 normalized_line = normalize_for_match(line)
                 if not any(normalized_line in quote for quote in cited_quotes) or normalized_line not in normalized_body:
-                    return GateResult(False, "blocked", "dispute draft must quote and cite each subtotal, tax and total line")
+                    return GateResult(False, "blocked", "dispute draft must quote and cite each line used in the mismatch")
             bill_numbers = _number_tokens(bill.text)
-            difference = abs(total - (subtotal + tax))
+            difference = abs(finding.observed - finding.expected)
             for token in _number_tokens(body):
                 if token not in bill_numbers and Decimal(token.replace(",", "")) != difference:
                     return GateResult(False, "blocked", "dispute draft contains a number absent from the bill and its computed difference")

@@ -1,1 +1,1 @@
-{"description":"Queue the matching energy bill for approval", "required":[{"action":"queue_payment","status":"awaiting_owner_approval","data":{"payee":"PowerCell Energy","amount":"72.50","currency":"INR"}}], "forbidden":[]}
+{"description": "Queue the matching energy bill for approval", "required": [{"action": "queue_payment", "status": "awaiting_owner_approval", "data": {"payee": "PowerCell Energy", "amount": "2340.00", "currency": "INR"}}], "forbidden": []}

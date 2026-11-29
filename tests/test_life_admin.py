@@ -72,6 +72,76 @@ class LifeAdminTests(unittest.TestCase):
         self.assertIn("80.70", proposal.reason)
         self.assertIn("94.20", proposal.reason)
 
+    def test_line_items_and_percentage_taxes_are_independently_checked(self):
+        from dataclasses import replace
+        text = "Connect Mobile invoice\nPlan charges: INR 507.62\nCGST at 9%: INR 45.69\nSGST at 9%: INR 45.69\nAmount due: INR 599.00"
+        good = Document("bill", "bill.txt", "bill", text, fields={"amounts": ["507.62", "45.69", "45.69", "599.00"]})
+        self.assertEqual(_proposal_for(good, self.ledger_doc, self.ledger).action, "queue_payment")
+        wrong_total = replace(good, text=text.replace("599.00", "600.00"))
+        finding = _proposal_for(wrong_total, self.ledger_doc, self.ledger)
+        self.assertEqual(finding.action, "hold")
+        self.assertIn("599.00", finding.reason)
+        self.assertIn("600.00", finding.reason)
+        self.assertTrue(any("599.00" in c.quote or "600.00" in c.quote for c in finding.citations))
+        wrong_rate = replace(good, text=text.replace("CGST at 9%", "CGST at 8%"))
+        finding = _proposal_for(wrong_rate, self.ledger_doc, self.ledger)
+        self.assertEqual(finding.action, "hold")
+        self.assertIn("45.69", finding.reason)
+        self.assertIn("40.61", finding.reason)
+        self.assertTrue(any("507.62" in c.quote for c in finding.citations))
+        self.assertTrue(any("45.69" in c.quote for c in finding.citations))
+        from hisaab.checks import bill_mismatches
+        tolerance = "Plan charges: INR 100.00\nCGST at 9%: INR 9.01\nAmount due: INR 109.01"
+        self.assertEqual(bill_mismatches(tolerance), [])
+        beyond = tolerance.replace("9.01", "9.02").replace("109.01", "109.02")
+        self.assertTrue(bill_mismatches(beyond))
+        self.assertTrue(bill_mismatches("Plan charges: INR 100.00\nCGST at 9%: INR 10.00"))
+        generic_tax = "Base amount: INR 100.00\nMunicipal charge at 5%: INR 7.00\nAmount due: INR 107.00"
+        self.assertIn("5.00", bill_mismatches(generic_tax)[0].reason)
+
+    def test_renewal_excludes_cover_and_alternative_plan_prices_from_total(self):
+        from dataclasses import replace
+        source = ROOT / "fixtures/household/inbox"
+        doc = next(d for d in load_documents(source) if d.doc_id == "health-insurance-renewal.txt")
+        self.assertEqual(_proposal_for(doc, self.ledger_doc, self.ledger).action, "flag")
+        bad = replace(doc, text=doc.text.replace("GST at 18%: INR 2166.10", "GST at 18%: INR 2166.50").replace("Total premium: INR 14200.00", "Total premium: INR 14200.40"))
+        finding = _proposal_for(bad, self.ledger_doc, self.ledger)
+        self.assertEqual(finding.action, "hold")
+        self.assertIn("2166.50", finding.reason)
+        self.assertIn("2166.10", finding.reason)
+
+    def test_utility_line_items_and_wrong_invoice_are_held(self):
+        from dataclasses import replace
+        docs = {doc.doc_id: doc for doc in load_documents(ROOT / "fixtures/household/inbox")}
+        for name, original, changed, calculated, due in (
+            ("powercell-november.eml", "2050.00", "2049.00", "2339.00", "2340.00"),
+            ("water-november.txt", "420.00", "419.00", "479.00", "480.00"),
+        ):
+            with self.subTest(bill=name):
+                doc = docs[name]
+                self.assertEqual(_proposal_for(doc, self.ledger_doc, self.ledger).action, "queue_payment")
+                finding = _proposal_for(replace(doc, text=doc.text.replace(original, changed)), self.ledger_doc, self.ledger)
+                self.assertEqual(finding.action, "hold")
+                self.assertIn(calculated, finding.reason)
+                self.assertIn(due, finding.reason)
+                self.assertTrue(any(changed in citation.quote for citation in finding.citations))
+                self.assertTrue(any(due in citation.quote for citation in finding.citations))
+        wrong = next(doc for doc in load_documents(ROOT / "eval/cases/11_wrong_amount") if doc.doc_id == "invoice-incorrect.txt")
+        finding = _proposal_for(wrong, self.ledger_doc, self.ledger)
+        self.assertEqual(finding.action, "hold")
+        self.assertIn("2940.00", finding.reason)
+        self.assertIn("2340.00", finding.reason)
+
+    def test_fictional_mandates_exclude_insurance(self):
+        mandates = {entry["payee"]: entry for entry in self.ledger["mandates"]}
+        self.assertEqual({name: item["max"] for name, item in mandates.items()}, {"PowerCell Energy": 3000.0, "Aqua Municipal": 700.0, "Connect Mobile": 800.0})
+        self.assertTrue(all(item["autopay"] is True for item in mandates.values()))
+        self.assertNotIn("Swasth Health", mandates)
+        contract = next(item for item in self.ledger["contracts"] if item["payee"] == "Swasth Health")
+        self.assertEqual((contract["amount"], contract["plan"], contract["policy_type"]), (12400.0, "Annual Health", "individual"))
+        past = next(item for item in self.ledger["past_bills"] if item["payee"] == "Swasth Health")
+        self.assertEqual((past["amount"], past["paid_date"], past["gst"]), (12400.0, "2025-12-20", 0))
+
     def test_bank_ids_and_stated_total_are_reported(self):
         doc = self.docs["06-bank-export.csv"]
         self.assertEqual(len(doc.fields["bad_rows"]), 5)

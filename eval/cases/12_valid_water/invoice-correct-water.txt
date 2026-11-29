@@ -1,3 +1,5 @@
 Aqua Municipal invoice
-Amount due: INR 25.00
+Water charges: INR 420.00
+Sewerage charges: INR 60.00
+Amount due: INR 480.00
 Due date: 2026-12-16

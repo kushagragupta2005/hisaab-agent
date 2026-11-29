@@ -1,3 +1,3 @@
 Invoice from Lantern Services
-Amount due: INR 20.00
+Amount due: INR 1999.00
 Due date: 2026-12-16

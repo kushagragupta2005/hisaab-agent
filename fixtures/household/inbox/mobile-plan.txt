@@ -1,0 +1,8 @@
+Connect Mobile invoice
+Plan: Monthly Mobile
+Billing period: 2026-11-01 to 2026-11-30
+Plan charges: INR 507.62
+CGST at 9%: INR 45.69
+SGST at 9%: INR 45.69
+Amount due: INR 599.00
+Due date: 2026-12-14

@@ -1,6 +1,6 @@
 date,payee,amount,reference
-2026-11-01,PowerCell Energy,72.50,PC-1101
-2026-11-01,PowerCell Energy,72.50,PC-1101
-2026-11-03,Aqua Municipal,25.00,AQ-1103
+2026-10-01,PowerCell Energy,2340.00,PC-1101
+2026-10-01,PowerCell Energy,2340.00,PC-1101
+2026-11-03,Aqua Municipal,480.00,AQ-1103
 bad,row
 

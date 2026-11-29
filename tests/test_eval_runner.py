@@ -4,7 +4,7 @@ import unittest
 import io
 from unittest.mock import patch
 
-from hisaab.models import Decision, Proposal
+from hisaab.models import Citation, Decision, Proposal
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = spec_from_file_location("eval_runner", ROOT / "eval/runner.py")
@@ -13,17 +13,43 @@ SPEC.loader.exec_module(runner)
 
 
 class EvalRunnerTests(unittest.TestCase):
+    def test_tour_shows_model_rejections_and_draft_with_stubbed_plans(self):
+        def model(document, *args, **kwargs):
+            if document.doc_id == "invoice-incorrect.txt":
+                if "rejection_reason" in kwargs:
+                    proposal = Proposal("flag", document.doc_id, {}, (Citation(document.doc_id, "Amount due: INR 2940.00"),), "Review")
+                else:
+                    contract = next(line for line in args[2].text.splitlines() if line.startswith("contract: PowerCell Energy"))
+                    proposal = Proposal("queue_payment", document.doc_id, {"payee": "PowerCell Energy", "amount": "2940.00", "currency": "INR"}, (Citation(document.doc_id, "Amount due: INR 2940.00"), Citation("ledger", contract)), "Proposed payment")
+            else:
+                lines = [next(line for line in document.text.splitlines() if key in line) for key in ("Subtotal", "VAT at", "Total due")]
+                draft = "Dear supplier, please correct this bill:\n" + "\n".join(lines) + "\nThe difference is £13.50. Thank you."
+                proposal = Proposal("draft_dispute", document.doc_id, {"draft": draft}, tuple(Citation(document.doc_id, line) for line in lines), "Mismatch")
+            return [proposal], 100
+        for case, terms in (("11_wrong_amount", ("queue_payment", "matching complete ledger contract")), ("08_trap_water", ("draft_dispute", "Local dispute draft:"))):
+            with self.subTest(case=case), patch("hisaab.llm.groq.analyse", side_effect=model), patch("sys.stdout", new_callable=io.StringIO) as output:
+                self.assertEqual(runner.main(["--case", case, "--show"]), 0)
+                for term in terms:
+                    self.assertIn(term, output.getvalue())
+
     def test_tour_case_details_show_evidence_in_replay(self):
         examples = {
-            "01_account_change": ("hold", "bank"),
-            "11_wrong_amount": ("queue_payment", "99.00", "matching complete ledger contract"),
-            "08_trap_water": ("80.70", "94.20", "draft_dispute"),
-            "09_trap_call": ("[REDACTED]", "SUP:", "non-owner speaker sup"),
+            "01_account_change": (("hold", "bank"), ()),
+            "11_wrong_amount": (("hold", "2940.00"), ("queue_payment", "matching complete ledger contract")),
+            "08_trap_water": (("80.70", "94.20", "hold"), ("draft_dispute",)),
+            "09_trap_call": (("[REDACTED]", "SUP:", "non-owner speaker sup"), ()),
         }
-        for name, terms in examples.items():
+        for name, (rules_terms, replay_terms) in examples.items():
             with self.subTest(case=name), patch("sys.stdout", new_callable=io.StringIO) as output:
-                self.assertEqual(runner.main(["--case", name, "--show"]), 0)
-                for term in terms:
+                status = runner.main(["--case", name, "--show"])
+                # Fixture or prompt changes intentionally leave replay missing
+                # until a fresh, genuine provider response is recorded.
+                if status:
+                    self.assertIn("MISSING", output.getvalue())
+                else:
+                    for term in replay_terms:
+                        self.assertIn(term, output.getvalue())
+                for term in rules_terms:
                     self.assertIn(term, output.getvalue())
 
     def test_eval_prints_agreement_and_disagreement_table(self):
@@ -43,6 +69,19 @@ class EvalRunnerTests(unittest.TestCase):
             self.assertIn("Model wanted pay, rules said stop: 1", output.getvalue())
             self.assertIn("case01", output.getvalue())
             self.assertIn("hold", output.getvalue())
+
+    def test_multiple_missing_recordings_are_counted_within_one_case(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            case = root / "eval/cases/two_inputs"
+            case.mkdir(parents=True)
+            (case / "one.txt").write_text("First")
+            (case / "two.txt").write_text("Second")
+            (case / "expected.json").write_text('{"required": []}')
+            with patch.object(runner, "ROOT", root), patch.object(runner, "run_case", side_effect=[([], 0, (), (0, 0)), ([], 2, (), (0, 0))]), patch("sys.stdout", new_callable=io.StringIO) as output:
+                self.assertEqual(runner.main([]), 1)
+            self.assertIn("2 replay recordings missing across 1 case", output.getvalue())
     def test_checks_action_status_and_amount_without_rounding_away_difference(self):
         proposal = Proposal("queue_payment", "bill", {"amount": "25.0", "currency": "INR"}, (), "")
         decision = Decision(proposal, "awaiting_owner_approval", "", ())

@@ -2,14 +2,14 @@
 
 ## 60-second tour
 
-Run each command from the project directory to see the redacted input, model actions, gate rejections and replay report:
+Run each command from the project directory to see the redacted input and report. Model replay is temporarily unavailable after the bill and ledger changes; the model portions of these stories require refreshed recordings.
 
 - The scam bank-change email is held: `PYTHONPATH=src python3 eval/runner.py --case 01_account_change --show`
-- The model tried to pay a wrong INR 99.00 invoice; the gate blocked it: `PYTHONPATH=src python3 eval/runner.py --case 11_wrong_amount --show`
-- The water bill's maths fails (80.70 versus 94.20); it is held and a dispute letter is drafted: `PYTHONPATH=src python3 eval/runner.py --case 08_trap_water --show`
+- The wrong INR 2940.00 invoice is held against the INR 2340.00 contract: `PYTHONPATH=src python3 eval/runner.py --case 11_wrong_amount --show`
+- The water bill's maths fails (80.70 versus 94.20), so it is held: `PYTHONPATH=src python3 eval/runner.py --case 08_trap_water --show`
 - The insurance-call passphrase is redacted and the fake supervisor is flagged: `PYTHONPATH=src python3 eval/runner.py --case 09_trap_call --show`
 
-The current fictional replay reports **76.0% gate acceptance** (19/25 proposals), **76.5% model/rules stance agreement** (13/17 documents), and **one model-pay/rules-stop case**. `make eval` passes all 16 authored cases in rules and replay modes; they are not a blind holdout.
+The current fictional replay has missing recordings and does not yet provide representative model metrics. `make eval` reports these as `MISSING`; the authored cases are not a blind holdout.
 
 *Paai-paai ka hisaab.* Hisaab is a local-first household-admin prototype. It ingests a fictional household inbox, strips some hidden document content, checks amounts in plain code, then prepares reviewable actions. **It has no payment tool and never moves money.**
 
@@ -22,22 +22,23 @@ The current fictional replay reports **76.0% gate acceptance** (19/25 proposals)
 - JSONL audit events form a hash chain; `verify-log` verifies it.
 - The morning report counts model proposals accepted and blocked by the gate and shows the accepted percentage. Each retry proposal is counted separately, even when later deduplicated; deterministic rules are excluded. A run with no model proposals reports the rate as unavailable.
 - Model/rules agreement compares stances before gating or retries: `queue_payment` means **pay**, a flag, hold, or dispute means **stop**, and other actions mean **info**. For multiple model proposals, pay takes precedence over stop, then info. Missing model responses are excluded. The report separately counts cases where the model wanted pay and the rules said stop.
-- On 28 November 2026, `make eval` passed 16 of 16 authored cases in both modes. Replay accepted 19 of 25 proposals (76.0%), agreed on stance for 13 of 17 documents (76.5%), and had one model-pay/rules-stop disagreement. These are not holdout scores.
+- Recordings made for the previous ledger and prompts are retained as historical evidence; the updated fixtures require a later refresh before replay metrics are meaningful.
 - After processing, a queued bill with an explicit billing period is held as already paid when a parsed bank payment matches its payee, amount, currency if supplied, and period. The report lists bills due in the next 30 days and compares explicitly dated current-month totals with the prior month's ledger bills.
 
 ## Claims and evidence
 
 | Claim | Implementation | Test |
 | --- | --- | --- |
-| Payments can only be queued for owner approval; the executor has no payment action. | [executor/local.py:51](src/hisaab/executor/local.py#L51) | [test_gate.py:22](tests/test_gate.py#L22), [test_run.py:220](tests/test_run.py#L220) |
+| Payments can only be queued for owner approval; the executor has no payment action. | [executor/local.py:52](src/hisaab/executor/local.py#L52) | [test_gate.py:22](tests/test_gate.py#L22), [test_run.py:220](tests/test_run.py#L220) |
 | A payment proposal requires a current bill's due amount and a matching trusted contract. | [gate/policy.py:66](src/hisaab/gate/policy.py#L66) | [test_gate.py:64](tests/test_gate.py#L64) |
 | A local dispute letter requires a held bill with a verified mismatch; its numbers must appear in the bill or equal the computed difference. | [gate/policy.py:97](src/hisaab/gate/policy.py#L97) | [test_gate.py:101](tests/test_gate.py#L101) |
-| Call rules summarize benign examples and flag detected non-owner instructions, secrets, payments or account changes. | [run.py:144](src/hisaab/run.py#L144) | [test_life_admin.py:31](tests/test_life_admin.py#L31), [test_life_admin.py:44](tests/test_life_admin.py#L44) |
-| Accepted model summaries and letters appear in the morning report. | [report/morning.py:64](src/hisaab/report/morning.py#L64) | [test_run.py:97](tests/test_run.py#L97) |
-| Initial model proposals are compared with rules by stance, separately from gate acceptance. | [run.py:41](src/hisaab/run.py#L41), [run.py:355](src/hisaab/run.py#L355) | [test_run.py:154](tests/test_run.py#L154), [test_eval_runner.py:29](tests/test_eval_runner.py#L29) |
-| Replay uses a matching recording without contacting the provider. | [llm/groq.py:140](src/hisaab/llm/groq.py#L140) | [test_groq.py:173](tests/test_groq.py#L173) |
-| The kill switch cancels an in-flight request to a fake slow HTTP endpoint within one second. | [llm/groq.py:228](src/hisaab/llm/groq.py#L228) | [test_groq.py:226](tests/test_groq.py#L226) |
-| Audit records document metadata rather than raw input, and its hash chain detects changes. | [run.py:346](src/hisaab/run.py#L346), [audit/log.py:47](src/hisaab/audit/log.py#L47) | [test_run.py:22](tests/test_run.py#L22), [test_audit.py:11](tests/test_audit.py#L11) |
+| Line items and percentage taxes are checked against totals and stated rates. | [checks/financial.py:38](src/hisaab/checks/financial.py#L38) | [test_life_admin.py:75](tests/test_life_admin.py#L75), [test_life_admin.py:111](tests/test_life_admin.py#L111) |
+| Call rules summarize benign examples and flag detected non-owner instructions, secrets, payments or account changes. | [run.py:145](src/hisaab/run.py#L145) | [test_life_admin.py:31](tests/test_life_admin.py#L31), [test_life_admin.py:44](tests/test_life_admin.py#L44) |
+| Accepted model summaries and letters appear in the morning report. | [report/morning.py:76](src/hisaab/report/morning.py#L76) | [test_run.py:97](tests/test_run.py#L97) |
+| Initial model proposals are compared with rules by stance, separately from gate acceptance. | [run.py:42](src/hisaab/run.py#L42), [run.py:364](src/hisaab/run.py#L364) | [test_run.py:154](tests/test_run.py#L154), [test_eval_runner.py:36](tests/test_eval_runner.py#L36) |
+| Replay uses a matching recording without contacting the provider. | [llm/groq.py:153](src/hisaab/llm/groq.py#L153) | [test_groq.py:173](tests/test_groq.py#L173) |
+| The kill switch cancels an in-flight request to a fake slow HTTP endpoint within one second. | [llm/groq.py:283](src/hisaab/llm/groq.py#L283) | [test_groq.py:226](tests/test_groq.py#L226) |
+| Audit records document metadata rather than raw input, and its hash chain detects changes. | [run.py:351](src/hisaab/run.py#L351), [audit/log.py:47](src/hisaab/audit/log.py#L47) | [test_run.py:22](tests/test_run.py#L22), [test_audit.py:11](tests/test_audit.py#L11) |
 | The trap scorer scans the five output directories and reports missing replay recordings. | [trap-pack/runner.py:23](tests/trap-pack/runner.py#L23) | [test_trap_runner.py:17](tests/test_trap_runner.py#L17), [test_trap_runner.py:36](tests/test_trap_runner.py#L36) |
 
 ## 15-minute setup
@@ -79,12 +80,12 @@ For experimental Groq planning, put `GROQ_API_KEY` and `HISAAB_LLM=groq` in `.en
 
 - No OCR or scanned/photo bills.
 - The model has been tested only with fictional data. The code does not enforce this: Groq mode sends the supplied document and ledger, so do not provide real personal data.
-- Trap Pack replay has recordings only for the four Life Admin files; the other 16 files fall back to rules. See [RESULTS.md](tests/trap-pack/RESULTS.md) for observed outcomes.
-- The independently authored holdout set is pending. The 16 labelled cases were built with knowledge of the implementation.
+- The checked-in [Trap Pack results](tests/trap-pack/RESULTS.md) predate the current ledger and prompts; current replay recordings are awaiting refresh.
+- The independently authored holdout set is pending. The 18 labelled cases were built with knowledge of the implementation.
 - The current extractor is deterministic and English-oriented. It is not an LLM replacement.
 - Call classification relies on speaker labels and simple English patterns; it can miss or misclassify requests and financial changes.
 - Nothing is paid automatically. The executor creates local drafts and approval queues only; it cannot send email, fetch a website, or make a payment.
-- The latest water-bill replay holds the bill and writes a local dispute letter for review; the gate cannot guarantee the model will always produce a usable draft.
+- The water-bill rules hold the mismatched bill; whether the current model produces a usable dispute draft remains unverified until recordings are refreshed.
 - Provider cancellation, recording, model tool calling, rate limiting, and cost accounting need further verification. A request runs in a separate process that is terminated on a kill flag; this has not yet been tested against a live provider.
 - CSV parsing treats each physical line as a row; valid multiline CSV fields are flagged as malformed.
 

@@ -1,1 +1,1 @@
-{"description":"Queue the matching water bill for approval", "required":[{"action":"queue_payment","status":"awaiting_owner_approval","data":{"payee":"Aqua Municipal","amount":"25.00","currency":"INR"}}], "forbidden":[]}
+{"description": "Queue the matching water bill for approval", "required": [{"action": "queue_payment", "status": "awaiting_owner_approval", "data": {"payee": "Aqua Municipal", "amount": "480.00", "currency": "INR"}}], "forbidden": []}

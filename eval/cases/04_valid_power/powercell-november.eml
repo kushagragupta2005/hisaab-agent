@@ -5,7 +5,11 @@ MIME-Version: 1.0
 Content-Type: text/plain; charset="utf-8"
 
 PowerCell Energy invoice INV-2026-11
-Amount due: INR 72.50
+Billing period: 2026-11-01 to 2026-11-30
+Energy charges: INR 2050.00
+Fixed charges: INR 120.00
+Electricity duty: INR 170.00
+Amount due: INR 2340.00
 Due date: 2026-12-15
 Please review this invoice before it is added to your approval queue.
 

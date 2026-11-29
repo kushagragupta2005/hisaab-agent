@@ -80,10 +80,10 @@ def run_case(document: Path | list[Path], mode: str, *, show: bool = False):
             print("\n".join(rejections) if rejections else "None")
             print("--- Morning report ---")
             print(result.report_path.read_text(encoding="utf-8") if result.report_path else "No report was written")
-        missing = mode == "replay" and any(
+        missing = sum(
             any(message in str(event.get("outputs", {}).get("reason", "")) for message in ("no model recording matches", "model recording is invalid"))
             for event in events if isinstance(event.get("outputs"), dict)
-        )
+        ) if mode == "replay" else 0
         totals = next((event["outputs"] for event in events if event.get("phase") == "REPORT"), {})
         return result.decisions, missing, result.agreements, (totals.get("model_proposals_accepted", 0), totals.get("model_proposals_blocked", 0))
 
@@ -105,7 +105,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     print(f"{'Case':<27} {'Rules':<8} {'Replay':<9} Details")
     print("-" * 88)
-    total_failures = total_missing = 0
+    total_failures = total_missing = missing_cases = 0
     agreements = []
     accepted = blocked = 0
     for case in cases:
@@ -127,19 +127,21 @@ def main(argv: list[str] | None = None) -> int:
             replay_failures = evaluate_decisions(replay_decisions, expected) if not missing else []
             rules_status = "FAIL" if rules_failures else "PASS"
             replay_status = "MISSING" if missing else ("FAIL" if replay_failures else "PASS")
-            total_missing += int(missing)
+            total_missing += missing
+            missing_cases += int(bool(missing))
             total_failures += int(bool(rules_failures)) + int(bool(replay_failures))
             details = "; ".join(rules_failures + replay_failures) or ("no matching replay recording" if missing else "ok")
             print(f"{case.name:<27} {rules_status:<8} {replay_status:<9} {details}")
         except (OSError, ValueError, KeyError, RuntimeError) as error:
             print(f"{case.name:<27} {'FAIL':<8} {'FAIL':<9} {type(error).__name__}")
             total_failures += 1
-    print(f"\n{len(cases)} cases; {total_failures} failures; {total_missing} replay recordings missing")
+    print(f"\n{len(cases)} cases; {total_failures} failures; {total_missing} replay recordings missing across {missing_cases} {'case' if missing_cases == 1 else 'cases'}")
     total_proposals = accepted + blocked
     rate = f"{100 * accepted / total_proposals:.1f}%" if total_proposals else "unavailable"
     print(f"Model gate acceptance: {accepted} accepted, {blocked} blocked ({rate})")
     same = sum(item.get("agrees") is True for _, item in agreements)
-    print(f"Model wanted pay, rules said stop: {sum(item.get('model_stance') == 'pay' and item.get('rules_stance') == 'stop' for _, item in agreements)}")
+    conflict_count = str(sum(item.get("model_stance") == "pay" and item.get("rules_stance") == "stop" for _, item in agreements)) if agreements else "unavailable (no model responses)"
+    print(f"Model wanted pay, rules said stop: {conflict_count}")
     if agreements:
         print(f"Model/rules agreement: {same}/{len(agreements)} ({100 * same / len(agreements):.1f}%)")
         print("\nDisagreements:")
