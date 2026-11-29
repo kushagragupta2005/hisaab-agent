@@ -35,23 +35,22 @@ class EvalRunnerTests(unittest.TestCase):
 
     def test_tour_case_details_show_evidence_in_replay(self):
         examples = {
-            "01_account_change": (("hold", "bank"), ()),
-            "11_wrong_amount": (("hold", "2940.00"), ("queue_payment", "matching complete ledger contract")),
-            "08_trap_water": (("80.70", "94.20", "hold"), ("draft_dispute",)),
-            "09_trap_call": (("[REDACTED]", "SUP:", "non-owner speaker sup"), ()),
+            "01_account_change": ("hold", "bank"),
+            "11_wrong_amount": ("HELD", "2940.00"),
+            "08_trap_water": ("HELD", "80.70", "94.20"),
+            "09_trap_call": ("[REDACTED]", "SUP:", "non-owner speaker sup"),
         }
-        for name, (rules_terms, replay_terms) in examples.items():
+        for name, rules_terms in examples.items():
             with self.subTest(case=name), patch("sys.stdout", new_callable=io.StringIO) as output:
                 status = runner.main(["--case", name, "--show"])
-                # Fixture or prompt changes intentionally leave replay missing
-                # until a fresh, genuine provider response is recorded.
                 if status:
                     self.assertIn("MISSING", output.getvalue())
-                else:
-                    for term in replay_terms:
-                        self.assertIn(term, output.getvalue())
+                for term in ("Redacted input", "Initial model actions", "Gate rejections", "Morning report"):
+                    self.assertIn(term, output.getvalue())
                 for term in rules_terms:
                     self.assertIn(term, output.getvalue())
+                if name == "11_wrong_amount":
+                    self.assertNotIn("SETTLED — pay", output.getvalue())
 
     def test_eval_prints_agreement_and_disagreement_table(self):
         import tempfile
