@@ -13,6 +13,7 @@ The safety goal is **no action writes after a kill (no payments, mail, outbox, d
 | Automatic fake payment needs a mandate, reconciliation and a clear sandbox statement | `src/hisaab/gate/policy.py`, `src/hisaab/sandbox/workflow.py` | `tests/test_sandbox.py::SandboxTests.test_over_mandate_is_queued_and_held_bill_never_paid` |
 | Sandbox retries use a stable idempotency key | `src/hisaab/tools/bank.py`, `src/hisaab/sandbox/server.py` | `tests/test_sandbox.py::SandboxTests.test_dropped_response_retries_same_key_and_settles_once` |
 | Sandbox mail accepts only ledger-listed recipients | `src/hisaab/sandbox/server.py` | `tests/test_sandbox.py::SandboxTests.test_mail_only_accepts_ledger_recipient` |
+| Health switch needs the ledger policy and same-cover quoted plans and is only submitted on approval | `src/hisaab/checks/renewal.py`, `src/hisaab/gate/policy.py`, `src/hisaab/approval.py` | `tests/test_sandbox.py::SandboxTests.test_health_switch_waits_for_approval_then_submits_once`, `tests/test_life_admin.py::LifeAdminTests.test_health_switch_rejects_different_cover_even_with_a_cited_price` |
 | Citations must occur verbatim | `src/hisaab/gate/policy.py` | `tests/test_gate.py::GateTests.test_citation_must_appear_in_source` |
 | Payment queue needs trusted ledger authority | `src/hisaab/gate/policy.py` | `tests/test_gate.py::GateTests.test_queue_needs_trusted_ledger` |
 | Queue amount must match a contract and cumulative limits | `src/hisaab/gate/policy.py` | `tests/test_gate.py::GateTests.test_queue_enforces_contract_and_run_limit` |

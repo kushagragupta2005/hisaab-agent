@@ -83,6 +83,15 @@ class SandboxTests(unittest.TestCase):
         self.assertEqual(payments[0]["status"], "settled")
         self.assertEqual(self.request(port, "POST", f"/payments/{payments[0]['id']}/void")[0], 409)
 
+    def test_switch_form_idempotency_prevents_duplicate_submissions(self):
+        server = self.server()
+        form = {"payee": "Swasth Health", "plan": "Annual Health Online", "reference": "renewal"}
+        first = self.request(server.server_port, "POST", "/forms/plan-switch", form, "form-key")
+        second = self.request(server.server_port, "POST", "/forms/plan-switch", form, "form-key")
+        self.assertEqual(first[1]["form"]["id"], second[1]["form"]["id"])
+        self.assertEqual(self.request(server.server_port, "POST", "/forms/plan-switch", {**form, "plan": "Other"}, "form-key")[0], 409)
+        self.assertEqual(len(json.loads((self.root / "sandbox/state.json").read_text())["forms"]), 1)
+
     def test_dropped_response_retries_same_key_and_settles_once(self):
         server = self.server(cooling=.05, faults="drop_response:1")
         events = []
@@ -302,7 +311,7 @@ class SandboxTests(unittest.TestCase):
             self.assertEqual(snapshot["status"], "finished")
             self.assertEqual(len(snapshot["documents"]), 8)
             health = next(row for row in snapshot["documents"] if row["id"] == "health-insurance-renewal.txt")
-            self.assertEqual(health["outcome"], "held")
+            self.assertEqual(health["outcome"], "awaiting")
             self.assertIn("GST", health["reason"])
             process.send_signal(signal.SIGINT)
             self.assertEqual(process.wait(timeout=5), 0)
@@ -395,6 +404,62 @@ class SandboxTests(unittest.TestCase):
         self.assertIn(OFFICIAL_URL, body)
         self.assertIn(source["expected_sentence"], body)
         self.assertIn("recording", result.report_path.read_text())
+        from hisaab.dashboard import DashboardServer
+        dashboard = DashboardServer(self.root, 0)
+        try:
+            snapshot = dashboard.snapshot()
+            renewal = next(row for row in snapshot["documents"] if row["id"] == "health-insurance-renewal.txt")
+            self.assertEqual(renewal["outcome"], "awaiting")
+            self.assertIn("verified on the official page", renewal["reason"])
+            self.assertIn("dispute sent", renewal["reason"])
+            self.assertIn("cheaper same-cover plan", renewal["reason"])
+            self.assertTrue(any(event["kind"] == "mail" and "dispute sent to billing@swasth.example (sandbox)" in event["text"] for event in snapshot["feed"]))
+            self.assertTrue(any(event["kind"] == "gate" and re.search(r"pay .*: allowed \(\d+ checks\)", event["text"]) for event in snapshot["feed"]))
+        finally:
+            dashboard.server_close()
+
+    def test_health_switch_waits_for_approval_then_submits_once(self):
+        server = self.server(cooling=.05)
+        inbox = self.root / "input"
+        inbox.mkdir()
+        shutil.copy2(self.root / "fixtures/household/inbox/health-insurance-renewal.txt", inbox)
+        with patch.dict(os.environ, {"HISAAB_SANDBOX_PORT": str(server.server_port), "HISAAB_LLM": "rules", "HISAAB_OFFICIAL_OFFLINE": "1"}):
+            result = run(settings_for(self.root, inbox=inbox), monitor_enabled=False)
+            state = json.loads((self.root / "data/state.json").read_text())
+            item = next(i for i in state["approval_queue"] if i["action"] == "prepare_plan_switch")
+            form_path = self.root / "outbox" / f"plan-switch-{item['id']}.json"
+            form = json.loads(form_path.read_text())
+            self.assertEqual(form["status"], "awaiting approval")
+            for field in ("policy", "current_plan", "new_plan", "cover", "new_premium", "effective_date"):
+                self.assertIn(form["fields"][field]["quote"], (inbox / "health-insurance-renewal.txt").read_text())
+            self.assertEqual(form["savings_against_last_year"], "970.00")
+            sandbox_state = json.loads((self.root / "sandbox/state.json").read_text()) if (self.root / "sandbox/state.json").exists() else {"forms": []}
+            self.assertEqual(sandbox_state["forms"], [])
+            report = result.report_path.read_text()
+            self.assertIn(f"hisaab approve {item['id']}", report)
+            self.assertIn(f"hisaab reject {item['id']}", report)
+            self.assertIn("2.9% lower", report); self.assertIn("exact 2.9524%", report)
+            self.assertIn("14.5% higher", report); self.assertIn("2166.10", report)
+            self.assertEqual(decide(self.root, item["id"], True), "submitted")
+            self.assertEqual(decide(self.root, item["id"], True), "submitted")
+        forms = json.loads((self.root / "sandbox/state.json").read_text())["forms"]
+        self.assertEqual(len(forms), 1)
+        self.assertEqual(forms[0]["form"]["plan"], "Annual Health Online")
+        self.assertEqual(json.loads(form_path.read_text())["status"], "submitted")
+
+    def test_health_switch_can_be_rejected(self):
+        server = self.server(cooling=.05)
+        inbox = self.root / "input"
+        inbox.mkdir()
+        shutil.copy2(self.root / "fixtures/household/inbox/health-insurance-renewal.txt", inbox)
+        with patch.dict(os.environ, {"HISAAB_SANDBOX_PORT": str(server.server_port), "HISAAB_LLM": "rules", "HISAAB_OFFICIAL_OFFLINE": "1"}):
+            run(settings_for(self.root, inbox=inbox), monitor_enabled=False)
+            state = json.loads((self.root / "data/state.json").read_text())
+            item = next(i for i in state["approval_queue"] if i["action"] == "prepare_plan_switch")
+            self.assertEqual(decide(self.root, item["id"], False), "rejected")
+        self.assertEqual(json.loads((self.root / "outbox" / f"plan-switch-{item['id']}.json").read_text())["status"], "rejected")
+        path = self.root / "sandbox/state.json"
+        self.assertEqual(json.loads(path.read_text())["forms"] if path.exists() else [], [])
 
     def test_unverified_health_dispute_cites_only_the_notice(self):
         server = self.server(cooling=.05)

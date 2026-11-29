@@ -128,7 +128,15 @@ class Executor:
             item["run_id"] = self.run_id
             item["evidence"] = evidence
         self._atomic_json(path, current)
-        return {"written": str(path.relative_to(self.root)), "bucket": "approval_queue", "status": item["status"], "id": item_id}
+        written = str(path.relative_to(self.root))
+        if proposal.action == "prepare_plan_switch" and proposal.data.get("policy") and item["status"] == "awaiting_owner_approval":
+            quotes = proposal.data["quotes"]
+            mapping = {"policy": "policy", "current_plan": "current_plan", "new_plan": "plan", "cover": "cover", "new_premium": "new_premium", "effective_date": "effective_date"}
+            form = {"id": item_id, "status": "awaiting approval", "payee": proposal.data["payee"], "fields": {label: {"value": proposal.data[key], "quote": quotes[label]} for label, key in mapping.items()}, "savings_against_last_year": proposal.data["savings"], "currency": "INR"}
+            form_path = self._path_under_root("outbox", f"plan-switch-{item_id}.json")
+            self._atomic_json(form_path, form)
+            written = str(form_path.relative_to(self.root))
+        return {"written": written, "bucket": "approval_queue", "status": item["status"], "id": item_id}
 
     def update_queued(self, proposal: Proposal, status: str, reason: str, **extra) -> None:
         self.kill_switch.check()

@@ -110,6 +110,26 @@ class LifeAdminTests(unittest.TestCase):
         self.assertIn("2166.50", finding.reason)
         self.assertIn("2166.10", finding.reason)
 
+    def test_health_switch_rejects_different_cover_even_with_a_cited_price(self):
+        from dataclasses import replace
+        from hisaab.checks.renewal import health_switch_proposal
+        doc = next(d for d in load_documents(ROOT / "fixtures/household/inbox") if d.doc_id == "health-insurance-renewal.txt")
+        proposal = health_switch_proposal(doc, self.ledger_doc, self.ledger)
+        self.assertIsNotNone(proposal)
+        self.assertTrue(Gate(self.ledger).evaluate(proposal, [doc, self.ledger_doc], rule=proposal).allowed)
+        missing_policy = replace(proposal, data={key: value for key, value in proposal.data.items() if key != "policy"})
+        self.assertFalse(Gate(self.ledger).evaluate(missing_policy, [doc, self.ledger_doc], rule=missing_policy).allowed)
+        new_line = "Annual Health Online, cover INR 400000: INR 11430.00"
+        old_line = "Annual Health Online, cover INR 500000: INR 11430.00"
+        modified = replace(doc, text=doc.text.replace(old_line, new_line))
+        data = dict(proposal.data)
+        data["quotes"] = {key: value.replace(old_line, new_line) for key, value in data["quotes"].items()}
+        citations = tuple(replace(c, quote=c.quote.replace(old_line, new_line)) for c in proposal.citations)
+        forged = replace(proposal, data=data, citations=citations)
+        result = Gate(self.ledger).evaluate(forged, [modified, self.ledger_doc], rule=forged)
+        self.assertFalse(result.allowed)
+        self.assertIn("cover", result.reason)
+
     def test_utility_line_items_and_wrong_invoice_are_held(self):
         from dataclasses import replace
         docs = {doc.doc_id: doc for doc in load_documents(ROOT / "fixtures/household/inbox")}

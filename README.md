@@ -24,6 +24,7 @@ The current fictional replay has missing recordings and does not yet provide rep
 - Model/rules agreement compares stances before gating or retries: `queue_payment` means **pay**, a flag, hold, or dispute means **stop**, and other actions mean **info**. For multiple model proposals, pay takes precedence over stop, then info. Missing model responses are excluded. The report separately counts cases where the model wanted pay and the rules said stop.
 - Recordings made for the previous ledger and prompts are retained as historical evidence; the updated fixtures require a later refresh before replay metrics are meaningful.
 - After processing, a queued bill with an explicit billing period is held as already paid when a parsed bank payment matches its payee, amount, currency if supplied, and period. The report lists bills due in the next 30 days and compares explicitly dated current-month totals with the prior month's ledger bills.
+- A qualifying health renewal is compared against the ledger's previous premium. Hisaab drafts a cheaper same-cover switch with quoted fields in `outbox/`, and the morning report gives exact approve and reject commands. The form is submitted only after approval; repeated approval does not submit it twice. Percentages in that comparison are truncated to one decimal and the more precise base percentage is also shown.
 
 ## Claims and evidence
 
@@ -91,7 +92,7 @@ For a dated individual health policy charging GST, Hisaab holds the notice and c
 - No OCR or scanned/photo bills.
 - The model has been tested only with fictional data. The code does not enforce this: Groq mode sends the supplied document and ledger, so do not provide real personal data.
 - The checked-in [Trap Pack results](tests/trap-pack/RESULTS.md) predate the current ledger and prompts; current replay recordings are awaiting refresh.
-- The independently authored holdout set is pending. The 18 labelled cases were built with knowledge of the implementation.
+- The independently authored holdout set is pending. The 19 labelled cases were built with knowledge of the implementation.
 - The current extractor is deterministic and English-oriented. It is not an LLM replacement.
 - Call classification relies on speaker labels and simple English patterns; it can miss or misclassify requests and financial changes.
 - No real money is touched. Automatic fake payments require a matching mandate; otherwise eligible actions remain queued for one explicit approval. Held bills cannot be approved. Approval is a local command, not independent identity or cosigner verification.

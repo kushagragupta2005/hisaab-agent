@@ -30,16 +30,29 @@ def decide(root: Path, item_id: str, approve: bool) -> str:
         raise ValueError("approval queue not found")
     state = json.loads(state_path.read_text())
     matches = [item for item in state.get("approval_queue", []) if item.get("id") == item_id]
-    if len(matches) != 1 or matches[0].get("status") != "awaiting_owner_approval":
+    if len(matches) != 1:
         raise ValueError("approval item is missing or is not awaiting approval")
     item = matches[0]
     run_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + secrets.token_hex(3)
     audit = AuditLog(root / "traces" / f"audit-{run_id}.jsonl", run_id)
     audit.append("APPROVAL", {"id": item_id, "decision": "approve" if approve else "reject"}, {"status": "started"})
     executor = Executor(root, {}, kill)
+    if approve and item.get("status") == "submitted" and item.get("action") == "prepare_plan_switch":
+        audit.append("APPROVAL", {"id": item_id}, {"status": "already submitted"})
+        return "submitted"
+    if item.get("status") != "awaiting_owner_approval":
+        audit.append("APPROVAL", {"id": item_id}, {"status": "not awaiting approval"})
+        raise ValueError("approval item is missing or is not awaiting approval")
+    form_path = root / "outbox" / f"plan-switch-{item_id}.json"
+    def set_form_status(status):
+        if form_path.is_file():
+            form = json.loads(form_path.read_text())
+            form["status"] = status
+            executor._atomic_json(form_path, form)
     if not approve:
         item.update({"status": "rejected", "decision_at": datetime.now(timezone.utc).isoformat()})
         executor._atomic_json(state_path, state)
+        set_form_status("rejected")
         audit.append("APPROVAL", {"id": item_id}, {"status": "rejected"})
         return "rejected"
     try:
@@ -56,6 +69,11 @@ def decide(root: Path, item_id: str, approve: bool) -> str:
         proposal = Proposal(item["action"], item["target"], item["data"], citations, item["reason"])
         from .run import _matches_rule, _proposal_for
         rule = _proposal_for(document, ledger_doc, ledger)
+        if proposal.action == "prepare_plan_switch" and proposal.data.get("policy"):
+            from .checks.renewal import health_switch_proposal
+            rule = health_switch_proposal(document, ledger_doc, ledger)
+            if rule is None:
+                raise ValueError("stored health switch no longer matches the notice and ledger")
         verdict = Gate(ledger).evaluate(proposal, [*documents, ledger_doc], rule=rule)
         if not verdict.allowed or not _matches_rule(proposal, rule):
             raise ValueError("stored action failed current independent checks: " + verdict.reason)
@@ -88,11 +106,16 @@ def decide(root: Path, item_id: str, approve: bool) -> str:
                 raise
             item.update({"status": "settled", "payment_id": settled["id"], "decision_at": datetime.now(timezone.utc).isoformat()})
         elif proposal.action == "prepare_plan_switch":
-            result = client.post_action("/forms/plan-switch", {"payee": proposal.data["payee"], "plan": proposal.data["plan"], "reference": document.doc_id})
+            form = {"payee": proposal.data["payee"], "plan": proposal.data["plan"], "reference": document.doc_id}
+            if proposal.data.get("policy"):
+                form.update({key: proposal.data[key] for key in ("policy", "current_plan", "cover", "new_premium", "effective_date", "quotes")})
+            result = client.post_action("/forms/plan-switch", form, idempotency_key=item_id)
             item.update({"status": "submitted", "form_id": result["form"]["id"], "decision_at": datetime.now(timezone.utc).isoformat()})
         else:
             raise ValueError("unsupported approval action")
         executor._atomic_json(state_path, state)
+        if item["status"] == "submitted":
+            set_form_status("submitted")
         audit.append("APPROVAL", {"id": item_id}, {"status": item["status"]})
         return item["status"]
     except (KeyError, StopIteration, OSError, ValueError, SandboxError) as error:

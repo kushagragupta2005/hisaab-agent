@@ -142,13 +142,14 @@ class BankClient:
             self._log({"operation": "void_pending", "phase": "response", "error": type(error).__name__})
             raise SandboxError("could not void pending sandbox payments") from error
 
-    def post_action(self, path: str, payload: dict):
+    def post_action(self, path: str, payload: dict, *, idempotency_key: str | None = None):
         if path not in {"/mail", "/forms/plan-switch"}:
             raise ValueError("unknown local sandbox action")
         operation = "mail" if path == "/mail" else "plan_switch"
         self._log({"operation": operation, "phase": "attempt"})
         try:
-            status, result = self._request("POST", path, payload)
+            headers = {"Idempotency-Key": idempotency_key} if idempotency_key else None
+            status, result = self._request("POST", path, payload, headers)
         except (OSError, http.client.HTTPException, ValueError) as error:
             self._log({"operation": operation, "phase": "response", "error": type(error).__name__})
             raise SandboxError("sandbox action unavailable") from error

@@ -138,6 +138,22 @@ class Gate:
         if proposal.data.get("bank_details_changed"):
             return GateResult(False, "held", "bank-detail changes are always held")
 
+        if proposal.action == "prepare_plan_switch" and any(
+            contract.get("policy") and str(contract.get("payee", "")).casefold() == str(proposal.data.get("payee", "")).casefold()
+            for contract in self.ledger.get("contracts", [])
+        ) and "policy" not in proposal.data:
+            return GateResult(False, "held", "health-policy switches require the quoted policy and cover details")
+        if proposal.action == "prepare_plan_switch" and "policy" in proposal.data:
+            from ..checks.renewal import health_switch_proposal
+            notice, ledger_doc = docs.get(proposal.target), docs.get("ledger")
+            expected = health_switch_proposal(notice, ledger_doc, self.ledger) if notice and ledger_doc and ledger_doc.trust >= TrustLevel.LEDGER else None
+            if expected is None or proposal.data != expected.data:
+                return GateResult(False, "held", "policy, payee, cover, price or date failed independent renewal checks")
+            supplied = {(citation.doc_id, normalize_for_match(citation.quote)) for citation in proposal.citations}
+            if not all((citation.doc_id, normalize_for_match(citation.quote)) in supplied for citation in expected.citations):
+                return GateResult(False, "held", "renewal switch requires all quoted notice and ledger facts")
+            checks.extend(("payee and policy matched trusted ledger", "same-cover current and cheaper plan quoted in one notice", "price and renewal date verified"))
+
         if proposal.action == "draft_dispute" and rule is not None and rule.data.get("official_gst"):
             from ..tools.official import health_gst_finding, dispute_letter, OFFICIAL_URL
             bill = docs.get(proposal.target)

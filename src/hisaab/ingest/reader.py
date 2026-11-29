@@ -263,6 +263,8 @@ def ledger_facts(ledger: dict[str, object]) -> str:
         lines.append(f"payee: {safe(payee.get('name', ''))} | email {safe(payee.get('email', 'unspecified'))} | domain {safe(payee.get('domain', 'unspecified'))}")
     for contract in ledger.get("contracts", []):
         lines.append(f"contract: {safe(contract.get('payee', ''))} | plan {safe(contract.get('plan', 'unspecified'))} | {amount(contract.get('amount', 'unspecified'))} {safe(contract.get('currency', 'unspecified'))} | {safe(contract.get('period', contract.get('frequency', 'period unspecified')))}")
+        if contract.get("policy") and contract.get("cover"):
+            lines.append(f"policy: {safe(contract.get('payee', ''))} | {safe(contract['policy'])} | plan {safe(contract.get('plan', 'unspecified'))} | cover {amount(contract['cover'])} {safe(contract.get('currency', 'unspecified'))}")
     limits = ledger.get("payment_limits", {})
     if isinstance(limits, dict):
         for payee, limit in sorted(limits.get("per_payee", {}).items()):

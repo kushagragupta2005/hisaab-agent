@@ -10,6 +10,8 @@ Hisaab follows `TRIGGER → PLAN → GATE → RECONCILE → PAY → VERIFY → R
 6. `executor/` writes local state. `sandbox/` and `tools/bank.py` submit and verify only fake payments over loopback; non-mandated eligible actions await a single local approval.
 7. `audit/` appends hash-linked JSONL events. `report/` writes a morning Markdown report.
 
+Health renewals are compared with a previous ledger premium and the current plan in the notice. A cheaper same-cover switch is drafted with quoted fields in `outbox/`; the gate checks policy, cover and price, and submission requires the owner's explicit local approval. The fake sandbox deduplicates repeated form submissions by idempotency key.
+
 ## Permissions
 
 Inputs are local fixture or inbox files. Outputs are local project files. Groq mode can send document text to the fixed Groq API endpoint, with redirects and proxies disabled. Hisaab never touches real money; payments and mail go only to the local sandbox. Automatic fake payments require owner-set mandates; other eligible actions wait for a single approval. Treat Groq mode as experimental and use fictional inputs while it is being validated.

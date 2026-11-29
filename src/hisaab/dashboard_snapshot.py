@@ -86,6 +86,8 @@ def build_snapshot(root: Path, token: str) -> dict:
                     doc_id = data.get("document") or snap["document"]
                     if doc_id in docs:
                         docs[doc_id]["tools"] += 1
+                        if data["tool"] == "check_official_rule":
+                            docs[doc_id]["official_verified"] = bool(out.get("result", {}).get("verified"))
                     size = len(json.dumps(out.get("result")).encode())
                     _feed(event, "tool", f"{data['tool']}({json.dumps(data.get('arguments', {}))[:80]}) -> {size} bytes")
             elif phase == "USAGE":
@@ -98,16 +100,22 @@ def build_snapshot(root: Path, token: str) -> dict:
                 status = str(out.get("status", ""))
                 # A subsequent dispute draft is an action on the held notice,
                 # not a replacement for the reason the notice was held.
-                if not (action == "draft_dispute" and row["outcome"] == "held"):
+                if action == "prepare_plan_switch" and status == "awaiting_owner_approval" and row["outcome"] == "held":
+                    row["outcome"] = "awaiting"
+                    row["action"] = action
+                    row["reason"] += "; cheaper same-cover plan drafted for your approval"
+                elif not (action == "draft_dispute" and row["outcome"] == "held"):
                     row["action"] = action
                     row["reason"] = str(out.get("finding", out.get("reason", "")))
                     row["outcome"] = OUTCOME_BY_STATUS.get(status, row["outcome"])
+                    if action == "hold" and "individual health policy" in row["reason"] and row.get("official_verified"):
+                        row["reason"] = "GST charged on an individual health policy (exempt since 22 Sep 2025, verified on the official page)"
                 snap["document"] = doc_id
                 _feed(event, "gate", f"{doc_id}: {action} -> {status}")
             elif phase == "CHECK" and "proposal" in data:
                 row = _doc(data["proposal"])
                 checks = out.get("checks") or []
-                row["rules"] = [part.strip() for item in checks for part in str(item).split(";") if part.strip()]
+                row["rules"] = list(dict.fromkeys(row["rules"] + [part.strip() for item in checks for part in str(item).split(";") if part.strip()]))
             elif phase == "CHECK" and data.get("check") == "model_rules_agreement":
                 row = _doc(data.get("document", "-"))
                 row["model"] = out.get("model_actions") or []
@@ -120,7 +128,18 @@ def build_snapshot(root: Path, token: str) -> dict:
                 row = _doc(data.get("document", "-"))
                 if data.get("action") == "pay" and out.get("allowed"):
                     row["outcome"] = "paying"
-                _feed(event, "gate", f"{data.get('action')} {data.get('document')}: {'allowed' if out.get('allowed') else 'blocked'} — {out.get('reason', '')}")
+                checks = [part.strip() for part in str(out.get("reason", "")).split(";") if part.strip()]
+                if data.get("action") == "pay":
+                    row["rules"] = list(dict.fromkeys(row["rules"] + checks))
+                    _feed(event, "gate", f"pay {data.get('document')}: {'allowed' if out.get('allowed') else 'blocked'} ({len(checks)} checks)")
+                else:
+                    _feed(event, "gate", f"{data.get('action')} {data.get('document')}: {'allowed' if out.get('allowed') else 'blocked'} — {out.get('reason', '')}")
+            elif phase == "BANK" and data.get("operation") == "mail" and data.get("phase") == "response" and out.get("status") in (200, 201):
+                recipient = (out.get("result") or {}).get("to", "unknown")
+                _feed(event, "mail", f"dispute sent to {recipient} (sandbox)")
+                row = docs.get(data.get("document"))
+                if row:
+                    row["reason"] += "; dispute sent"
             elif phase == "BANK" and data.get("operation") == "payment":
                 result = out.get("result") or {}
                 payment = result.get("payment") or {}

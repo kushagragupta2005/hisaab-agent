@@ -15,8 +15,9 @@ def execute_mail(settings, documents, ledger, decisions, kill_switch, audit, kno
     if not candidates or settings.llm == "replay":
         return decisions
     docs = {doc.doc_id: doc for doc in documents}
+    current_document = None
     def log(event):
-        audit.append("BANK", {"operation": event.get("operation"), "phase": event.get("phase")}, {k: v for k, v in event.items() if k not in {"operation", "phase"}})
+        audit.append("BANK", {"operation": event.get("operation"), "phase": event.get("phase"), "document": current_document}, {k: v for k, v in event.items() if k not in {"operation", "phase"}})
     try:
         client = BankClient(kill_switch, log, port=int(os.getenv("HISAAB_SANDBOX_PORT", "8766")))
         client.ensure_root(settings.root)
@@ -30,6 +31,7 @@ def execute_mail(settings, documents, ledger, decisions, kill_switch, audit, kno
         body = decision.proposal.data.get("draft")
         if not payee or not payee.get("email") or not isinstance(body, str) or not body.strip():
             continue
+        current_document = document.doc_id
         try:
             client.post_action("/mail", {"to": payee["email"], "subject": "Fictional dispute for owner review", "body": body})
             decisions[index] = replace(decision, status="sent_to_fake_sandbox", reason=decision.reason + "; sent to ledger payee in FAKE sandbox")
@@ -86,7 +88,7 @@ def execute_payments(settings, documents, ledger_document, ledger, transactions,
                 # payment, so reserve its budget until reconciliation.
                 gate.record_executed(pay)
                 executor.update_queued(proposal, "awaiting_owner_approval", str(error))
-                decisions[index] = replace(decision, reason=str(error))
+                decisions[index] = replace(decision, reason=decision.reason + "; " + str(error))
                 continue
             gate.record_executed(pay)
             statement.append(payment)

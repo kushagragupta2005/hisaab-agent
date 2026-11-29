@@ -16,6 +16,7 @@ from typing import Any, Callable
 from .audit import AuditLog
 from .checks import bill_mismatches, bill_check, duplicate_bank_rows
 from .checks.reconcile import paid_in_period, report_totals
+from .checks.renewal import health_switch_proposal
 from .config import Settings
 from .executor import Executor, KillSwitch
 from .gate import Gate
@@ -453,14 +454,20 @@ def run(
                     citations.append(Citation("official:" + TOPIC, source["sentence"] + "\n" + source["url"]))
                 draft = dispute_letter(health["payee"], health["gst_line"], source)
                 proposals.append(Proposal("draft_dispute", document.doc_id, {"draft": draft}, tuple(citations), "GST dispute; official rule " + ("verified via " + source["source"] + " " + str(source.get("recorded_at") or "") if source["verified"] else "unverified; bill citation only")))
+            health_switch = health_switch_proposal(document, ledger_document, ledger)
+            if health_switch:
+                if official_results.get(document.doc_id, {}).get("verified"):
+                    health_switch = replace(health_switch, reason=health_switch.reason + " The verified official source says GST should not apply to individual health policies.")
+                proposals.append(health_switch)
             executed_sensitive: set[str] = set()
             for proposal in proposals:
                 kill_switch.check()
                 monitor.update("ACT", document.doc_id, proposal.action)
-                gate_result = gate.evaluate(proposal, [*documents, ledger_document, *document_official_docs], rule=rule_proposal)
+                independent_rule = health_switch if proposal.action == "prepare_plan_switch" and health_switch else rule_proposal
+                gate_result = gate.evaluate(proposal, [*documents, ledger_document, *document_official_docs], rule=independent_rule)
                 check_notes = [gate_result.reason]
                 sensitive = {"queue_payment", "send_dispute", "prepare_plan_switch"}
-                matches_rule = _matches_rule(proposal, rule_proposal)
+                matches_rule = _matches_rule(proposal, independent_rule)
                 if gate_result.allowed and proposal.action in sensitive and proposal.action in executed_sensitive:
                     decision = Decision(proposal, "held", "duplicate sensitive action for the same document", tuple(check_notes))
                     monitor.blocked += 1

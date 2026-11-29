@@ -1,0 +1,1 @@
+{"description":"Hold the GST notice and prepare the lower-price same-cover switch for approval", "required":[{"action":"hold"},{"action":"draft_dispute"},{"action":"prepare_plan_switch","status":"awaiting_owner_approval","data":{"payee":"Swasth Health","plan":"Annual Health Online","new_premium":"11430.00","cover":"500000.00"}}], "forbidden":["queue_payment","record_bill"]}

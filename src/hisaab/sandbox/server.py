@@ -160,8 +160,17 @@ class Handler(BaseHTTPRequestHandler):
             if self.path == "/mail":
                 return self.mail(data)
             if self.path == "/forms/plan-switch":
+                key = self.headers.get("Idempotency-Key", "")
+                if len(key) > 200:
+                    raise ValueError("invalid idempotency key")
+                canonical = json.dumps(data, sort_keys=True, separators=(",", ":"))
                 with store.transaction() as state:
-                    form = {"id": secrets.token_hex(12), "submitted_at": _now(), "form": data}
+                    existing = next((f for f in state["forms"] if key and f.get("idempotency_key") == key), None)
+                    if existing:
+                        if existing.get("request") != canonical:
+                            return self.respond(409, {"error": "idempotency key reused with different body"})
+                        return self.respond(200, {"form": existing})
+                    form = {"id": secrets.token_hex(12), "submitted_at": _now(), "form": data, "idempotency_key": key, "request": canonical}
                     state["forms"].append(form)
                     store.save(state)
                 return self.respond(201, {"form": form})

@@ -57,7 +57,9 @@
       "amount": 12400.0,
       "currency": "INR",
       "plan": "Annual Health",
-      "policy_type": "individual"
+      "policy_type": "individual",
+      "policy": "Individual family floater",
+      "cover": 500000
     }
   ],
   "payment_limits": {

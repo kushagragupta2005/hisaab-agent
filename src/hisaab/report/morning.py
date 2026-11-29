@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from datetime import date
 from pathlib import Path
+import re
 from typing import Iterable
 
 from ..models import Decision
@@ -17,8 +18,20 @@ def write_report(directory: Path, run_id: str, decisions: Iterable[Decision], st
     compared = [item for item in agreements if item.get("agrees") is not None]
     same = sum(item["agrees"] is True for item in compared)
     agreement_rate = f"{same}/{len(compared)} ({100 * same / len(compared):.1f}%)" if compared else "not available (no model responses)"
+    waiting = []
+    for decision in decisions:
+        match = re.search(r"\bapproval id ([a-f0-9]{20})\b", decision.reason)
+        if decision.status == "awaiting_owner_approval" and match:
+            item_id = match.group(1)
+            waiting.append(f"- {decision.proposal.action} `{decision.proposal.target}`: approve with `hisaab approve {item_id}`; reject with `hisaab reject {item_id}`.")
     lines = [
         "# Hisaab morning report",
+        "",
+        "## Waiting for you",
+        "",
+        *(waiting or ["No actions are awaiting approval."]),
+        "",
+        "## Run summary",
         "",
         f"- Run: `{run_id}`",
         f"- Mode: `{mode}`",
