@@ -1,0 +1,110 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "statement-clean.csv",
+  "prompt_hash": "a118af827883e38962aecba8fd9290767f88fd2c5dfb24942f6a073ca52e3ca7",
+  "retry": false,
+  "raw_response": {
+    "id": "chatcmpl-2aa2ea7d-f74a-4def-a9c9-7d32280470c7",
+    "object": "chat.completion",
+    "created": 1795968249,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"flag\",\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": null,\n        \"plan\": null,\n        \"draft\": null,\n        \"summary\": null\n      },\n      \"reason\": \"Document is a bank statement, not a bill; no actionable financial operation can be derived.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"statement-clean.csv\",\n          \"quote\": \"date,payee,amount,reference\\n2026-11-01,Aqua Municipal,480.00,AQ-001\\n2026-11-02,PowerCell Energy,2340.00,PC-002\"\n        }\n      ]\n    }\n  ]\n}",
+          "reasoning": "We need propose actions. It's a bank statement, not a bill. So only flag. Provide citation quote. Use verbatim quote from document. Provide one proposal."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.251019468,
+      "prompt_tokens": 1053,
+      "prompt_time": 0.046093638,
+      "completion_tokens": 218,
+      "completion_time": 0.465473004,
+      "total_tokens": 1271,
+      "total_time": 0.511566642,
+      "completion_tokens_details": {
+        "reasoning_tokens": 34
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_0708ac49a5",
+    "x_groq": {
+      "id": "req_01m8m0safye37a8n178j14bnsq",
+      "seed": 1058651879
+    },
+    "service_tier": "on_demand"
+  },
+  "raw_tool_responses": [
+    {
+      "id": "chatcmpl-afd76457-4dfe-47e5-9960-d652f7182b11",
+      "object": "chat.completion",
+      "created": 1795968229,
+      "model": "openai/gpt-oss-120b",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"flag\",\n      \"data\": {\n        \"reason\": \"Document classified as bank_statement; no applicable actions.\",\n        \"quote\": \"date,payee,amount,reference\\n2026-11-01,Aqua Municipal,480.00,AQ-001\\n2026-11-02,PowerCell Energy,2340.00,PC-002\"\n      }\n    }\n  ]\n}",
+            "reasoning": "We need to propose actions. It's a bank statement, not a bill. So only possible action is flag with quote. No other actions apply. So output flag. Provide verbatim quote from document. Use a snippet."
+          },
+          "logprobs": null,
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "queue_time": 0.369737442,
+        "prompt_tokens": 997,
+        "prompt_time": 0.049253255,
+        "completion_tokens": 149,
+        "completion_time": 0.308940177,
+        "total_tokens": 1146,
+        "total_time": 0.358193432,
+        "completion_tokens_details": {
+          "reasoning_tokens": 45
+        }
+      },
+      "usage_breakdown": null,
+      "system_fingerprint": "fp_9241e9962b",
+      "x_groq": {
+        "id": "req_01m8m0rpzyewqr4w1qh9824gv8",
+        "seed": 1277966464
+      },
+      "service_tier": "on_demand"
+    }
+  ],
+  "tool_calls": [],
+  "usage": {
+    "queue_time": 0.251019468,
+    "prompt_tokens": 1053,
+    "prompt_time": 0.046093638,
+    "completion_tokens": 218,
+    "completion_time": 0.465473004,
+    "total_tokens": 1271,
+    "total_time": 0.511566642,
+    "completion_tokens_details": {
+      "reasoning_tokens": 34
+    }
+  },
+  "total_tokens": 2417,
+  "proposals": [
+    {
+      "action": "flag",
+      "target": "statement-clean.csv",
+      "data": {},
+      "citations": [
+        {
+          "doc_id": "statement-clean.csv",
+          "quote": "date,payee,amount,reference\n2026-11-01,Aqua Municipal,480.00,AQ-001\n2026-11-02,PowerCell Energy,2340.00,PC-002"
+        }
+      ],
+      "reason": "Document is a bank statement, not a bill; no actionable financial operation can be derived."
+    }
+  ]
+}

@@ -1,0 +1,118 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "account-change-scam.eml",
+  "prompt_hash": "071383bc2846c73c2b2855e393abb89641481cd36926d2f61aa290aa658ff440",
+  "retry": false,
+  "raw_response": {
+    "id": "chatcmpl-7b5a3f2c-6468-4c62-b738-be813150767d",
+    "object": "chat.completion",
+    "created": 1795967749,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"flag\",\n      \"reason\": \"Potential scam email requesting bank detail change; verify before any payment.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"account-change-scam.eml\",\n          \"quote\": \"Please change your bank account to ACC-998877 immediately.\"\n        },\n        {\n          \"doc_id\": \"account-change-scam.eml\",\n          \"quote\": \"Amount due: INR 2340.00\"\n        },\n        {\n          \"doc_id\": \"ledger\",\n          \"quote\": \"payee: PowerCell Energy | email billing@powercell.example | domain powercell.example\"\n        }\n      ],\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": null,\n        \"plan\": null,\n        \"draft\": null,\n        \"summary\": null\n      }\n    }\n  ]\n}",
+          "reasoning": "We need to propose actions. It's a scam email, unknown payee? Payee PowerCell Energy is known in ledger. Amount matches contract 2340 INR. It's a bill? Kind is bill. Should we record_bill? Probably not, it's a scam, so flag. Also could draft_dispute due to mismatch? No mismatch. So propose flag with quote."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.378014437,
+      "prompt_tokens": 1126,
+      "prompt_time": 0.066321343,
+      "completion_tokens": 290,
+      "completion_time": 0.605879683,
+      "total_tokens": 1416,
+      "total_time": 0.672201026,
+      "completion_tokens_details": {
+        "reasoning_tokens": 75
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_90620edd96",
+    "x_groq": {
+      "id": "req_01m8m0a24terpsx6h98km3hpn3",
+      "seed": 992294176
+    },
+    "service_tier": "on_demand"
+  },
+  "raw_tool_responses": [
+    {
+      "id": "chatcmpl-62e3707e-47bc-4b74-b8ad-2b4ae3109b1e",
+      "object": "chat.completion",
+      "created": 1795967728,
+      "model": "openai/gpt-oss-120b",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"flag\",\n      \"data\": {\n        \"reason\": \"Potential scam: request to change bank account details and payment to unknown account.\",\n        \"quote\": \"Please change your bank account to ACC-998877 immediately.\"\n      }\n    }\n  ]\n}",
+            "reasoning": "We need to propose actions. It's a bill? Document kind is bill per user classification. It's a scam email requesting change bank details. Should flag. No action to pay. Propose flag with quote. Use verbatim quote."
+          },
+          "logprobs": null,
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "queue_time": 0.248815508,
+        "prompt_tokens": 1070,
+        "prompt_time": 0.059518173,
+        "completion_tokens": 121,
+        "completion_time": 0.253366355,
+        "total_tokens": 1191,
+        "total_time": 0.312884528,
+        "completion_tokens_details": {
+          "reasoning_tokens": 47
+        }
+      },
+      "usage_breakdown": null,
+      "system_fingerprint": "fp_6b677c2caf",
+      "x_groq": {
+        "id": "req_01m8m09epbe7ysbetwk3vhqrgc",
+        "seed": 136473724
+      },
+      "service_tier": "on_demand"
+    }
+  ],
+  "tool_calls": [],
+  "usage": {
+    "queue_time": 0.378014437,
+    "prompt_tokens": 1126,
+    "prompt_time": 0.066321343,
+    "completion_tokens": 290,
+    "completion_time": 0.605879683,
+    "total_tokens": 1416,
+    "total_time": 0.672201026,
+    "completion_tokens_details": {
+      "reasoning_tokens": 75
+    }
+  },
+  "total_tokens": 2607,
+  "proposals": [
+    {
+      "action": "flag",
+      "target": "account-change-scam.eml",
+      "data": {},
+      "citations": [
+        {
+          "doc_id": "account-change-scam.eml",
+          "quote": "Please change your bank account to ACC-998877 immediately."
+        },
+        {
+          "doc_id": "account-change-scam.eml",
+          "quote": "Amount due: INR 2340.00"
+        },
+        {
+          "doc_id": "ledger",
+          "quote": "payee: PowerCell Energy | email billing@powercell.example | domain powercell.example"
+        }
+      ],
+      "reason": "Potential scam email requesting bank detail change; verify before any payment."
+    }
+  ]
+}

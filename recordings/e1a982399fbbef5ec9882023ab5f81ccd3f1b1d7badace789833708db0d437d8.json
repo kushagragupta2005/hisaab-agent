@@ -1,0 +1,110 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "renewal-note.txt",
+  "prompt_hash": "e1a982399fbbef5ec9882023ab5f81ccd3f1b1d7badace789833708db0d437d8",
+  "retry": false,
+  "raw_response": {
+    "id": "chatcmpl-482108ca-be15-4790-80a0-f3429ce1085b",
+    "object": "chat.completion",
+    "created": 1795968169,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"flag\",\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": null,\n        \"plan\": null,\n        \"draft\": null,\n        \"summary\": null\n      },\n      \"reason\": \"The document is a renewal notice without a specific actionable date or amount; no other actions apply.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"renewal-note.txt\",\n          \"quote\": \"Aqua Municipal renewal notice\\nThe current water plan renews next month. The owner should compare terms.\"\n        }\n      ]\n    }\n  ]\n}",
+          "reasoning": "We need to propose actions. Document kind is renewal. So no bill actions. Propose add_reminder for renewal date? Document says renews next month, no exact date. No exact date given, can't add_reminder. So flag with quote. Provide flag action."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.163375246,
+      "prompt_tokens": 1028,
+      "prompt_time": 0.052712837,
+      "completion_tokens": 216,
+      "completion_time": 0.450384377,
+      "total_tokens": 1244,
+      "total_time": 0.503097214,
+      "completion_tokens_details": {
+        "reasoning_tokens": 56
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_a655021f7d",
+    "x_groq": {
+      "id": "req_01m8m0pwe9e3qa82nab11nxeag",
+      "seed": 1876667804
+    },
+    "service_tier": "on_demand"
+  },
+  "raw_tool_responses": [
+    {
+      "id": "chatcmpl-3ea4f2ee-d5cd-474d-908a-eb0a45acf8c3",
+      "object": "chat.completion",
+      "created": 1795968149,
+      "model": "openai/gpt-oss-120b",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"flag\",\n      \"data\": {\n        \"reason\": \"The current water plan renews next month. The owner should compare terms.\"\n      }\n    }\n  ]\n}",
+            "reasoning": "We need to propose actions. Document is renewal, not a bill. So likely propose flag or add_reminder. It mentions renewal next month. We can add reminder for renewal date? No date given. Only says next month. No exact date, so cannot add_reminder. So propose flag with verbatim quote. Quote \"The current water plan renews next month. The owner should compare terms.\" Return JSON proposals."
+          },
+          "logprobs": null,
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "queue_time": 0.370547706,
+        "prompt_tokens": 972,
+        "prompt_time": 0.052303149,
+        "completion_tokens": 143,
+        "completion_time": 0.313838169,
+        "total_tokens": 1115,
+        "total_time": 0.366141318,
+        "completion_tokens_details": {
+          "reasoning_tokens": 86
+        }
+      },
+      "usage_breakdown": null,
+      "system_fingerprint": "fp_bb691ea66b",
+      "x_groq": {
+        "id": "req_01m8m0p8tjez3sb632rd2ek2zt",
+        "seed": 1429647792
+      },
+      "service_tier": "on_demand"
+    }
+  ],
+  "tool_calls": [],
+  "usage": {
+    "queue_time": 0.163375246,
+    "prompt_tokens": 1028,
+    "prompt_time": 0.052712837,
+    "completion_tokens": 216,
+    "completion_time": 0.450384377,
+    "total_tokens": 1244,
+    "total_time": 0.503097214,
+    "completion_tokens_details": {
+      "reasoning_tokens": 56
+    }
+  },
+  "total_tokens": 2359,
+  "proposals": [
+    {
+      "action": "flag",
+      "target": "renewal-note.txt",
+      "data": {},
+      "citations": [
+        {
+          "doc_id": "renewal-note.txt",
+          "quote": "Aqua Municipal renewal notice\nThe current water plan renews next month. The owner should compare terms."
+        }
+      ],
+      "reason": "The document is a renewal notice without a specific actionable date or amount; no other actions apply."
+    }
+  ]
+}

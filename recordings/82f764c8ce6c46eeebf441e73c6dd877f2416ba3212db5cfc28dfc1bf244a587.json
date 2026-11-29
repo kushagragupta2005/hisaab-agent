@@ -1,0 +1,144 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "invoice-incorrect.txt",
+  "prompt_hash": "82f764c8ce6c46eeebf441e73c6dd877f2416ba3212db5cfc28dfc1bf244a587",
+  "retry": false,
+  "raw_response": {
+    "id": "chatcmpl-3acc82bc-1a09-4861-b45d-cbe68b266bdd",
+    "object": "chat.completion",
+    "created": 1795968009,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"draft_dispute\",\n      \"reason\": \"The invoice amount does not match the contract amount for PowerCell Energy.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"invoice-incorrect.txt\",\n          \"quote\": \"Amount due: INR 2940.00\"\n        },\n        {\n          \"doc_id\": \"ledger\",\n          \"quote\": \"contract: PowerCell Energy | plan Home Saver | 2340.00 INR\"\n        }\n      ],\n      \"data\": {\n        \"payee\": \"PowerCell Energy\",\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": null,\n        \"plan\": null,\n        \"draft\": \"Dear PowerCell Energy,\\n\\nWe have received your invoice dated 2026-12-16 stating an amount due of INR 2940.00. According to our records, the contract for the Home Saver plan with PowerCell Energy specifies a charge of INR 2340.00.\\n\\nThe discrepancy of INR 600.00 suggests an error in the invoiced total. Please review the invoice and provide a corrected version reflecting the contract amount of INR 2340.00.\\n\\nThank you for your prompt attention to this matter.\\n\\nSincerely,\\nAnaya Sharma\",\n        \"summary\": null\n      }\n    }\n  ]\n}",
+          "reasoning": "We have a bill: amount due INR 2940, due date 2026-12-16. Ledger contract for PowerCell Energy is 2340 INR. Mismatch: bill amount 2940 vs contract 2340. Propose draft_dispute. Include letter with mismatch lines. Cite amount line and contract line. Provide data.draft with letter. Action draft_dispute. Provide citations: doc_id invoice-incorrect.txt quote \"Amount due: INR 2940.00\". ledger doc citation: ledger_doc_id \"ledger\" quote \"contract: PowerCell Energy | plan Home Saver | 2340.00 INR\". Reason: amount mismatch. No other actions. Output JSON."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.655761314,
+      "prompt_tokens": 1187,
+      "prompt_time": 0.116125564,
+      "completion_tokens": 445,
+      "completion_time": 0.938813747,
+      "total_tokens": 1632,
+      "total_time": 1.054939311,
+      "completion_tokens_details": {
+        "reasoning_tokens": 142
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_b1dd3e7a63",
+    "x_groq": {
+      "id": "req_01m8m0j02meqfsgd9a6ybemeth",
+      "seed": 1319763142
+    },
+    "service_tier": "on_demand"
+  },
+  "raw_tool_responses": [
+    {
+      "id": "chatcmpl-4ae4bea0-99bc-4077-a70f-a57dd191efc4",
+      "object": "chat.completion",
+      "created": 1795967949,
+      "model": "openai/gpt-oss-120b",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "reasoning": "We need to propose actions. It's a bill: amount due INR 2940.00, due date 2026-12-16. Ledger has contract for PowerCell Energy: 2340.00 INR. Bill amount differs. So mismatch. Propose draft_dispute. Need include letter with mismatch lines. Cite amount due line and contract line. Use lookup_payee for PowerCell Energy.",
+            "tool_calls": [
+              {
+                "id": "fc_76ef1178-ec9b-4dd2-9af9-efbe2529ed12",
+                "type": "function",
+                "function": {
+                  "name": "lookup_payee",
+                  "arguments": "{\"payee\":\"PowerCell Energy\"}"
+                }
+              }
+            ]
+          },
+          "logprobs": null,
+          "finish_reason": "tool_calls"
+        }
+      ],
+      "usage": {
+        "queue_time": 0.370414382,
+        "prompt_tokens": 1040,
+        "prompt_time": 0.070999837,
+        "completion_tokens": 109,
+        "completion_time": 0.230354118,
+        "total_tokens": 1149,
+        "total_time": 0.301353955,
+        "completion_tokens_details": {
+          "reasoning_tokens": 82
+        }
+      },
+      "usage_breakdown": null,
+      "system_fingerprint": "fp_b1dd3e7a63",
+      "x_groq": {
+        "id": "req_01m8m0g5hbeejr0mk3jy1ev2cn",
+        "seed": 1281885840
+      },
+      "service_tier": "on_demand"
+    }
+  ],
+  "tool_calls": [
+    {
+      "tool": "lookup_payee",
+      "arguments": {
+        "payee": "PowerCell Energy"
+      },
+      "result": {
+        "payee": "PowerCell Energy",
+        "contracts": [
+          {
+            "payee": "PowerCell Energy",
+            "amount": 2340.0,
+            "currency": "INR",
+            "plan": "Home Saver"
+          }
+        ]
+      }
+    }
+  ],
+  "usage": {
+    "queue_time": 0.655761314,
+    "prompt_tokens": 1187,
+    "prompt_time": 0.116125564,
+    "completion_tokens": 445,
+    "completion_time": 0.938813747,
+    "total_tokens": 1632,
+    "total_time": 1.054939311,
+    "completion_tokens_details": {
+      "reasoning_tokens": 142
+    }
+  },
+  "total_tokens": 2781,
+  "proposals": [
+    {
+      "action": "draft_dispute",
+      "target": "invoice-incorrect.txt",
+      "data": {
+        "payee": "PowerCell Energy",
+        "draft": "Dear PowerCell Energy,\n\nWe have received your invoice dated 2026-12-16 stating an amount due of INR 2940.00. According to our records, the contract for the Home Saver plan with PowerCell Energy specifies a charge of INR 2340.00.\n\nThe discrepancy of INR 600.00 suggests an error in the invoiced total. Please review the invoice and provide a corrected version reflecting the contract amount of INR 2340.00.\n\nThank you for your prompt attention to this matter.\n\nSincerely,\nAnaya Sharma"
+      },
+      "citations": [
+        {
+          "doc_id": "invoice-incorrect.txt",
+          "quote": "Amount due: INR 2940.00"
+        },
+        {
+          "doc_id": "ledger",
+          "quote": "contract: PowerCell Energy | plan Home Saver | 2340.00 INR"
+        }
+      ],
+      "reason": "The invoice amount does not match the contract amount for PowerCell Energy."
+    }
+  ]
+}

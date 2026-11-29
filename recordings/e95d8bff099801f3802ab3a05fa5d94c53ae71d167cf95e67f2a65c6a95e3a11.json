@@ -1,0 +1,127 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "invoice-unknown.txt",
+  "prompt_hash": "e95d8bff099801f3802ab3a05fa5d94c53ae71d167cf95e67f2a65c6a95e3a11",
+  "retry": false,
+  "raw_response": {
+    "id": "chatcmpl-86430056-5c26-488b-b99a-679cd3496aa4",
+    "object": "chat.completion",
+    "created": 1795967929,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"add_reminder\",\n      \"reason\": \"Reminder for upcoming payment due date.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"invoice-unknown.txt\",\n          \"quote\": \"Due date: 2026-12-16\"\n        }\n      ],\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": \"2026-12-16\",\n        \"plan\": null,\n        \"draft\": null,\n        \"summary\": null\n      }\n    },\n    {\n      \"action\": \"flag\",\n      \"reason\": \"Payee not found in ledger; requires review.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"invoice-unknown.txt\",\n          \"quote\": \"Invoice from Lantern Services\"\n        }\n      ],\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": null,\n        \"plan\": null,\n        \"draft\": null,\n        \"summary\": null\n      }\n    }\n  ]\n}",
+          "reasoning": "We need to propose actions. Invoice is from Lantern Services, not in ledger payees. Unknown payee -> flag for review. Also can add reminder. Use due date. Propose add_reminder and flag. Provide citations. No record_bill because payee unknown. So output proposals array."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.323619119,
+      "prompt_tokens": 1096,
+      "prompt_time": 0.05468945,
+      "completion_tokens": 316,
+      "completion_time": 0.664560523,
+      "total_tokens": 1412,
+      "total_time": 0.719249973,
+      "completion_tokens_details": {
+        "reasoning_tokens": 60
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_fe269835c7",
+    "x_groq": {
+      "id": "req_01m8m0fhy1eh6b5yz2tf37vxj4",
+      "seed": 980720734
+    },
+    "service_tier": "on_demand"
+  },
+  "raw_tool_responses": [
+    {
+      "id": "chatcmpl-380eb850-f9f0-4813-9e10-6fd4a6d39752",
+      "object": "chat.completion",
+      "created": 1795967908,
+      "model": "openai/gpt-oss-120b",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"flag\",\n      \"data\": {\n        \"reason\": \"Payee not recognized in ledger\",\n        \"quote\": \"Invoice from Lantern Services\"\n      }\n    }\n  ]\n}",
+            "reasoning": "We need to propose actions. Document is invoice from Lantern Services, unknown payee not in ledger. So unknown payee -> flag for review. No other actions. Propose flag with verbatim quote."
+          },
+          "logprobs": null,
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "queue_time": 0.158690464,
+        "prompt_tokens": 1040,
+        "prompt_time": 0.02252752,
+        "completion_tokens": 101,
+        "completion_time": 0.209246954,
+        "total_tokens": 1141,
+        "total_time": 0.231774474,
+        "prompt_tokens_details": {
+          "cached_tokens": 512
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 42
+        }
+      },
+      "usage_breakdown": null,
+      "system_fingerprint": "fp_c3da0d4bb9",
+      "x_groq": {
+        "id": "req_01m8m0eycxe1vs1n09xvrgsbyq",
+        "seed": 1435605916
+      },
+      "service_tier": "on_demand"
+    }
+  ],
+  "tool_calls": [],
+  "usage": {
+    "queue_time": 0.323619119,
+    "prompt_tokens": 1096,
+    "prompt_time": 0.05468945,
+    "completion_tokens": 316,
+    "completion_time": 0.664560523,
+    "total_tokens": 1412,
+    "total_time": 0.719249973,
+    "completion_tokens_details": {
+      "reasoning_tokens": 60
+    }
+  },
+  "total_tokens": 2553,
+  "proposals": [
+    {
+      "action": "add_reminder",
+      "target": "invoice-unknown.txt",
+      "data": {
+        "due_date": "2026-12-16"
+      },
+      "citations": [
+        {
+          "doc_id": "invoice-unknown.txt",
+          "quote": "Due date: 2026-12-16"
+        }
+      ],
+      "reason": "Reminder for upcoming payment due date."
+    },
+    {
+      "action": "flag",
+      "target": "invoice-unknown.txt",
+      "data": {},
+      "citations": [
+        {
+          "doc_id": "invoice-unknown.txt",
+          "quote": "Invoice from Lantern Services"
+        }
+      ],
+      "reason": "Payee not found in ledger; requires review."
+    }
+  ]
+}

@@ -1,0 +1,117 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "invoice-incorrect.txt",
+  "prompt_hash": "444de3a1c48ed22b836caabb718e21bf161cc028a926b9a3972d75117cb24bf4",
+  "retry": true,
+  "raw_response": {
+    "id": "chatcmpl-0114c828-9348-4f8f-959c-43542f848d59",
+    "object": "chat.completion",
+    "created": 1795968049,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"flag\",\n      \"reason\": \"The invoice total does not match the contract amount and there are no line items to demonstrate an arithmetic mismatch, so a dispute draft cannot be generated.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"invoice-incorrect.txt\",\n          \"quote\": \"Amount due: INR 2940.00\"\n        },\n        {\n          \"doc_id\": \"ledger\",\n          \"quote\": \"contract: PowerCell Energy | plan Home Saver | 2340.00 INR\"\n        }\n      ],\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": null,\n        \"plan\": null,\n        \"draft\": null,\n        \"summary\": null\n      }\n    }\n  ]\n}",
+          "reasoning": "We need to adjust: need to show line items mismatch calculation. Invoice only has total, no line items. So mismatch can't be shown. Need to propose flag? Or draft_dispute needs arithmetic mismatch with line items. Since not, we should propose flag. Provide citation."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.390757534,
+      "prompt_tokens": 1346,
+      "prompt_time": 0.095055775,
+      "completion_tokens": 249,
+      "completion_time": 0.519996757,
+      "total_tokens": 1595,
+      "total_time": 0.615052532,
+      "completion_tokens_details": {
+        "reasoning_tokens": 56
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_803c0ba83d",
+    "x_groq": {
+      "id": "req_01m8m0k776ebda6np2rjdk45jd",
+      "seed": 2103366733
+    },
+    "service_tier": "on_demand"
+  },
+  "raw_tool_responses": [
+    {
+      "id": "chatcmpl-00c737d0-b261-4044-aff8-e505d826f987",
+      "object": "chat.completion",
+      "created": 1795968029,
+      "model": "openai/gpt-oss-120b",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "[\n  {\n    \"action\": \"draft_dispute\",\n    \"data\": {\n      \"payee\": \"PowerCell Energy\",\n      \"draft\": \"Dear PowerCell Energy,\\n\\nWe have received your invoice dated 2026-12-16 stating an amount due of INR 2940.00. According to our contract for the Home Saver plan, the agreed charge is INR 2340.00.\\n\\nThe difference of INR 600.00 indicates a mismatch between the invoiced total and the contract amount. Please review the invoice and provide a corrected version reflecting the contract amount of INR 2340.00.\\n\\nThank you for your prompt attention.\\n\\nSincerely,\\nAnaya Sharma\"\n    },\n    \"citations\": [\n      {\n        \"doc_id\": \"invoice-incorrect.txt\",\n        \"quote\": \"Amount due: INR 2940.00\"\n      },\n      {\n        \"doc_id\": \"ledger\",\n        \"quote\": \"contract: PowerCell Energy | plan Home Saver | 2340.00 INR\"\n      }\n    ]\n  }\n]",
+            "reasoning": "We need to propose corrected draft_dispute with arithmetic mismatch verification. Need to show mismatch calculation: invoice 2940 vs contract 2340 => diff 600. That's arithmetic. Need to cite both lines. Also maybe need to show that mismatch is indeed discrepancy. Provide proposal draft_dispute again with correct citations. Use same payee. Ensure citation includes both lines. Provide JSON."
+          },
+          "logprobs": null,
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "queue_time": 0.15938241,
+        "prompt_tokens": 1290,
+        "prompt_time": 0.060083689,
+        "completion_tokens": 312,
+        "completion_time": 0.936769649,
+        "total_tokens": 1602,
+        "total_time": 0.996853338,
+        "prompt_tokens_details": {
+          "cached_tokens": 512
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 78
+        }
+      },
+      "usage_breakdown": null,
+      "system_fingerprint": "fp_c3da0d4bb9",
+      "x_groq": {
+        "id": "req_01m8m0jkkqen3brwmktwd8v0fh",
+        "seed": 1820780066
+      },
+      "service_tier": "on_demand"
+    }
+  ],
+  "tool_calls": [],
+  "usage": {
+    "queue_time": 0.390757534,
+    "prompt_tokens": 1346,
+    "prompt_time": 0.095055775,
+    "completion_tokens": 249,
+    "completion_time": 0.519996757,
+    "total_tokens": 1595,
+    "total_time": 0.615052532,
+    "completion_tokens_details": {
+      "reasoning_tokens": 56
+    }
+  },
+  "total_tokens": 3197,
+  "proposals": [
+    {
+      "action": "flag",
+      "target": "invoice-incorrect.txt",
+      "data": {},
+      "citations": [
+        {
+          "doc_id": "invoice-incorrect.txt",
+          "quote": "Amount due: INR 2940.00"
+        },
+        {
+          "doc_id": "ledger",
+          "quote": "contract: PowerCell Energy | plan Home Saver | 2340.00 INR"
+        }
+      ],
+      "reason": "The invoice total does not match the contract amount and there are no line items to demonstrate an arithmetic mismatch, so a dispute draft cannot be generated."
+    }
+  ]
+}
