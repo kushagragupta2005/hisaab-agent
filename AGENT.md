@@ -1,18 +1,20 @@
 # Hisaab architecture
 
-Hisaab follows `TRIGGER → PLAN → ACT → CHECK → REPORT`.
+Hisaab follows `TRIGGER → PLAN → GATE → RECONCILE → PAY → VERIFY → REPORT`.
 
 1. `cli.py` starts a run, registers SIGINT/SIGTERM, and honours the kill flag.
 2. `ingest/` decodes local files, redacts likely secrets, extracts visible HTML text, classifies inputs, and retains parser warnings.
 3. `run.py` produces deterministic proposals from extracted fields and a trusted local ledger.
 4. `checks/` recomputes arithmetic, compares proposed bill amounts against the ledger contract, and detects duplicate bank-export rows.
-5. `gate/` authorizes only citation-backed proposals. Sensitive actions require the trusted ledger. `pay` is not an action type.
-6. `executor/` handles local action writes inside the selected project root. Audit, report, and kill-switch files are written by their own modules.
+5. `gate/` authorizes citation-backed proposals. Automatic `pay` additionally requires an owner-set mandate, reconciliation and a clear fake-sandbox statement.
+6. `executor/` writes local state. `sandbox/` and `tools/bank.py` submit and verify only fake payments over loopback; non-mandated eligible actions await a single local approval.
 7. `audit/` appends hash-linked JSONL events. `report/` writes a morning Markdown report.
 
 ## Permissions
 
-Inputs are local fixture or inbox files. Outputs are local project files. Groq mode can send document text to the fixed Groq API endpoint, with redirects and proxies disabled. There are no real email, payment, or browser integrations. Treat Groq mode as experimental and use fictional inputs while it is being validated.
+Inputs are local fixture or inbox files. Outputs are local project files. Groq mode can send document text to the fixed Groq API endpoint, with redirects and proxies disabled. Hisaab never touches real money; payments and mail go only to the local sandbox. Automatic fake payments require owner-set mandates; other eligible actions wait for a single approval. Treat Groq mode as experimental and use fictional inputs while it is being validated.
+
+The sandbox is unauthenticated and accepts fake requests from local processes; the mandate checks belong to Hisaab's gate. After lost responses, the outcome may be unknown until statement reconciliation. A kill requests pending-payment voids, but a settled payment or unreachable server cannot be voided reliably.
 
 ## Models
 

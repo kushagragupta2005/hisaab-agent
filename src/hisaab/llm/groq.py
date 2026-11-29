@@ -113,10 +113,10 @@ def analyse(document: Document, kill_switch, remaining_tokens: int, ledger_docum
         "Use record_bill or queue_payment only if the current document kind is bill. "
         "For either action, cite the amount on the current bill's total-due line and cite the complete matching ledger contract; "
         "supply its known payee, amount, and matching currency. Do not record a bill that the rules held. "
-        "Payment always awaits owner approval. "
+        "A verified owner-set mandate can authorize a FAKE local sandbox payment; other eligible actions await approval. Never move real money. "
         "For add_reminder, quote the exact date and use it in YYYY-MM-DD format. "
         "Never add or use a new payee; flag unknown payees for review. "
-        "Only propose prepare_plan_switch or send_dispute when their identifying fields match the independent rules; draft_dispute is local only and never sends. "
+        "Only propose prepare_plan_switch or send_dispute when their identifying fields match the independent rules; a draft may be sent only to a ledger-listed payee in the FAKE local sandbox. "
         + ("If a bill's line items or percentage taxes do not add up, propose draft_dispute with a polite local-only letter in data.draft addressed to the supplier named in the bill. Explain the mismatch and request a corrected bill. Include each complete line used in the mismatch as a verbatim quotation in the letter and cite it; a citation may include consecutive lines. Every number must appear in the bill or equal the independently calculated difference. Do not include an email address or URL. " if kind == "bill" else
         "If a bill's line items or percentage taxes do not add up, propose a polite local-only draft_dispute quoting and citing each line used in the mismatch. ")
         +

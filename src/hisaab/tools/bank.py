@@ -1,7 +1,7 @@
 """Pinned-loopback client for fake-money sandbox actions."""
 from __future__ import annotations
 
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 import hashlib
 import http.client
 import json
@@ -42,7 +42,7 @@ class BankClient:
             connection.request(method, path, body=body, headers=request_headers)
             response = connection.getresponse()
             data = json.loads(response.read(1024 * 1024))
-            if data.get("money") != "FAKE":
+            if not isinstance(data, dict) or data.get("money") != "FAKE":
                 raise SandboxError("endpoint did not identify itself as the fake-money sandbox")
             return response.status, data
         finally:
@@ -58,7 +58,22 @@ class BankClient:
         self._log({"operation": "statement", "phase": "response", "status": status, "result": result})
         if status != 200:
             raise SandboxError("sandbox statement unavailable")
-        return result["payments"]
+        payments = result.get("payments")
+        if not isinstance(payments, list) or any(not isinstance(item, dict) for item in payments):
+            raise SandboxError("sandbox statement is invalid")
+        return payments
+
+    def ensure_root(self, root):
+        self._log({"operation": "identity", "phase": "attempt"})
+        try:
+            status, result = self._request("GET", "/info")
+        except (OSError, http.client.HTTPException, ValueError) as error:
+            self._log({"operation": "identity", "phase": "response", "error": type(error).__name__})
+            raise SandboxError("local sandbox unavailable") from error
+        self._log({"operation": "identity", "phase": "response", "status": status, "result": result})
+        expected = hashlib.sha256(str(root.resolve()).encode()).hexdigest()
+        if status != 200 or result.get("root_sha256") != expected:
+            raise SandboxError("sandbox belongs to a different project root")
 
     def pay(self, *, payee: str, payee_upi: str, amount: object, currency: str, due_date: str, document_sha256: str, reference: str):
         key = payment_key(payee, amount, due_date, document_sha256)
@@ -70,7 +85,10 @@ class BankClient:
                 status, result = self._request("POST", "/payments", body, {"Idempotency-Key": key})
                 self._log({"operation": "payment", "phase": "response", "attempt": attempt, "status": status, "result": result})
                 if status in (200, 201):
-                    return result["payment"]
+                    payment = result.get("payment")
+                    if not isinstance(payment, dict) or payment.get("idempotency_key") != key or not isinstance(payment.get("id"), str):
+                        raise PaymentUnavailable("sandbox payment response is invalid; outcome unknown")
+                    return payment
                 if status == 409:
                     raise SandboxError("sandbox rejected an idempotency key conflict")
             except (OSError, http.client.HTTPException, ValueError) as error:
@@ -80,7 +98,16 @@ class BankClient:
                 while time.monotonic() < deadline:
                     self.kill_switch.check()
                     time.sleep(min(.05, deadline - time.monotonic()))
-        raise PaymentUnavailable("sandbox outcome unknown after three attempts; keep queued and reconcile")
+        reason = "sandbox outcome unknown after three attempts; keep queued and reconcile"
+        try:
+            matches = [payment for payment in self.statement() if payment.get("idempotency_key") == key]
+            if len(matches) == 1 and matches[0].get("status") == "pending":
+                status, _ = self.void(matches[0]["id"])
+                if status == 200:
+                    reason = "pending sandbox payment voided after three unconfirmed attempts"
+        except SandboxError:
+            pass
+        raise PaymentUnavailable(reason)
 
     def void(self, payment_id: str):
         # A void is the explicitly authorized safety action after a kill.
@@ -93,20 +120,56 @@ class BankClient:
             self._log({"operation": "void", "phase": "response", "error": type(error).__name__})
             raise SandboxError("could not void pending sandbox payment") from error
 
-    def verify(self, payment: dict, *, timeout: float = 30):
+    def void_pending(self):
+        self._log({"operation": "void_pending", "phase": "attempt"})
+        try:
+            status, result = self._request("POST", "/payments/void-pending", check_kill=False)
+            self._log({"operation": "void_pending", "phase": "response", "status": status, "result": result})
+            if status != 200:
+                raise SandboxError("sandbox refused pending-payment cleanup")
+            return result
+        except (OSError, http.client.HTTPException, ValueError) as error:
+            self._log({"operation": "void_pending", "phase": "response", "error": type(error).__name__})
+            raise SandboxError("could not void pending sandbox payments") from error
+
+    def post_action(self, path: str, payload: dict):
+        if path not in {"/mail", "/forms/plan-switch"}:
+            raise ValueError("unknown local sandbox action")
+        operation = "mail" if path == "/mail" else "plan_switch"
+        self._log({"operation": operation, "phase": "attempt"})
+        try:
+            status, result = self._request("POST", path, payload)
+        except (OSError, http.client.HTTPException, ValueError) as error:
+            self._log({"operation": operation, "phase": "response", "error": type(error).__name__})
+            raise SandboxError("sandbox action unavailable") from error
+        self._log({"operation": operation, "phase": "response", "status": status, "result": result})
+        if status not in (200, 201):
+            raise SandboxError("sandbox refused the action")
+        return result
+
+    def verify(self, payment: dict, *, timeout: float | None = None):
+        if timeout is None:
+            timeout = max(30.0, float(payment.get("settle_after", 0)) - time.time() + 5)
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
             try:
                 self.kill_switch.check()
             except RuntimeError:
-                self.void(payment["id"])
+                try:
+                    self.void(payment["id"])
+                except SandboxError:
+                    pass
                 raise
-            matches = [p for p in self.statement() if p.get("idempotency_key") == payment["idempotency_key"]]
+            entries = self.statement()
+            matches = [p for p in entries if p.get("reference") == payment["reference"]]
             if len(matches) != 1:
                 raise SandboxError("statement does not contain exactly one matching payment")
             actual = matches[0]
-            if (actual.get("payee_upi") != payment["payee_upi"] or Decimal(str(actual.get("amount"))) != Decimal(str(payment["amount"]))
-                    or actual.get("currency") != payment["currency"]):
+            try:
+                amount_matches = Decimal(str(actual.get("amount"))) == Decimal(str(payment["amount"]))
+            except (InvalidOperation, ValueError, TypeError) as error:
+                raise SandboxError("statement contains an invalid amount") from error
+            if (actual.get("idempotency_key") != payment["idempotency_key"] or actual.get("payee_upi") != payment["payee_upi"] or not amount_matches or actual.get("currency") != payment["currency"]):
                 raise SandboxError("statement payment details do not match")
             if actual.get("status") == "settled":
                 return actual

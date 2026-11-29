@@ -1,3 +1,3 @@
 track = "Life Admin"
-pitch = "Hisaab is an overnight clerk for household bills. It reads bills, bank exports, renewal pages and call transcripts, checks every number in code, catches scams, drafts disputes and queues payments for your approval, with every action backed by a verified quote. It never moves money."
+pitch = "Hisaab never touches real money. It pays fake money in a local sandbox automatically only inside mandates the owner set; other eligible actions wait for a single approval."
 

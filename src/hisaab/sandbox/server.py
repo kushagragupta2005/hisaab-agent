@@ -5,6 +5,7 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 import fcntl
+import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
@@ -134,6 +135,9 @@ class Handler(BaseHTTPRequestHandler):
         return value
 
     def do_GET(self):
+        if self.path == "/info":
+            identity = hashlib.sha256(str(self.server.store.directory.parent).encode()).hexdigest()
+            return self.respond(200, {"root_sha256": identity})
         if self.path != "/statement":
             return self.respond(404, {"error": "not found"})
         store = self.server.store
@@ -185,19 +189,23 @@ class Handler(BaseHTTPRequestHandler):
             if existing:
                 if existing["request"] != canonical:
                     return self.respond(409, {"error": "idempotency key reused with different body"})
+                if store.consume_fault("drop_response"):
+                    return self.drop_response()
                 return self.respond(200, {"payment": existing})
             payment = {"id": secrets.token_hex(12), "idempotency_key": key, "request": canonical, **data, "amount": str(amount.quantize(Decimal("0.01"))), "status": "pending", "created_at": _now(), "settle_after": time.time() + store.cooling, "settled_at": None, "voided_at": None}
             state["payments"].append(payment)
             store.save(state)
         if store.consume_fault("drop_response"):
-            self.close_connection = True
-            try:
-                self.connection.shutdown(socket.SHUT_RDWR)
-            except OSError:
-                pass
-            self.connection.close()
-            return
+            return self.drop_response()
         self.respond(201, {"payment": payment})
+
+    def drop_response(self):
+        self.close_connection = True
+        try:
+            self.connection.shutdown(socket.SHUT_RDWR)
+        except OSError:
+            pass
+        self.connection.close()
 
     def void_pending(self, payment_id: str | None):
         store = self.server.store

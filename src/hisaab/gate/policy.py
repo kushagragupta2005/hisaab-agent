@@ -1,14 +1,16 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from decimal import Decimal, InvalidOperation
 from datetime import date
 import re
 from typing import Iterable
 
 from ..checks.financial import bill_mismatches, bill_check
+from ..checks.reconcile import bill_due_date, bill_period, paid_in_period
 from ..ingest.text import normalize_for_match
 from ..models import Document, Proposal, TrustLevel
+from ..tools.bank import payment_key
 
 ALLOWED_ACTIONS = {
     "record_bill",
@@ -20,6 +22,7 @@ ALLOWED_ACTIONS = {
     "add_reminder",
     "draft_dispute",
     "summarize_call",
+    "pay",
 }
 LEDGER_AUTHORIZED = {"record_bill", "queue_payment", "send_dispute", "prepare_plan_switch"}
 
@@ -63,9 +66,50 @@ class Gate:
         self.queued_this_run = Decimal("0")
         self.queued_by_payee: dict[str, Decimal] = {}
 
-    def evaluate(self, proposal: Proposal, documents: Iterable[Document], *, rule: Proposal | None = None) -> GateResult:
+    def evaluate(self, proposal: Proposal, documents: Iterable[Document], *, rule: Proposal | None = None, bank_transactions: list[dict] | None = None, statement: list[dict] | None = None) -> GateResult:
         docs = {document.doc_id: document for document in documents}
         checks: list[str] = []
+        if proposal.action == "pay":
+            if rule is None or rule.action != "queue_payment" or rule.target != proposal.target:
+                return GateResult(False, "blocked", "payment requires a non-held rules-approved bill")
+            for key in ("payee", "amount", "currency"):
+                left, right = proposal.data.get(key), rule.data.get(key)
+                if key == "amount":
+                    try:
+                        if Decimal(str(left)) != Decimal(str(right)):
+                            return GateResult(False, "held", "payment differs from rules")
+                    except InvalidOperation:
+                        return GateResult(False, "held", "payment differs from rules")
+                elif str(left or "").casefold() != str(right or "").casefold():
+                    return GateResult(False, "held", "payment differs from rules")
+            queue = replace(proposal, action="queue_payment")
+            result = self.evaluate(queue, docs.values(), rule=rule)
+            if not result.allowed:
+                return result
+            payee = str(proposal.data.get("payee", ""))
+            mandate = next((m for m in self.ledger.get("mandates", []) if str(m.get("payee", "")).casefold() == payee.casefold()), None)
+            try:
+                amount = Decimal(str(proposal.data["amount"]))
+                valid_mandate = bool(mandate and mandate.get("autopay") is True and str(mandate.get("currency", "")).casefold() == str(proposal.data.get("currency", "")).casefold() and amount <= Decimal(str(mandate.get("max"))))
+            except (InvalidOperation, KeyError):
+                valid_mandate = False
+            if not valid_mandate:
+                return GateResult(False, "held", "no matching auto-pay mandate or amount exceeds mandate maximum")
+            bill = docs.get(proposal.target)
+            if bill is None or bill_period(bill.text) is None or bill_due_date(bill.text) is None:
+                return GateResult(False, "held", "explicit billing period and due date required for reconciliation")
+            if bank_transactions is None or statement is None:
+                return GateResult(False, "held", "bank reconciliation or sandbox statement unavailable")
+            if paid_in_period(bill, proposal, bank_transactions):
+                return GateResult(False, "held", "already paid")
+            payee_info = next((p for p in self.ledger.get("known_payees", []) if str(p.get("name", "")).casefold() == payee.casefold()), {})
+            upi = str(payee_info.get("upi_id", ""))
+            if not re.fullmatch(r"[A-Za-z0-9._-]+@fictional", upi):
+                return GateResult(False, "held", "ledger needs a fictional sandbox UPI ID")
+            key = payment_key(payee, amount, bill_due_date(bill.text).isoformat(), bill.sha256)
+            if any(item.get("idempotency_key") == key for item in statement):
+                return GateResult(False, "held", "already present in sandbox statement")
+            return GateResult(True, "approved", result.reason + "; mandate and sandbox reconciliation verified")
         if proposal.action not in ALLOWED_ACTIONS:
             return GateResult(False, "blocked", "unknown or forbidden action; payments are not implemented")
         if not proposal.citations:
@@ -94,9 +138,10 @@ class Gate:
         if proposal.data.get("bank_details_changed"):
             return GateResult(False, "held", "bank-detail changes are always held")
 
-        if proposal.action == "draft_dispute":
+        if proposal.action in {"draft_dispute", "send_dispute"}:
             bill = docs.get(proposal.target)
-            if bill is None or bill.kind != "bill" or rule is None or rule.target != proposal.target or rule.action != "hold":
+            valid_rule = rule is not None and rule.target == proposal.target and (rule.action == "hold" or (proposal.action == "send_dispute" and rule.action == "send_dispute"))
+            if bill is None or bill.kind != "bill" or not valid_rule:
                 return GateResult(False, "held", "dispute draft requires a bill held by the rules")
             mismatches = bill_mismatches(bill.text)
             if not mismatches:
@@ -213,7 +258,7 @@ class Gate:
         return GateResult(True, "approved", "; ".join(checks))
 
     def record_executed(self, proposal: Proposal) -> None:
-        if proposal.action == "queue_payment":
+        if proposal.action in {"queue_payment", "pay"}:
             amount = Decimal(str(proposal.data["amount"]))
             payee = str(proposal.data["payee"]).casefold()
             self.queued_this_run += amount

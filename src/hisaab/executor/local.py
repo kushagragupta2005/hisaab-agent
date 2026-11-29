@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import hashlib
 import os
 import signal
 import tempfile
@@ -39,7 +40,7 @@ class KillSwitch:
 
 @dataclass
 class Executor:
-    """The sole action boundary. It cannot send, pay, or access the network."""
+    """Local file actions; sandbox requests are handled by the pinned client."""
 
     root: Path
     ledger: dict[str, Any]
@@ -49,8 +50,8 @@ class Executor:
     def __post_init__(self) -> None:
         self.root = self.root.resolve()
 
-    def execute(self, proposal: Proposal) -> dict[str, Any]:
-        """Apply one approved proposal. All externally meaningful writes use this method."""
+    def execute(self, proposal: Proposal, *, evidence: dict | None = None) -> dict[str, Any]:
+        """Apply one approved local-file proposal."""
         self.kill_switch.check()
         if proposal.action == "record_bill":
             return self._append_state("bills", proposal)
@@ -59,9 +60,9 @@ class Executor:
         if proposal.action == "flag":
             return self._append_state("flags", proposal)
         if proposal.action == "queue_payment":
-            return self._append_state("approval_queue", proposal, status="awaiting_owner_approval", run_id=self.run_id)
+            return self._enqueue(proposal, evidence)
         if proposal.action == "prepare_plan_switch":
-            return self._append_state("plan_switches", proposal, status="awaiting_owner_approval")
+            return self._enqueue(proposal, evidence)
         if proposal.action == "send_dispute":
             return self._write_dispute_draft(proposal)
         if proposal.action == "draft_dispute":
@@ -108,6 +109,34 @@ class Executor:
             if str(payee.get("name", "")).casefold() == name.casefold():
                 return payee
         return None
+
+    def _enqueue(self, proposal: Proposal, evidence: dict | None) -> dict[str, Any]:
+        evidence = evidence or {}
+        identity = json.dumps({"target": proposal.target, "action": proposal.action, "data": proposal.data, "sha256": evidence.get("sha256", "")}, sort_keys=True, ensure_ascii=False)
+        item_id = hashlib.sha256(identity.encode()).hexdigest()[:20]
+        path = self._path_under_root("data", "state.json")
+        current = json.loads(path.read_text()) if path.exists() else {}
+        queue = current.setdefault("approval_queue", [])
+        item = next((entry for entry in queue if entry.get("id") == item_id), None)
+        if item is None:
+            item = {"id": item_id, "target": proposal.target, "action": proposal.action, "data": proposal.data, "reason": proposal.reason, "run_id": self.run_id, "status": "awaiting_owner_approval", "evidence": evidence}
+            queue.append(item)
+        elif item.get("status") == "awaiting_owner_approval":
+            item["run_id"] = self.run_id
+            item["evidence"] = evidence
+        self._atomic_json(path, current)
+        return {"written": str(path.relative_to(self.root)), "bucket": "approval_queue", "status": item["status"], "id": item_id}
+
+    def update_queued(self, proposal: Proposal, status: str, reason: str, **extra) -> None:
+        self.kill_switch.check()
+        path = self._path_under_root("data", "state.json")
+        current = json.loads(path.read_text(encoding="utf-8"))
+        for item in current.get("approval_queue", []):
+            if item.get("run_id") == self.run_id and item.get("target") == proposal.target and item.get("data") == proposal.data:
+                item.update({"status": status, "reason": reason, **extra})
+                self._atomic_json(path, current)
+                return
+        raise RuntimeError("queued action was not found")
 
     def hold_queued_payment(self, proposal: Proposal, reason: str) -> None:
         """Hold this run's queued record without changing prior runs."""

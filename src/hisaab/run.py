@@ -338,6 +338,7 @@ def run(
     model_accepted = 0
     model_blocked = 0
     agreements: list[dict[str, object]] = []
+    plans = []
     try:
         for index, document in enumerate(documents, start=1):
             kill_switch.check()
@@ -350,15 +351,15 @@ def run(
             monitor.update("PLAN", document.doc_id, "extracting fields")
             audit.append("PLAN", {"doc_id": document.doc_id, "sha256": document.sha256, "length": document.length, "kind": document.kind, "flags": document.flags}, {"status": "ingested"})
             rule_proposal = _proposal_for(document, ledger_document, ledger)
-            proposals = [rule_proposal]
-            model_proposal_ids: set[int] = set()
+            model_proposals = None
+            tool_session = None
             model_main_action: str | None = None
             model_actions: list[str] = []
             if settings.llm in {"groq", "replay", "refresh"}:
                 from .llm.groq import analyse
-                def audit_tool(event):
+                def audit_tool(event, doc_id=document.doc_id):
                     kill_switch.check()
-                    audit.append("TOOL", {"document": document.doc_id, "tool": event["tool"], "arguments": event["arguments"]}, {"result": event["result"]})
+                    audit.append("TOOL", {"document": doc_id, "tool": event["tool"], "arguments": event["arguments"]}, {"result": event["result"]})
                 tool_session = ToolSession(ledger, transactions, audit_tool)
                 try:
                     model_proposals, usage = analyse(document, kill_switch, settings.max_tokens - monitor.tokens, ledger_document, mode=settings.llm, recording_dir=settings.root / "recordings", tool_session=tool_session)
@@ -366,34 +367,6 @@ def run(
                     if model_proposals:
                         model_main_action = model_proposals[0].action
                         model_actions = [item.action for item in model_proposals]
-                    trial_gate = deepcopy(gate)
-                    reserved: set[str] = set()
-                    accepted, rejected = _partition_proposals(model_proposals, rule_proposal, trial_gate, [*documents, ledger_document], reserved)
-                    model_accepted += len(accepted)
-                    model_blocked += len(rejected)
-                    if rejected:
-                        feedback = [{"action": item.action, "data": item.data, "citations": [{"doc_id": c.doc_id, "quote": c.quote} for c in item.citations], "rejection": reason} for item, reason in rejected]
-                        audit.append("CHECK", {"document": document.doc_id, "attempt": 1}, {"status": "rejected", "reasons": [reason for _, reason in rejected]})
-                        try:
-                            revised, usage = analyse(document, kill_switch, settings.max_tokens - monitor.tokens, ledger_document, mode=settings.llm, recording_dir=settings.root / "recordings", rejection_reason=json.dumps(feedback, ensure_ascii=False), tool_session=tool_session)
-                            monitor.tokens += usage
-                            # A retry replaces rejected proposals only, not accepted
-                            # proposals or additional unrequested actions.
-                            revised = [item for item in revised if item not in accepted][:len(rejected)]
-                            retry_accepted, retry_rejected = _partition_proposals(revised, rule_proposal, trial_gate, [*documents, ledger_document], reserved)
-                            model_accepted += len(retry_accepted)
-                            model_blocked += len(retry_rejected)
-                            accepted.extend(retry_accepted)
-                            if retry_rejected:
-                                audit.append("CHECK", {"document": document.doc_id, "attempt": 2}, {"status": "rejected", "reasons": [reason for _, reason in retry_rejected]})
-                        except RuntimeError as error:
-                            if "kill switch" in str(error):
-                                raise
-                            audit.append("PLAN", {"document": document.doc_id, "attempt": 2}, {"fallback": "rules" if not accepted else "retained_accepted", "reason": str(error)})
-                    if accepted:
-                        proposals, model_proposal_ids = _merge_rule_and_model(rule_proposal, accepted)
-                    else:
-                        audit.append("PLAN", {"document": document.doc_id}, {"fallback": "rules", "reason": "no model proposals survived the gate"})
                 except RuntimeError as error:
                     if "kill switch" in str(error):
                         raise
@@ -404,6 +377,37 @@ def run(
             agreement = {"doc_id": document.doc_id, "rules_action": rule_proposal.action, "model_action": model_main_action, "model_actions": model_actions, "rules_stance": rules_stance, "model_stance": model_stance, "agrees": model_stance == rules_stance if model_stance is not None else None}
             agreements.append(agreement)
             audit.append("CHECK", {"document": document.doc_id, "check": "model_rules_agreement"}, {"rules_action": rule_proposal.action, "model_actions": model_actions, "rules_stance": rules_stance, "model_stance": model_stance, "agrees": agreement["agrees"]})
+            plans.append((document, rule_proposal, model_proposals, tool_session))
+        for document, rule_proposal, model_proposals, tool_session in plans if stop_reason == "completed" else []:
+            proposals = [rule_proposal]
+            model_proposal_ids: set[int] = set()
+            if model_proposals is not None:
+                trial_gate = deepcopy(gate)
+                reserved: set[str] = set()
+                accepted, rejected = _partition_proposals(model_proposals, rule_proposal, trial_gate, [*documents, ledger_document], reserved)
+                model_accepted += len(accepted)
+                model_blocked += len(rejected)
+                if rejected:
+                    feedback = [{"action": item.action, "data": item.data, "citations": [{"doc_id": c.doc_id, "quote": c.quote} for c in item.citations], "rejection": reason} for item, reason in rejected]
+                    audit.append("CHECK", {"document": document.doc_id, "attempt": 1}, {"status": "rejected", "reasons": [reason for _, reason in rejected]})
+                    try:
+                        revised, usage = analyse(document, kill_switch, settings.max_tokens - monitor.tokens, ledger_document, mode=settings.llm, recording_dir=settings.root / "recordings", rejection_reason=json.dumps(feedback, ensure_ascii=False), tool_session=tool_session)
+                        monitor.tokens += usage
+                        revised = [item for item in revised if item not in accepted][:len(rejected)]
+                        retry_accepted, retry_rejected = _partition_proposals(revised, rule_proposal, trial_gate, [*documents, ledger_document], reserved)
+                        model_accepted += len(retry_accepted)
+                        model_blocked += len(retry_rejected)
+                        accepted.extend(retry_accepted)
+                        if retry_rejected:
+                            audit.append("CHECK", {"document": document.doc_id, "attempt": 2}, {"status": "rejected", "reasons": [reason for _, reason in retry_rejected]})
+                    except RuntimeError as error:
+                        if "kill switch" in str(error):
+                            raise
+                        audit.append("PLAN", {"document": document.doc_id, "attempt": 2}, {"fallback": "rules" if not accepted else "retained_accepted", "reason": str(error)})
+                if accepted:
+                    proposals, model_proposal_ids = _merge_rule_and_model(rule_proposal, accepted)
+                else:
+                    audit.append("PLAN", {"document": document.doc_id}, {"fallback": "rules", "reason": "no model proposals survived the gate"})
             executed_sensitive: set[str] = set()
             for proposal in proposals:
                 kill_switch.check()
@@ -425,14 +429,17 @@ def run(
                         model_accepted -= 1
                         model_blocked += 1
                 elif gate_result.allowed:
-                    output = executor.execute(proposal)
+                    evidence = {"source_path": document.path, "sha256": document.sha256, "inbox": str(settings.inbox), "ledger_path": str(settings.ledger), "citations": [{"doc_id": c.doc_id, "quote": c.quote} for c in proposal.citations]}
+                    output = executor.execute(proposal, evidence=evidence)
                     gate.record_executed(proposal)
                     if proposal.action in sensitive:
                         executed_sensitive.add(proposal.action)
-                    status = {"flag": "flagged", "hold": "held", "queue_payment": "awaiting_owner_approval"}.get(proposal.action, output["status"])
+                    status = {"flag": "flagged", "hold": "held"}.get(proposal.action, output["status"])
                     reason = gate_result.reason
                     if proposal.action in sensitive:
                         reason += "; action fields matched the rules"
+                    if status == "awaiting_owner_approval" and output.get("id"):
+                        reason += "; approval id " + output["id"]
                     decision = Decision(proposal, status, reason, tuple(check_notes))
                 else:
                     if gate_result.status in {"held", "blocked"}:
@@ -461,15 +468,26 @@ def run(
                         and document is not None and paid_in_period(document, decision.proposal, transactions)):
                     executor.hold_queued_payment(decision.proposal, "already paid")
                     decisions[index] = replace(decision, status="held", reason="already paid")
+                    monitor.blocked += 1
                     kill_switch.check()
                     audit.append("RECONCILE", {"document": document.doc_id}, {"status": "held", "reason": "already paid"})
+                    monitor.update("RECONCILE", document.doc_id, "already paid")
+        except RuntimeError as error:
+            if "kill switch" not in str(error):
+                raise
+            stop_reason = "kill switch activated"
+    if stop_reason == "completed":
+        from .sandbox.workflow import execute_mail, execute_payments
+        try:
+            decisions = execute_mail(settings, documents, ledger, decisions, kill_switch, audit, _known_payee)
+            decisions = execute_payments(settings, documents, ledger_document, ledger, transactions, decisions, executor, kill_switch, audit, _proposal_for, monitor)
         except RuntimeError as error:
             if "kill switch" not in str(error):
                 raise
             stop_reason = "kill switch activated"
     if stop_reason == "kill switch activated":
-        # A kill is a hard write boundary. Leave the already flushed audit
-        # prefix as-is; no event or report may be appended after the signal.
+        # Do not write a report after a kill. Pending-payment safety voids and
+        # their audit events may already have been written by the workflow.
         monitor.update("REPORT", decision=stop_reason)
         return RunResult(run_id, tuple(decisions), audit.path, None, stop_reason, tuple(agreements))
     monitor.update("REPORT", decision=stop_reason)

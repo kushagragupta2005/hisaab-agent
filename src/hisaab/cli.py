@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import threading
 from dataclasses import replace
 from pathlib import Path
 
@@ -12,7 +14,7 @@ from .run import run
 
 
 def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="hisaab", description="Hisaab: guarded household administration. Never moves money.")
+    parser = argparse.ArgumentParser(prog="hisaab", description="Hisaab: guarded household administration. Never touches real money.")
     subparsers = parser.add_subparsers(dest="command", required=True)
     for name in ("demo", "run", "watch"):
         child = subparsers.add_parser(name)
@@ -25,6 +27,16 @@ def _parser() -> argparse.ArgumentParser:
         child.add_argument("--quiet", action="store_true")
         if name == "watch":
             child.add_argument("--interval", type=float, default=30, help="seconds between inbox checks (default: 30)")
+        if name == "demo":
+            child.add_argument("--sandbox-port", type=int, default=8766)
+    sandbox = subparsers.add_parser("sandbox", help="run the loopback fake-money sandbox")
+    sandbox.add_argument("--root", type=Path, default=Path.cwd())
+    sandbox.add_argument("--ledger", type=Path)
+    sandbox.add_argument("--port", type=int, default=8766)
+    for name in ("approve", "reject"):
+        action = subparsers.add_parser(name, help=f"{name} a queued sandbox action")
+        action.add_argument("id")
+        action.add_argument("--root", type=Path, default=Path.cwd())
     verify = subparsers.add_parser("verify-log", help="verify an append-only audit chain")
     verify.add_argument("--root", type=Path, default=Path.cwd())
     verify.add_argument("--log", type=Path)
@@ -46,6 +58,18 @@ def _latest_log(root: Path) -> Path | None:
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     root = args.root.resolve()
+    if args.command == "sandbox":
+        from .sandbox.server import serve
+        serve(root, args.ledger or root / "fixtures/household/ledger.json", args.port)
+        return 0
+    if args.command in {"approve", "reject"}:
+        from .approval import decide
+        try:
+            status = decide(root, args.id, args.command == "approve")
+        except ValueError as error:
+            raise SystemExit(str(error)) from error
+        print(f"{args.id}: {status} (FAKE sandbox)")
+        return 0
     if args.command in {"demo", "run", "watch"}:
         settings = settings_for(root, args.inbox, args.ledger, max_steps=args.max_steps, max_tokens=args.max_tokens, max_minutes=args.max_minutes)
         if args.command == "watch":
@@ -56,7 +80,26 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if args.command == "demo":
             settings = replace(settings, llm="rules")
-        result = run(settings, monitor_enabled=not args.quiet)
+            from .sandbox.server import SandboxServer
+            server = SandboxServer(root, settings.ledger, args.sandbox_port)
+            thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": .05}, daemon=True)
+            thread.start()
+            old_port = os.environ.get("HISAAB_SANDBOX_PORT")
+            os.environ["HISAAB_SANDBOX_PORT"] = str(server.server_port)
+            print(f"FAKE sandbox started on 127.0.0.1:{server.server_port}")
+            try:
+                result = run(settings, monitor_enabled=not args.quiet)
+            finally:
+                server.shutdown()
+                server.server_close()
+                thread.join(timeout=2)
+                if old_port is None:
+                    os.environ.pop("HISAAB_SANDBOX_PORT", None)
+                else:
+                    os.environ["HISAAB_SANDBOX_PORT"] = old_port
+                print("FAKE sandbox stopped")
+        else:
+            result = run(settings, monitor_enabled=not args.quiet)
         print(f"run={result.run_id} stop={result.stop_reason}")
         print(f"audit={result.audit_path.relative_to(root)}")
         if result.report_path is not None:

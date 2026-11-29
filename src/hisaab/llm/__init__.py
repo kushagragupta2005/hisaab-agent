@@ -1,2 +1,2 @@
-"""Experimental provider integrations; rules-only mode makes no network calls."""
+"""Experimental provider integrations; rules-only mode makes no model calls."""
 

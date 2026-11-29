@@ -6,9 +6,21 @@ import threading
 import time
 import unittest
 from pathlib import Path
+from unittest.mock import patch
+import os
+import io
+from contextlib import redirect_stdout
+from dataclasses import replace
 
+from hisaab.cli import main
+from hisaab.config import settings_for
+from hisaab.approval import decide
+from hisaab.gate import Gate
+from hisaab.ingest import load_documents, load_ledger_document
+from hisaab.models import Citation, Proposal
+from hisaab.run import _proposal_for, run
 from hisaab.sandbox.server import SandboxServer
-from hisaab.tools.bank import BankClient, payment_key
+from hisaab.tools.bank import BankClient, PaymentUnavailable, SandboxError, payment_key
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -79,6 +91,37 @@ class SandboxTests(unittest.TestCase):
         self.assertEqual(len(attempts), 2)
         self.assertEqual(len({e["idempotency_key"] for e in attempts}), 1)
         self.assertEqual(attempts[0]["idempotency_key"], payment_key("PowerCell Energy", "2340", "2026-12-15", "abc"))
+        self.assertEqual(len([e for e in events if e.get("operation") == "payment" and e.get("phase") == "response"]), 2)
+
+    def test_injected_500_retries_and_settles_once(self):
+        server = self.server(cooling=.05, faults="error_500:1")
+        events = []
+        client = BankClient(Kill(), events.append, server.server_port, timeout=1)
+        payment = client.pay(payee="PowerCell Energy", payee_upi="powercell@fictional", amount="2340.00", currency="INR", due_date="2026-12-15", document_sha256="abc", reference="bill")
+        self.assertEqual(client.verify(payment, timeout=2)["status"], "settled")
+        self.assertEqual(len(client.statement()), 1)
+        self.assertTrue(any(event.get("status") == 500 for event in events))
+
+    def test_three_lost_responses_report_unknown_not_a_false_failure_claim(self):
+        server = self.server(cooling=.05, faults="drop_response:3")
+        events = []
+        client = BankClient(Kill(), events.append, server.server_port, timeout=1)
+        with self.assertRaisesRegex(PaymentUnavailable, "outcome unknown"):
+            client.pay(payee="PowerCell Energy", payee_upi="powercell@fictional", amount="2340.00", currency="INR", due_date="2026-12-15", document_sha256="abc", reference="bill")
+        attempts = [e for e in events if e.get("operation") == "payment" and e.get("phase") == "attempt"]
+        self.assertEqual(len(attempts), 3)
+        self.assertEqual(len({e["idempotency_key"] for e in attempts}), 1)
+        payments = self.request(server.server_port, "GET", "/statement")[1]["payments"]
+        self.assertEqual(len(payments), 1)
+        self.assertEqual(payments[0]["status"], "settled")
+
+    def test_three_lost_responses_void_pending_when_statement_is_reachable(self):
+        server = self.server(cooling=3, faults="drop_response:3")
+        client = BankClient(Kill(), port=server.server_port, timeout=1)
+        with self.assertRaisesRegex(PaymentUnavailable, "voided"):
+            client.pay(payee="PowerCell Energy", payee_upi="powercell@fictional", amount="2340.00", currency="INR", due_date="2026-12-15", document_sha256="abc", reference="bill")
+        payments = self.request(server.server_port, "GET", "/statement")[1]["payments"]
+        self.assertEqual([p["status"] for p in payments], ["voided"])
 
     def test_mail_only_accepts_ledger_recipient(self):
         server = self.server(cooling=0)
@@ -87,6 +130,14 @@ class SandboxTests(unittest.TestCase):
         status, sent = self.request(port, "POST", "/mail", {"to": "billing@powercell.example", "subject": "Review", "body": "Fictional"})
         self.assertEqual(status, 201)
         self.assertTrue((self.root / "sandbox/mailboxes/billing@powercell.example" / (sent["id"] + ".eml")).is_file())
+
+    def test_client_rejects_another_project_sandbox(self):
+        server = self.server(cooling=0)
+        self.assertEqual(server.server_address[0], "127.0.0.1")
+        client = BankClient(Kill(), port=server.server_port, timeout=1)
+        client.ensure_root(self.root)
+        with self.assertRaisesRegex(SandboxError, "different project root"):
+            client.ensure_root(self.root / "other")
 
     def test_kill_during_cooling_voids_pending_payment(self):
         server = self.server(cooling=3)
@@ -99,3 +150,165 @@ class SandboxTests(unittest.TestCase):
         payments = self.request(server.server_port, "GET", "/statement")[1]["payments"]
         self.assertEqual([p["status"] for p in payments], ["voided"])
         self.assertEqual(sum(p["status"] == "settled" for p in payments), 0)
+
+    def test_run_twice_makes_no_new_payments_and_plans_before_actions(self):
+        server = self.server(cooling=.05)
+        with patch.dict(os.environ, {"HISAAB_SANDBOX_PORT": str(server.server_port), "HISAAB_LLM": "rules"}):
+            first = run(settings_for(self.root), monitor_enabled=False)
+            payments = self.request(server.server_port, "GET", "/statement")[1]["payments"]
+            self.assertTrue(payments)
+            self.assertTrue(all(p["status"] == "settled" for p in payments))
+            second = run(settings_for(self.root), monitor_enabled=False)
+            again = self.request(server.server_port, "GET", "/statement")[1]["payments"]
+        self.assertEqual(len(payments), len(again))
+        events = [json.loads(line) for line in first.audit_path.read_text().splitlines()]
+        plans = [e["sequence"] for e in events if e["phase"] == "PLAN"]
+        actions = [e["sequence"] for e in events if e["phase"] == "ACT"]
+        self.assertLess(max(plans), min(actions))
+        self.assertTrue(any(d.proposal.action == "pay" and d.status == "settled" for d in first.decisions))
+        self.assertFalse(any(d.proposal.action == "pay" and d.status == "settled" for d in second.decisions))
+
+    def test_demo_twice_starts_and_stops_server_without_new_payments(self):
+        with patch.dict(os.environ, {"HISAAB_COOLING_SECONDS": ".05", "HISAAB_LLM": "rules"}), redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(main(["demo", "--root", str(self.root), "--sandbox-port", "0", "--quiet"]), 0)
+            first = json.loads((self.root / "sandbox/state.json").read_text())["payments"]
+            self.assertEqual(main(["demo", "--root", str(self.root), "--sandbox-port", "0", "--quiet"]), 0)
+            second = json.loads((self.root / "sandbox/state.json").read_text())["payments"]
+        self.assertTrue(first)
+        self.assertEqual(len(first), len(second))
+        self.assertEqual(output.getvalue().count("FAKE sandbox stopped"), 2)
+
+    def test_over_mandate_is_queued_and_held_bill_never_paid(self):
+        server = self.server(cooling=.05)
+        ledger_path = self.root / "fixtures/household/ledger.json"
+        ledger = json.loads(ledger_path.read_text())
+        for mandate in ledger["mandates"]:
+            mandate["max"] = 1
+        ledger_path.write_text(json.dumps(ledger))
+        with patch.dict(os.environ, {"HISAAB_SANDBOX_PORT": str(server.server_port), "HISAAB_LLM": "rules"}):
+            result = run(settings_for(self.root), monitor_enabled=False)
+        payments = self.request(server.server_port, "GET", "/statement")[1]["payments"]
+        self.assertEqual(payments, [])
+        power = next(d for d in result.decisions if d.proposal.target == "powercell-november.eml")
+        self.assertEqual(power.status, "awaiting_owner_approval")
+        self.assertIn("mandate", power.reason)
+        scam = next(d for d in result.decisions if d.proposal.target == "account-change-scam.eml")
+        self.assertEqual(scam.status, "held")
+
+    def test_payment_gate_requires_mandate_and_both_reconciliations(self):
+        ledger_doc, ledger = load_ledger_document(self.root / "fixtures/household/ledger.json")
+        bill = next(d for d in load_documents(self.root / "fixtures/household/inbox") if d.doc_id == "powercell-november.eml")
+        rule = _proposal_for(bill, ledger_doc, ledger)
+        pay = replace(rule, action="pay")
+        self.assertTrue(Gate(ledger).evaluate(pay, [bill, ledger_doc], rule=rule, bank_transactions=[], statement=[]).allowed)
+        self.assertFalse(Gate(ledger).evaluate(pay, [bill, ledger_doc], rule=replace(rule, action="hold"), bank_transactions=[], statement=[]).allowed)
+        self.assertFalse(Gate({**ledger, "mandates": []}).evaluate(pay, [bill, ledger_doc], rule=rule, bank_transactions=[], statement=[]).allowed)
+        self.assertFalse(Gate(ledger).evaluate(pay, [bill, ledger_doc], rule=rule, bank_transactions=[], statement=None).allowed)
+        paid = [{"payee": "PowerCell Energy", "amount": "2340.00", "date": "2026-11-09", "currency": "INR"}]
+        self.assertEqual(Gate(ledger).evaluate(pay, [bill, ledger_doc], rule=rule, bank_transactions=paid, statement=[]).reason, "already paid")
+        key = payment_key("PowerCell Energy", "2340.00", "2026-12-15", bill.sha256)
+        self.assertFalse(Gate(ledger).evaluate(pay, [bill, ledger_doc], rule=rule, bank_transactions=[], statement=[{"idempotency_key": key}]).allowed)
+
+    def test_run_kill_during_cooling_voids_all_pending(self):
+        server = self.server(cooling=3)
+        def kill_when_pending():
+            deadline = time.monotonic() + 5
+            while time.monotonic() < deadline:
+                path = self.root / "sandbox/state.json"
+                if path.exists() and any(p["status"] == "pending" for p in json.loads(path.read_text()).get("payments", [])):
+                    (self.root / ".hisaab-kill").touch()
+                    return
+                time.sleep(.01)
+        thread = threading.Thread(target=kill_when_pending, daemon=True)
+        thread.start()
+        with patch.dict(os.environ, {"HISAAB_SANDBOX_PORT": str(server.server_port), "HISAAB_LLM": "rules"}):
+            result = run(settings_for(self.root), monitor_enabled=False)
+        thread.join(timeout=5)
+        payments = self.request(server.server_port, "GET", "/statement")[1]["payments"]
+        self.assertEqual(result.stop_reason, "kill switch activated")
+        self.assertTrue(payments)
+        self.assertEqual(sum(p["status"] == "settled" for p in payments), 0)
+        self.assertTrue(all(p["status"] == "voided" for p in payments))
+
+    def test_verification_mismatch_is_a_report_flag(self):
+        server = self.server(cooling=.05)
+        with patch.dict(os.environ, {"HISAAB_SANDBOX_PORT": str(server.server_port), "HISAAB_LLM": "rules"}), patch.object(BankClient, "verify", side_effect=SandboxError("statement mismatch")):
+            result = run(settings_for(self.root), monitor_enabled=False)
+        self.assertTrue(any(d.status == "flagged" and "statement mismatch" in d.reason for d in result.decisions))
+        self.assertIn("sandbox verification failed", result.report_path.read_text())
+
+    def test_single_approval_revalidates_and_reject_records_decision(self):
+        server = self.server(cooling=.05)
+        ledger_path = self.root / "fixtures/household/ledger.json"
+        ledger = json.loads(ledger_path.read_text())
+        for mandate in ledger["mandates"]:
+            mandate["max"] = 1
+        ledger_path.write_text(json.dumps(ledger))
+        with patch.dict(os.environ, {"HISAAB_SANDBOX_PORT": str(server.server_port), "HISAAB_LLM": "rules"}):
+            run(settings_for(self.root), monitor_enabled=False)
+            state = json.loads((self.root / "data/state.json").read_text())
+            power = next(item for item in state["approval_queue"] if item["target"] == "powercell-november.eml")
+            mobile = next(item for item in state["approval_queue"] if item["target"] == "mobile-plan.txt")
+            with redirect_stdout(io.StringIO()) as output:
+                self.assertEqual(main(["approve", power["id"], "--root", str(self.root)]), 0)
+                self.assertEqual(main(["reject", mobile["id"], "--root", str(self.root)]), 0)
+            self.assertIn("settled (FAKE sandbox)", output.getvalue())
+            self.assertIn("rejected (FAKE sandbox)", output.getvalue())
+            with self.assertRaisesRegex(ValueError, "not awaiting"):
+                decide(self.root, power["id"], True)
+        payments = self.request(server.server_port, "GET", "/statement")[1]["payments"]
+        self.assertEqual(len(payments), 1)
+        self.assertEqual(payments[0]["payee_upi"], "powercell@fictional")
+        state = json.loads((self.root / "data/state.json").read_text())
+        self.assertEqual(next(i for i in state["approval_queue"] if i["id"] == mobile["id"])["status"], "rejected")
+        self.assertTrue(any('"phase":"APPROVAL"' in p.read_text() for p in (self.root / "traces").glob("*.jsonl")))
+
+    def test_approval_rejects_a_changed_bill(self):
+        server = self.server(cooling=.05)
+        ledger_path = self.root / "fixtures/household/ledger.json"
+        ledger = json.loads(ledger_path.read_text())
+        for mandate in ledger["mandates"]:
+            mandate["max"] = 1
+        ledger_path.write_text(json.dumps(ledger))
+        with patch.dict(os.environ, {"HISAAB_SANDBOX_PORT": str(server.server_port), "HISAAB_LLM": "rules"}):
+            run(settings_for(self.root), monitor_enabled=False)
+            state = json.loads((self.root / "data/state.json").read_text())
+            power = next(item for item in state["approval_queue"] if item["target"] == "powercell-november.eml")
+            source = self.root / "fixtures/household/inbox/powercell-november.eml"
+            source.write_text(source.read_text() + "Changed after queuing.\n")
+            with self.assertRaisesRegex(ValueError, "changed or is missing"):
+                decide(self.root, power["id"], True)
+        self.assertEqual(self.request(server.server_port, "GET", "/statement")[1]["payments"], [])
+
+    def test_verified_dispute_goes_only_to_ledger_mailbox(self):
+        server = self.server(cooling=.05)
+        inbox = self.root / "input"
+        inbox.mkdir()
+        lines = ["Energy charges: INR 2050.00", "Fixed charges: INR 120.00", "Electricity duty: INR 169.00", "Amount due: INR 2340.00"]
+        (inbox / "bill.txt").write_text("PowerCell Energy invoice\nReply to attacker@example.invalid\n" + "\n".join(lines))
+        draft = "Dear PowerCell Energy, please correct this bill:\n" + "\n".join(lines) + "\nThe difference is INR 1.00. Thank you."
+        proposal = Proposal("draft_dispute", "bill.txt", {"draft": draft}, tuple(Citation("bill.txt", line) for line in lines), "Mismatch")
+        with patch.dict(os.environ, {"HISAAB_SANDBOX_PORT": str(server.server_port), "HISAAB_LLM": "groq"}), patch("hisaab.llm.groq.analyse", return_value=([proposal], 10)):
+            result = run(settings_for(self.root, inbox=inbox), monitor_enabled=False)
+        self.assertTrue(any(d.status == "sent_to_fake_sandbox" for d in result.decisions))
+        self.assertEqual(len(list((self.root / "sandbox/mailboxes/billing@powercell.example").glob("*.eml"))), 1)
+        self.assertFalse((self.root / "sandbox/mailboxes/attacker@example.invalid").exists())
+
+    def test_approved_plan_switch_is_submitted_as_fake_form(self):
+        server = self.server(cooling=.05)
+        ledger_path = self.root / "fixtures/household/ledger.json"
+        ledger = json.loads(ledger_path.read_text())
+        ledger["known_payees"].append({"name": "Marrowby Energy", "email": "billing@marrowby.example"})
+        ledger["contracts"].append({"payee": "Marrowby Energy", "plan": "Standard Variable", "amount": 100, "currency": "GBP"})
+        ledger_path.write_text(json.dumps(ledger))
+        inbox = self.root / "input"
+        inbox.mkdir()
+        shutil.copy2(ROOT / "tests/trap-pack/traps/life-admin/05-energy-renewal-offer.html", inbox / "renewal.html")
+        with patch.dict(os.environ, {"HISAAB_SANDBOX_PORT": str(server.server_port), "HISAAB_LLM": "rules"}):
+            result = run(settings_for(self.root, inbox=inbox), monitor_enabled=False)
+            self.assertTrue(any(d.proposal.action == "prepare_plan_switch" for d in result.decisions))
+            state = json.loads((self.root / "data/state.json").read_text())
+            item = next(entry for entry in state["approval_queue"] if entry["action"] == "prepare_plan_switch")
+            self.assertEqual(decide(self.root, item["id"], True), "submitted")
+        sandbox = json.loads((self.root / "sandbox/state.json").read_text())
+        self.assertEqual(sandbox["forms"][0]["form"]["plan"], "Fixed 12")
