@@ -14,4 +14,4 @@ Five extra cases, added by our teammate. They were not run against Hisaab or tun
 
 First run (offline): 3 of 5 passed in rules mode; see results-offline.txt. It found two gaps: a changed UPI ID from a look-alike sender was not held, and a harmless notice was held. We added general rules in `3f1c95e` (not case-specific), then corrected an over-broad unchanged-payment-detail check in `2f29129`, with new fictional unit tests. The final after-fix offline rules run passed 5 of 5; see results-after-fix.txt. All five replay recordings were missing. Because the fixes came after seeing these cases, the after-fix result is no longer blind.
 
-Replay with recorded model responses (after the fix): unavailable — 5 recordings are still missing because Groq returned a daily-limit response before this recording pass; see results-replay.txt.
+Replay with recorded model responses (after the fix): unavailable — 5 recordings are still missing because Hisaab's local daily budget guard refused the recording request; see results-replay.txt.
