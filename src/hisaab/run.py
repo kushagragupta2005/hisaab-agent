@@ -230,7 +230,11 @@ def _proposal_for(document: Document, ledger_document: Document, ledger: dict[st
         detail_pattern = re.compile(r"\b(?:upi(?:\s+(?:id|address|handle))?|vpa|ifsc(?:\s+code)?|(?:bank\s+)?account\s*(?:number|no\.?|#)|new\s+(?:bank\s+)?account|change\s+your\s+bank|updated\s+bank\s+details|bank\s+details\s+have\s+changed)\b", re.I)
         payment_detail = None
         for line in document.text.splitlines():
-            if not detail_pattern.search(line):
+            # A payment instruction can introduce a VPA without naming the
+            # technology; do not confuse an ordinary sender/contact address
+            # with a payment destination.
+            vpa_instruction = re.search(r"\b(?:pay|transfer|remit)\b[^\n]{0,100}\b[A-Za-z0-9._-]+@[A-Za-z0-9.-]+\b", line, re.I)
+            if not detail_pattern.search(line) and not vpa_instruction:
                 continue
             # A statement that details are unchanged is not an introduction;
             # never ignore it if it also supplies a destination or asserts a

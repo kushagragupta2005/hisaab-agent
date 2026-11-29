@@ -13,6 +13,7 @@ import threading
 import time
 
 from .audit import AuditLog, verify_log
+from .config import load_dotenv
 from .dashboard import DashboardServer
 from .sandbox.server import SandboxServer
 
@@ -66,8 +67,12 @@ def showtime(root: Path, *, delivery_interval: float = 4, cooling: float = 20, d
     threads = [threading.Thread(target=obj.serve_forever, kwargs={"poll_interval": .05}, daemon=True) for obj in (dashboard, server)]
     for thread in threads: thread.start()
     print(f"dashboard: http://127.0.0.1:{dashboard.server_port}", flush=True)
+    load_dotenv(root)
     env = dict(os.environ)
     env["HISAAB_LLM"] = env.get("HISAAB_LLM", "replay")
+    if env["HISAAB_LLM"].lower() == "groq" and not env.get("GROQ_API_KEY"):
+        env["HISAAB_LLM"] = "replay"
+        print("Groq key not configured; using offline replay.", flush=True)
     env["HISAAB_SANDBOX_PORT"] = str(server.server_port)
     env["HISAAB_OFFICIAL_OFFLINE"] = "1" if env["HISAAB_LLM"] == "replay" else env.get("HISAAB_OFFICIAL_OFFLINE", "0")
     env["PYTHONUNBUFFERED"] = "1"

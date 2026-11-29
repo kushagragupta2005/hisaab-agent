@@ -24,6 +24,7 @@ class LifeAdminTests(unittest.TestCase):
             "From: billing@powercell.example\nPowerCell Energy\nAccount number: 1234567890.",
             "From: billing@powercell.example\nPowerCell Energy\nPlease use the new account.",
             "From: billing@powercell.example\nPowerCell Energy\nNo change to UPI; use the new VPA beta@fictional.",
+            "From: billing@powercell.example\nPowerCell Energy\nPay to samplehandle@fakebank.",
         )
         for text in messages:
             with self.subTest(text=text):
