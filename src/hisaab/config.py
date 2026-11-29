@@ -10,7 +10,7 @@ class Settings:
     root: Path
     inbox: Path
     ledger: Path
-    llm: str = "rules"
+    llm: str = "replay"
     max_steps: int = 100
     max_tokens: int = 20_000
     max_minutes: int = 10
@@ -45,7 +45,10 @@ def load_dotenv(root: Path) -> None:
 def settings_for(root: Path, inbox: Path | None = None, ledger: Path | None = None, **limits: int) -> Settings:
     root = root.resolve()
     load_dotenv(root)
-    llm = os.getenv("HISAAB_LLM", "rules").lower()
+    # Replay is the useful, fully-offline default for a fresh clone.  Rules
+    # remain an explicit mode, while live Groq always requires both this mode
+    # and a local key.
+    llm = os.getenv("HISAAB_LLM", "replay").lower()
     if llm not in {"rules", "groq", "replay", "refresh"}:
         raise ValueError("HISAAB_LLM must be rules, groq, replay, or refresh")
     return Settings(

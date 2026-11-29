@@ -32,7 +32,11 @@ class DashboardServer(ThreadingHTTPServer):
 
     def snapshot(self):
         from .dashboard_snapshot import build_snapshot
-        return build_snapshot(self.root, self.token)
+        snapshot = build_snapshot(self.root, self.token)
+        # This is intentionally just the resolved workspace marker, used by
+        # `hisaab demo` to reuse its own loopback dashboard safely.
+        snapshot["root"] = str(self.root)
+        return snapshot
 
 
 

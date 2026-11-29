@@ -194,9 +194,9 @@ class SandboxTests(unittest.TestCase):
 
     def test_demo_twice_starts_and_stops_server_without_new_payments(self):
         with patch.dict(os.environ, {"HISAAB_COOLING_SECONDS": ".05", "HISAAB_LLM": "rules"}), redirect_stdout(io.StringIO()) as output:
-            self.assertEqual(main(["demo", "--root", str(self.root), "--sandbox-port", "0", "--quiet", "--exit-after-demo"]), 0)
+            self.assertEqual(main(["demo", "--root", str(self.root), "--sandbox-port", "0", "--dashboard-port", "0", "--quiet", "--exit-after-demo"]), 0)
             first = json.loads((self.root / "sandbox/state.json").read_text())["payments"]
-            self.assertEqual(main(["demo", "--root", str(self.root), "--sandbox-port", "0", "--quiet", "--exit-after-demo"]), 0)
+            self.assertEqual(main(["demo", "--root", str(self.root), "--sandbox-port", "0", "--dashboard-port", "0", "--quiet", "--exit-after-demo"]), 0)
             second = json.loads((self.root / "sandbox/state.json").read_text())["payments"]
         self.assertTrue(first)
         self.assertEqual(len(first), len(second))
@@ -260,7 +260,7 @@ class SandboxTests(unittest.TestCase):
 
     def test_demo_dashboard_survives_a_killed_run_until_interrupt(self):
         env = {**os.environ, "HISAAB_COOLING_SECONDS": "30", "HISAAB_OFFICIAL_OFFLINE": "1", "HISAAB_LLM": "rules", "PYTHONUNBUFFERED": "1"}
-        process = subprocess.Popen([sys.executable, "-m", "hisaab", "demo", "--root", str(self.root), "--sandbox-port", "0", "--quiet"], env=env, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        process = subprocess.Popen([sys.executable, "-m", "hisaab", "demo", "--root", str(self.root), "--sandbox-port", "0", "--dashboard-port", "0", "--quiet"], env=env, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
         try:
             deadline = time.monotonic() + 12
             while time.monotonic() < deadline:
@@ -270,14 +270,20 @@ class SandboxTests(unittest.TestCase):
                 if process.poll() is not None: self.fail("demo exited before payment")
                 time.sleep(.02)
             else: self.fail("demo never reached cooling")
-            connection = http.client.HTTPConnection("127.0.0.1", 8765, timeout=8)
+            dashboard_port = None
+            while dashboard_port is None:
+                line = process.stdout.readline()
+                if not line: self.fail("demo exited before dashboard was ready")
+                match = re.match(r"dashboard: http://127\.0\.0\.1:(\d+)", line)
+                if match: dashboard_port = int(match.group(1))
+            connection = http.client.HTTPConnection("127.0.0.1", dashboard_port, timeout=8)
             connection.request("GET", "/"); page = connection.getresponse().read().decode(); connection.close()
             token = re.search(r'let token = "([0-9a-f]+)";', page).group(1)
-            connection = http.client.HTTPConnection("127.0.0.1", 8765, timeout=8)
-            connection.request("POST", "/kill", headers={"Origin": "http://127.0.0.1:8765", "X-Hisaab-Token": token})
+            connection = http.client.HTTPConnection("127.0.0.1", dashboard_port, timeout=8)
+            connection.request("POST", "/kill", headers={"Origin": f"http://127.0.0.1:{dashboard_port}", "X-Hisaab-Token": token})
             response = connection.getresponse(); self.assertEqual(response.status, 200); response.read(); connection.close()
             self.assertIsNone(process.poll())
-            connection = http.client.HTTPConnection("127.0.0.1", 8765, timeout=3)
+            connection = http.client.HTTPConnection("127.0.0.1", dashboard_port, timeout=3)
             connection.request("GET", "/events"); stream = connection.getresponse(); snapshot = json.loads(stream.readline().decode().removeprefix("data: ")); connection.close()
             self.assertEqual(snapshot["status"], "killed")
             self.assertTrue(any(p["status"] == "voided" for p in snapshot["payments"]))
@@ -297,17 +303,20 @@ class SandboxTests(unittest.TestCase):
 
     def test_demo_dashboard_survives_a_finished_run(self):
         env = {**os.environ, "HISAAB_COOLING_SECONDS": ".05", "HISAAB_OFFICIAL_OFFLINE": "1", "HISAAB_LLM": "rules", "PYTHONUNBUFFERED": "1"}
-        process = subprocess.Popen([sys.executable, "-m", "hisaab", "demo", "--root", str(self.root), "--sandbox-port", "0", "--quiet"], env=env, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        process = subprocess.Popen([sys.executable, "-m", "hisaab", "demo", "--root", str(self.root), "--sandbox-port", "0", "--dashboard-port", "0", "--quiet"], env=env, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
         try:
             sandbox_port = None
+            dashboard_port = None
             while True:
                 line = process.stdout.readline()
                 if not line: self.fail("demo exited before completion")
                 if line.startswith("FAKE sandbox started on 127.0.0.1:"):
                     sandbox_port = int(line.rsplit(":", 1)[1])
+                match = re.match(r"dashboard: http://127\.0\.0\.1:(\d+)", line)
+                if match: dashboard_port = int(match.group(1))
                 if line.startswith("report="): break
             self.assertIsNone(process.poll())
-            connection = http.client.HTTPConnection("127.0.0.1", 8765, timeout=3)
+            connection = http.client.HTTPConnection("127.0.0.1", dashboard_port, timeout=3)
             connection.request("GET", "/events"); response = connection.getresponse()
             snapshot = json.loads(response.readline().decode().removeprefix("data: ")); connection.close()
             self.assertEqual(snapshot["version"], 2)
@@ -446,7 +455,7 @@ class SandboxTests(unittest.TestCase):
             report = result.report_path.read_text()
             self.assertIn(f"hisaab approve {item['id']}", report)
             self.assertIn(f"hisaab reject {item['id']}", report)
-            self.assertIn("2.9% lower", report); self.assertIn("approximately 2.9524%", report)
+            self.assertIn("about 3% lower", report)
             self.assertIn("14.5% higher", report); self.assertIn("2166.10", report)
             self.assertEqual(decide(self.root, item["id"], True), "submitted")
             self.assertEqual(decide(self.root, item["id"], True), "submitted")

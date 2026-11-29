@@ -77,6 +77,12 @@ def build_snapshot(root: Path, token: str) -> dict:
                 flags = data.get("flags") or []
                 _feed(event, "read", f"read {data['doc_id']} ({data.get('kind', '?')}, {data.get('length', '?')} chars)"
                       + (f" flags: {', '.join(map(str, flags))}" if flags else ""))
+            elif phase == "PLAN" and out.get("fallback") == "rules":
+                doc_id = data.get("document", snap["document"])
+                row = _doc(doc_id)
+                if "model unavailable" in str(out.get("reason", "")):
+                    row["model_unavailable"] = True
+                    _feed(event, "model", f"{doc_id}: model unavailable; using rules")
             elif phase == "TOOL":
                 if data.get("operation") == "egress_blocked":
                     _feed(event, "egress", f"BLOCKED outbound request to {out.get('host', 'unknown')}")

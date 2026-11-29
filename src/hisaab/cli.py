@@ -8,6 +8,8 @@ import select
 import subprocess
 import sys
 import threading
+import urllib.error
+import urllib.request
 from dataclasses import replace
 from pathlib import Path
 
@@ -33,6 +35,7 @@ def _parser() -> argparse.ArgumentParser:
             child.add_argument("--interval", type=float, default=30, help="seconds between inbox checks (default: 30)")
         if name == "demo":
             child.add_argument("--sandbox-port", type=int, default=8766)
+            child.add_argument("--dashboard-port", type=int, default=8765)
             child.add_argument("--exit-after-demo", action="store_true", help="stop the dashboard on completion (for automated runs)")
     sandbox = subparsers.add_parser("sandbox", help="run the loopback fake-money sandbox")
     sandbox.add_argument("--root", type=Path, default=Path.cwd())
@@ -61,6 +64,28 @@ def _parser() -> argparse.ArgumentParser:
 def _latest_log(root: Path) -> Path | None:
     logs = sorted((root / "traces").glob("audit-*.jsonl"))
     return logs[-1] if logs else None
+
+
+def _dashboard_for_root(root: Path, port: int) -> bool:
+    """Whether an occupied port is an existing Hisaab dashboard for *root*.
+
+    The snapshot deliberately exposes no household data; its root marker is
+    solely for safely reusing our own loopback dashboard.
+    """
+    if port == 0:
+        return False
+    try:
+        request = urllib.request.Request(f"http://127.0.0.1:{port}/events", headers={"Host": f"127.0.0.1:{port}"})
+        with urllib.request.urlopen(request, timeout=.35) as response:
+            line = response.readline().decode("utf-8", "replace")
+        payload = json.loads(line.removeprefix("data: "))
+        return payload.get("root") == str(root.resolve())
+    except (OSError, ValueError, urllib.error.URLError, json.JSONDecodeError):
+        return False
+
+
+def _listener_error(kind: str, port: int) -> SystemExit:
+    return SystemExit(f"{kind} port 127.0.0.1:{port} is already in use by another process; stop that process or choose a different port")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -98,23 +123,34 @@ def main(argv: list[str] | None = None) -> int:
             watch(settings, interval=args.interval, monitor_enabled=not args.quiet)
             return 0
         if args.command == "demo":
-            settings = replace(settings, llm="rules")
             from .sandbox.server import SandboxServer
-            server = SandboxServer(root, settings.ledger, args.sandbox_port)
-            dashboard = subprocess.Popen([sys.executable, "-m", "hisaab", "dashboard", "--root", str(root)], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, start_new_session=True, text=True)
-            ready, _, _ = select.select([dashboard.stdout], [], [], 5)
-            if not ready or dashboard.stdout.readline().strip() != "dashboard: http://127.0.0.1:8765":
-                dashboard.terminate()
-                dashboard.wait(timeout=2)
-                server.server_close()
-                raise SystemExit("dashboard failed to start on 127.0.0.1:8765")
-            dashboard.stdout.close()
+            try:
+                server = SandboxServer(root, settings.ledger, args.sandbox_port)
+            except OSError as error:
+                raise _listener_error("sandbox", args.sandbox_port) from error
+            reused_dashboard = _dashboard_for_root(root, args.dashboard_port)
+            dashboard = None
+            dashboard_port = args.dashboard_port
+            if not reused_dashboard:
+                dashboard = subprocess.Popen([sys.executable, "-m", "hisaab", "dashboard", "--root", str(root), "--port", str(args.dashboard_port)], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, start_new_session=True, text=True)
+            if dashboard is not None:
+                ready, _, _ = select.select([dashboard.stdout], [], [], 5)
+                started = dashboard.stdout.readline().strip() if ready else ""
+                match = __import__("re").fullmatch(r"dashboard: http://127\.0\.0\.1:(\d+)", started)
+                if not match or (args.dashboard_port and int(match.group(1)) != args.dashboard_port):
+                    dashboard.terminate()
+                    dashboard.wait(timeout=2)
+                    server.server_close()
+                    raise _listener_error("dashboard", args.dashboard_port)
+                dashboard_port = int(match.group(1))
+                dashboard.stdout.close()
             thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": .05}, daemon=True)
             thread.start()
             old_port = os.environ.get("HISAAB_SANDBOX_PORT")
             os.environ["HISAAB_SANDBOX_PORT"] = str(server.server_port)
             print(f"FAKE sandbox started on 127.0.0.1:{server.server_port}")
-            print("dashboard: http://127.0.0.1:8765 (still running after the demo, Ctrl-C to exit)", flush=True)
+            suffix = "(reused; still running after the demo)" if reused_dashboard else "(still running after the demo, Ctrl-C to exit)"
+            print(f"dashboard: http://127.0.0.1:{dashboard_port} {suffix}", flush=True)
             old_int, old_term = signal.getsignal(signal.SIGINT), signal.getsignal(signal.SIGTERM)
             try:
                 result = run(settings, monitor_enabled=not args.quiet)
@@ -124,12 +160,12 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"audit={result.audit_path.relative_to(root)}", flush=True)
                 print(f"report={result.report_path.relative_to(root)}" if result.report_path else "report=not-written", flush=True)
                 try:
-                    if not args.exit_after_demo:
+                    if not args.exit_after_demo and dashboard is not None:
                         dashboard.wait()
                 except KeyboardInterrupt:
                     pass
             finally:
-                if dashboard.poll() is None:
+                if dashboard is not None and dashboard.poll() is None:
                     dashboard.terminate()
                     dashboard.wait(timeout=5)
                 server.shutdown()

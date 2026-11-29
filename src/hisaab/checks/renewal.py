@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from datetime import date
-from decimal import Decimal, InvalidOperation, ROUND_DOWN
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 import re
 
 from ..models import Citation, Proposal
@@ -63,14 +63,17 @@ def health_switch_proposal(document, ledger_document, ledger):
     ledger_quote = next((line for line in ledger_document.text.splitlines() if line.startswith("policy:") and str(contract["payee"]).casefold() in line.casefold()), None)
     past_quote = next((line for line in ledger_document.text.splitlines() if line.startswith("past bill:") and str(contract["payee"]).casefold() in line.casefold() and f"{previous:.2f}" in line), None)
     if not ledger_quote or not past_quote: return None
-    def pct(value): return ((value - previous) * 100 / previous).quantize(Decimal("0.1"), rounding=ROUND_DOWN)
+    def pct(value): return ((value - previous) * 100 / previous).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
+    def percent(value):
+        rounded = abs(pct(value))
+        return str(int(rounded)) if rounded == rounded.to_integral() else str(rounded)
     def money(value): return f"{value:.2f}"
     quotes = {"policy": policy_line, "current_plan": current[0][4], "new_plan": alternative[4], "cover": cover_line, "new_premium": alternative[4], "effective_date": date_line, "base_premium": base_line, "total_premium": total_line, "ledger_policy": ledger_quote, "previous_premium": past_quote}
     if gst_line: quotes["gst"] = gst_line
     data = {"payee": contract["payee"], "policy": policy, "current_plan": current[0][0], "plan": alternative[0], "cover": money(cover), "new_premium": money(alternative[3]), "effective_date": date_value, "previous_premium": money(previous), "base_premium": money(base), "total_premium": money(total), "savings": money(previous - alternative[3]), "quotes": quotes}
     gst_detail = f", including {gst_line} under dispute," if gst_line else ""
-    reason = (f"Last year INR {money(previous)}; base INR {money(base)} is {abs(pct(base))}% {'lower' if base < previous else 'higher'} "
-              f"(one decimal truncated; approximately {(abs((base-previous)*100/previous)):.4f}%); total INR {money(total)}{gst_detail} is {abs(pct(total))}% {'higher' if total > previous else 'lower'} "
-              f"(one decimal truncated). Same-cover {alternative[0]} is INR {money(alternative[3])}, saving INR {money(previous-alternative[3])} against last year; approval required.")
+    reason = (f"Last year INR {money(previous)}; base INR {money(base)} is about {percent(base)}% {'lower' if base < previous else 'higher'}; "
+              f"total INR {money(total)}{gst_detail} is about {percent(total)}% {'higher' if total > previous else 'lower'}. "
+              f"Same-cover {alternative[0]} is INR {money(alternative[3])}, saving INR {money(previous-alternative[3])} against last year; approval required.")
     citations = tuple(Citation(document.doc_id, quote) for quote in dict.fromkeys(value for key, value in quotes.items() if key not in {"ledger_policy", "previous_premium"})) + (Citation("ledger", ledger_quote), Citation("ledger", past_quote))
     return Proposal("prepare_plan_switch", document.doc_id, data, citations, reason)

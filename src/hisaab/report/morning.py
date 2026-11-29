@@ -23,7 +23,15 @@ def write_report(directory: Path, run_id: str, decisions: Iterable[Decision], st
         match = re.search(r"\bapproval id ([a-f0-9]{20})\b", decision.reason)
         if decision.status == "awaiting_owner_approval" and match:
             item_id = match.group(1)
-            waiting.append(f"- {decision.proposal.action} `{decision.proposal.target}`: approve with `hisaab approve {item_id}`; reject with `hisaab reject {item_id}`.")
+            data = decision.proposal.data
+            if decision.proposal.action == "prepare_plan_switch" and data.get("plan") and data.get("cover") and data.get("new_premium"):
+                savings = data.get("savings") or data.get("savings_against_last_year")
+                saved = f": saves INR {savings} against last year" if savings else ""
+                waiting.append(f"- Switch {data.get('payee', 'the policy')} to {data['plan']} (same INR {data['cover']} cover) at INR {data['new_premium']}{saved}. Approve: `hisaab approve {item_id}` · Reject: `hisaab reject {item_id}`")
+            elif decision.proposal.action == "queue_payment" and data.get("amount"):
+                waiting.append(f"- Review payment to {data.get('payee', 'the supplier')} for {data.get('currency', 'INR')} {data['amount']}. Approve: `hisaab approve {item_id}` · Reject: `hisaab reject {item_id}`")
+            else:
+                waiting.append(f"- Review {decision.proposal.action} for `{decision.proposal.target}`. Approve: `hisaab approve {item_id}` · Reject: `hisaab reject {item_id}`")
     lines = [
         "# Hisaab morning report",
         "",
@@ -37,7 +45,7 @@ def write_report(directory: Path, run_id: str, decisions: Iterable[Decision], st
         f"- Mode: `{mode}`",
         f"- Stop reason: {stop_reason}",
         f"- Token use: {tokens}",
-        f"- Estimated cost: {'unknown' if cost is None else f'${cost:.4f}'}",
+        "- Cost: INR 0 (Groq free plan)" if cost is None or cost == 0 else f"- Cost: INR {cost:.2f}",
         f"- model proposals: {model_accepted} accepted, {model_blocked} blocked by the gate",
         f"- model acceptance rate: {rate}",
         f"- model/rules agreement: {agreement_rate}",
