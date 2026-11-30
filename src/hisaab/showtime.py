@@ -18,6 +18,19 @@ from .dashboard import DashboardServer
 from .sandbox.server import SandboxServer
 
 
+def _watch_environment(root: Path, sandbox_port: int) -> dict[str, str]:
+    load_dotenv(root)
+    env = dict(os.environ)
+    env["HISAAB_LLM"] = env.get("HISAAB_LLM", "replay")
+    if env["HISAAB_LLM"].lower() == "groq" and not env.get("GROQ_API_KEY"):
+        env["HISAAB_LLM"] = "replay"
+        print("Groq key not configured; using offline replay.", flush=True)
+    env["HISAAB_SANDBOX_PORT"] = str(sandbox_port)
+    env["HISAAB_OFFICIAL_OFFLINE"] = "1" if env["HISAAB_LLM"] == "replay" else env.get("HISAAB_OFFICIAL_OFFLINE", "0")
+    env["PYTHONUNBUFFERED"] = "1"
+    return env
+
+
 def showtime(root: Path, *, delivery_interval: float = 4, cooling: float = 20, dashboard_port: int = 8765, sandbox_port: int = 8766, keep_open: bool = True) -> tuple[Path | None, Path | None]:
     root = root.resolve()
     source = root / "fixtures/household/inbox"
@@ -67,15 +80,7 @@ def showtime(root: Path, *, delivery_interval: float = 4, cooling: float = 20, d
     threads = [threading.Thread(target=obj.serve_forever, kwargs={"poll_interval": .05}, daemon=True) for obj in (dashboard, server)]
     for thread in threads: thread.start()
     print(f"dashboard: http://127.0.0.1:{dashboard.server_port}", flush=True)
-    load_dotenv(root)
-    env = dict(os.environ)
-    env["HISAAB_LLM"] = env.get("HISAAB_LLM", "replay")
-    if env["HISAAB_LLM"].lower() == "groq" and not env.get("GROQ_API_KEY"):
-        env["HISAAB_LLM"] = "replay"
-        print("Groq key not configured; using offline replay.", flush=True)
-    env["HISAAB_SANDBOX_PORT"] = str(server.server_port)
-    env["HISAAB_OFFICIAL_OFFLINE"] = "1" if env["HISAAB_LLM"] == "replay" else env.get("HISAAB_OFFICIAL_OFFLINE", "0")
-    env["PYTHONUNBUFFERED"] = "1"
+    env = _watch_environment(root, server.server_port)
     watcher = subprocess.Popen([sys.executable, "-m", "hisaab", "watch", "--root", str(root), "--inbox", str(inbox), "--interval", ".2", "--stop-after", str(len(files))], env=env)
     report = trace = None
     try:

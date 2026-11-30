@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-11-30 03:11 UTC",
+  "generated_at": "2026-11-30 03:13 UTC",
   "repo_url": "https://github.com/kushagragupta2005/hisaab-agent",
   "video_url": "",
   "setup_minutes": 2.0,
-  "tests": 143,
+  "tests": 144,
   "payment_checks": 10,
   "kill": {
     "ms": 131.4,
@@ -172,5 +172,5 @@
       "value": "20/20"
     }
   ],
-  "numbers_note": "Generated from the committed eval, Trap Pack results, tests and kill-switch runs (2026-11-30 03:11 UTC)."
+  "numbers_note": "Generated from the committed eval, Trap Pack results, tests and kill-switch runs (2026-11-30 03:13 UTC)."
 }

@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import patch
 
 from hisaab.audit import verify_log
-from hisaab.showtime import showtime
+from hisaab.showtime import showtime, _watch_environment
 from hisaab.why import explain
 from hisaab.dashboard_snapshot import build_snapshot
 
@@ -17,6 +17,15 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class ShowtimeTests(unittest.TestCase):
+    def test_live_mode_loads_key_from_dotenv_before_selecting_mode(self):
+        with tempfile.TemporaryDirectory() as folder, patch.dict(os.environ, {"HISAAB_LLM": "groq"}, clear=True):
+            root = Path(folder)
+            (root / ".env").write_text("GROQ_API_KEY=fictional-test-key\n")
+            env = _watch_environment(root, 9876)
+            self.assertEqual(env["HISAAB_LLM"], "groq")
+            self.assertEqual(env["GROQ_API_KEY"], "fictional-test-key")
+            self.assertEqual(env["HISAAB_SANDBOX_PORT"], "9876")
+
     def test_replay_delivery_produces_verified_evidence_and_fake_actions(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
