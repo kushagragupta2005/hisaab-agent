@@ -10,7 +10,7 @@
 
 An overnight AI clerk for Indian household bills. Hisaab reads the bills, renewals, bank exports and call notes that land in your inbox, checks every number in code, pays **fake money** only inside the mandates you set, disputes what is wrong, and leaves you one decision for the morning. Untrusted input can only make it stop; only your own ledger can make it pay.
 
-**[🌐 Website](https://kushagragupta2005.github.io/hisaab-agent/)** · **🎬 Demo video** _(added on submission day)_ · **[🏁 Agentware 2026](https://agentwarehack.com)**, Life Admin track
+**[🌐 Website](https://kushagragupta2005.github.io/hisaab-agent/)** · **[🎬 Demo video](https://youtu.be/igbRLYkYsi0)** · **[🏁 Agentware 2026](https://agentwarehack.com)**, Life Admin track
 
 ## 🌟 Features
 
