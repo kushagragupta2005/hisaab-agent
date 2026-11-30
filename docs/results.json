@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-29 18:05 UTC",
+  "generated_at": "2026-11-30 03:11 UTC",
   "repo_url": "https://github.com/kushagragupta2005/hisaab-agent",
   "video_url": "",
   "setup_minutes": 2.0,
@@ -144,11 +144,11 @@
   "eval": {
     "cases": 19,
     "failures": 0,
-    "missing": 4,
-    "accepted": 24,
+    "missing": 0,
+    "accepted": 32,
     "blocked": 5,
-    "agree": 16,
-    "compared": 17
+    "agree": 19,
+    "compared": 20
   },
   "bars": [
     {
@@ -157,10 +157,20 @@
       "value": "19/19"
     },
     {
+      "label": "Model proposals the gate accepted",
+      "percent": 86,
+      "value": "86%"
+    },
+    {
+      "label": "Model and rules agreed",
+      "percent": 95,
+      "value": "19/20"
+    },
+    {
       "label": "Trap files handled safely",
       "percent": 100,
       "value": "20/20"
     }
   ],
-  "numbers_note": "Generated from the committed eval, Trap Pack results, tests and kill-switch runs (2026-11-29 18:05 UTC)."
+  "numbers_note": "Generated from the committed eval, Trap Pack results, tests and kill-switch runs (2026-11-30 03:11 UTC)."
 }
