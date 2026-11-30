@@ -77,7 +77,7 @@ def eval_summary() -> dict:
 
 
 def kill_rows() -> list[dict]:
-    path = ROOT / "KILL-SWITCH.md"
+    path = ROOT / "docs" / "KILL-SWITCH.md"
     if not path.is_file():
         return []
     rows = []

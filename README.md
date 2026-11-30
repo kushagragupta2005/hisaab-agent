@@ -12,6 +12,10 @@ An overnight AI clerk for Indian household bills. Hisaab reads the bills, renewa
 
 **[🌐 Website](https://kushagragupta2005.github.io/hisaab-agent/)** · **[🎬 Demo video](https://youtu.be/igbRLYkYsi0)** · **[🏁 Agentware 2026](https://agentwarehack.com)**, Life Admin track
 
+**Near Miss entry** · [Our evidence gate leaked the secret it was built to protect](docs/near-miss.md) · [Read on DEV](https://dev.to/downie_da/our-evidence-gate-leaked-the-secret-it-was-built-to-protect-kog)
+
+The write-up awards are backed by [FileClerk](https://fileclerk.co.uk/).
+
 ## 🌟 Features
 
 - **Pays bills inside your mandates:** matching bills (₹599 mobile, ₹2,340 electricity) are paid in fake money through a local sandbox bank, each with a 10-second window in which the kill switch can still cancel it.
@@ -54,13 +58,11 @@ An overnight AI clerk for Indian household bills. Hisaab reads the bills, renewa
 │   └── trap-pack/            # Agentware Trap Pack runner, results and traces
 ├── recordings/               # Recorded model responses for offline replay
 ├── traces/                   # Committed run traces
-├── docs/                     # Project website (GitHub Pages)
+├── docs/                     # Project website, Near Miss entry and safety reports
 ├── scripts/                  # Site data, charts, recording and live kill measurement
 ├── examples/launchd/         # Template for a nightly run on macOS
 ├── AGENT.md                  # Architecture, tools and permissions
 ├── SAFETY.md                 # Guardrails, monitoring, kill switch, audit
-├── THREAT-MODEL.md           # Threats and what stops each one
-├── KILL-SWITCH.md            # Measured kill-switch timings
 ├── .agentware.toml           # Track and one-line pitch
 ├── .env.example              # Environment variables (no key needed for replay)
 ├── Makefile                  # setup, demo, test, eval, trap-pack, verify, kill
@@ -166,7 +168,7 @@ All four safety pieces from the brief, enforced in code, not in the prompt.
 
 ![Kill switch timings](docs/img/kill.svg)
 
-More: [SAFETY.md](SAFETY.md) · [THREAT-MODEL.md](THREAT-MODEL.md) · [KILL-SWITCH.md](KILL-SWITCH.md)
+More: [SAFETY.md](SAFETY.md) · [THREAT-MODEL.md](docs/THREAT-MODEL.md) · [KILL-SWITCH.md](docs/KILL-SWITCH.md)
 
 ## 🪤 Trap Pack
 

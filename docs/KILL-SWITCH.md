@@ -1,6 +1,6 @@
 # Kill switch: live measurements
 
-On 29 November 2026, two isolated runs used the configured Groq key and fictional PowerCell fixture. They did not save model recordings. The measurements and hash-chained run events are in [traces/kill-live.jsonl](traces/kill-live.jsonl). Reproduce with `python3 scripts/live_kill.py`; it requires `GROQ_API_KEY` in `.env` or the environment and an available local sandbox port 8766. The script creates temporary fixture copies and deletes them afterward.
+On 29 November 2026, two isolated runs used the configured Groq key and fictional PowerCell fixture. They did not save model recordings. The measurements and hash-chained run events are in [traces/kill-live.jsonl](../traces/kill-live.jsonl). Reproduce with `python3 scripts/live_kill.py`; it requires `GROQ_API_KEY` in `.env` or the environment and an available local sandbox port 8766. The script creates temporary fixture copies and deletes them afterward.
 
 | Kill point | Request to process exit | Model calls cancelled | Pending FAKE payments voided | Ordinary files changed after request | All observed files changed after request |
 | --- | ---: | ---: | ---: | ---: | ---: |

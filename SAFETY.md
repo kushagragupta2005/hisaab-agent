@@ -26,7 +26,7 @@ Hisaab never touches real money. It pays fake money in a local sandbox, only ins
 
 One action stops everything: the dashboard's KILL button, `hisaab kill`, Ctrl-C, SIGTERM or creating `.hisaab-kill`. All of them set the same flag ([kill.py](src/hisaab/kill.py)). The running process stops issuing actions, terminates the in-flight model call, voids every pending fake payment before it settles, stops watch mode, and writes a kill report.
 
-| Measured with live Groq ([KILL-SWITCH.md](KILL-SWITCH.md)) | Kill to stopped | Model calls cancelled | Pending payments voided |
+| Measured with live Groq ([KILL-SWITCH.md](docs/KILL-SWITCH.md)) | Kill to stopped | Model calls cancelled | Pending payments voided |
 | --- | ---: | ---: | ---: |
 | During a model request | 76.2 ms | 1 | 0 |
 | During a payment's cooling window | 131.4 ms | 0 | 1 |
