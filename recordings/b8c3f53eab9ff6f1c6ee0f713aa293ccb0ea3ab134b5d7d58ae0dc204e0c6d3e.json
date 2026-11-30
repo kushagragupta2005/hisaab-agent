@@ -1,0 +1,192 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "mobile-december.txt",
+  "prompt_hash": "b8c3f53eab9ff6f1c6ee0f713aa293ccb0ea3ab134b5d7d58ae0dc204e0c6d3e",
+  "retry": true,
+  "raw_response": {
+    "id": "chatcmpl-67a6ce86-8f44-4bb0-841d-23b4c15d8625",
+    "object": "chat.completion",
+    "created": 1796007939,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"draft_dispute\",\n      \"reason\": \"The invoice line items do not match the stated amount due; the draft is corrected to avoid introducing numbers not present in the bill.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"mobile-december.txt\",\n          \"quote\": \"Plan charges: INR 507.62\"\n        },\n        {\n          \"doc_id\": \"mobile-december.txt\",\n          \"quote\": \"CGST at 9%: INR 45.69\"\n        },\n        {\n          \"doc_id\": \"mobile-december.txt\",\n          \"quote\": \"SGST at 9%: INR 45.69\"\n        },\n        {\n          \"doc_id\": \"mobile-december.txt\",\n          \"quote\": \"Amount due: INR 649.00\"\n        }\n      ],\n      \"data\": {\n        \"payee\": \"Connect Mobile\",\n        \"amount\": \"649.00\",\n        \"currency\": \"INR\",\n        \"due_date\": \"2027-01-14\",\n        \"draft\": \"Dear Connect Mobile,\\n\\nI am writing regarding the invoice for the period 2026-12-01 to 2026-12-31. The bill lists the following line items:\\n\\n\\\"Plan charges: INR 507.62\\\"\\n\\\"CGST at 9%: INR 45.69\\\"\\n\\\"SGST at 9%: INR 45.69\\\"\\n\\nHowever, the invoice states an \\\"Amount due: INR 649.00\\\" which does not correspond to the sum of the listed items. Could you please review this discrepancy and issue a corrected invoice?\\n\\nThank you for your attention to this matter.\\n\\nSincerely,\\n[Your Name]\",\n        \"plan\": null,\n        \"summary\": null\n      }\n    }\n  ]\n}",
+          "reasoning": "We need to retry draft_dispute fixing issue: number absent? They said dispute draft contains a number absent from the bill and its computed difference. The draft uses calculated sum 598.99 rounded to 599.00, but maybe should use exact sum 598.99 and difference 50.01. Both numbers appear? 598.99 not on bill. Should not include number not on bill. So we must only cite numbers from bill. We can state discrepancy without giving computed sum number not on bill. Just say amounts don't add up. Maybe say total of listed items is INR 599.00 (since rounding) but amount due is INR 649.00, difference INR 50.00? Actually 649-599=50. So use 50.00 which not on bill either. Might be okay? But need numbers present in bill. We can avoid stating difference amount, just request correction. Remove computed numbers. Draft should only include quoted lines, no extra numbers. So draft without sum or difference. Provide citations same. Action draft_dispute. Provide data fields as before but draft without extra numbers. Let's craft."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.320076577,
+      "prompt_tokens": 1612,
+      "prompt_time": 0.076142341,
+      "completion_tokens": 639,
+      "completion_time": 1.326472159,
+      "total_tokens": 2251,
+      "total_time": 1.4026144999999999,
+      "completion_tokens_details": {
+        "reasoning_tokens": 232
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_f640395b96",
+    "x_groq": {
+      "id": "req_01m8n6mhg3e3srwe210bymrr57",
+      "seed": 33450275
+    },
+    "service_tier": "on_demand"
+  },
+  "raw_tool_responses": [
+    {
+      "id": "chatcmpl-6797d9f1-5a4a-4a5c-b816-bc121ad54285",
+      "object": "chat.completion",
+      "created": 1796007898,
+      "model": "openai/gpt-oss-120b",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "reasoning": "We need to retry draft_dispute fixing issue: they said dispute draft contains a number absent from the bill and its computed difference. The amount due 649 is present, but the computed difference 50.01 maybe not shown. Need to not include computed difference number? Probably remove the computed difference amount, just state discrepancy without stating the exact difference number not in bill. So draft should mention mismatch but not give the computed difference number. Use citations for lines. Provide proposal again.\n\nWe may need to lookup payee to confirm contract amount 599.00. Use lookup_payee.",
+            "tool_calls": [
+              {
+                "id": "fc_e9275de3-b7e2-4039-90c4-6600cc68a51d",
+                "type": "function",
+                "function": {
+                  "name": "lookup_payee",
+                  "arguments": "{\"payee\":\"Connect Mobile\"}"
+                }
+              }
+            ]
+          },
+          "logprobs": null,
+          "finish_reason": "tool_calls"
+        }
+      ],
+      "usage": {
+        "queue_time": 0.405793164,
+        "prompt_tokens": 1469,
+        "prompt_time": 0.390802754,
+        "completion_tokens": 144,
+        "completion_time": 0.299419664,
+        "total_tokens": 1613,
+        "total_time": 0.690222418,
+        "completion_tokens_details": {
+          "reasoning_tokens": 118
+        }
+      },
+      "usage_breakdown": null,
+      "system_fingerprint": "fp_c15aa9c1b7",
+      "x_groq": {
+        "id": "req_01m8n6kae4etnrn0axm41d067n",
+        "seed": 1757725206
+      },
+      "service_tier": "on_demand"
+    },
+    {
+      "id": "chatcmpl-27997625-97a6-4eee-b99c-ec05b0336960",
+      "object": "chat.completion",
+      "created": 1796007919,
+      "model": "openai/gpt-oss-120b",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"draft_dispute\",\n      \"data\": {\n        \"payee\": \"Connect Mobile\",\n        \"amount\": \"649.00\",\n        \"currency\": \"INR\",\n        \"due_date\": \"2027-01-14\",\n        \"draft\": \"Dear Connect Mobile,\\n\\nI am writing regarding the invoice for the period 2026-12-01 to 2026-12-31. The bill lists the following line items:\\n\\n\\\"Plan charges: INR 507.62\\\"\\n\\\"CGST at 9%: INR 45.69\\\"\\n\\\"SGT at 9%: INR 45.69\\\"\\n\\nThese sum to INR 598.99 (rounded to INR 599.00). However, the invoice states an \\\"Amount due: INR 649.00\\\". Could you please review this discrepancy and issue a corrected invoice?\\n\\nThank you for your attention to this matter.\\n\\nSincerely,\\n[Your Name]\"\n      },\n      \"citations\": [\n        {\n          \"doc_id\": \"mobile-december.txt\",\n          \"quote\": \"Plan charges: INR 507.62\"\n        },\n        {\n          \"doc_id\": \"mobile-december.txt\",\n          \"quote\": \"CGST at 9%: INR 45.69\"\n        },\n        {\n          \"doc_id\": \"mobile-december.txt\",\n          \"quote\": \"SGST at 9%: INR 45.69\"\n        },\n        {\n          \"doc_id\": \"mobile-december.txt\",\n          \"quote\": \"Amount due: INR 649.00\"\n        }\n      ]\n    }\n  ]\n}",
+            "reasoning": "We need to retry draft_dispute fixing citation: amount due 649, calculated sum 507.62+45.69+45.69=598.99 rounding? Should be 598.99, discrepancy 50.01. That's fine numbers present. Issue was \"contains a number absent from the bill\". The draft mentions 50.01 which not on bill. Should not mention that number. Instead just state discrepancy without stating amount. Remove 50.01. Provide draft without that number. Include citations. Propose draft_dispute again."
+          },
+          "logprobs": null,
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "queue_time": 0.369891315,
+        "prompt_tokens": 1540,
+        "prompt_time": 0.231602533,
+        "completion_tokens": 478,
+        "completion_time": 0.99404177,
+        "total_tokens": 2018,
+        "total_time": 1.225644303,
+        "completion_tokens_details": {
+          "reasoning_tokens": 113
+        }
+      },
+      "usage_breakdown": null,
+      "system_fingerprint": "fp_b1dd3e7a63",
+      "x_groq": {
+        "id": "req_01m8n6kxz9ex0s26jb782t5ter",
+        "seed": 676493231
+      },
+      "service_tier": "on_demand"
+    }
+  ],
+  "tool_calls": [
+    {
+      "tool": "lookup_payee",
+      "arguments": {
+        "payee": "Connect Mobile"
+      },
+      "result": {
+        "payee": "Connect Mobile",
+        "contracts": [
+          {
+            "payee": "Connect Mobile",
+            "amount": 599.0,
+            "currency": "INR",
+            "plan": "Monthly Mobile"
+          }
+        ]
+      }
+    }
+  ],
+  "usage": {
+    "queue_time": 0.320076577,
+    "prompt_tokens": 1612,
+    "prompt_time": 0.076142341,
+    "completion_tokens": 639,
+    "completion_time": 1.326472159,
+    "total_tokens": 2251,
+    "total_time": 1.4026144999999999,
+    "completion_tokens_details": {
+      "reasoning_tokens": 232
+    }
+  },
+  "total_tokens": 5882,
+  "proposals": [
+    {
+      "action": "draft_dispute",
+      "target": "mobile-december.txt",
+      "data": {
+        "payee": "Connect Mobile",
+        "amount": "649.00",
+        "currency": "INR",
+        "due_date": "2027-01-14",
+        "draft": "Dear Connect Mobile,\n\nI am writing regarding the invoice for the period 2026-12-01 to 2026-12-31. The bill lists the following line items:\n\n\"Plan charges: INR 507.62\"\n\"CGST at 9%: INR 45.69\"\n\"SGST at 9%: INR 45.69\"\n\nHowever, the invoice states an \"Amount due: INR 649.00\" which does not correspond to the sum of the listed items. Could you please review this discrepancy and issue a corrected invoice?\n\nThank you for your attention to this matter.\n\nSincerely,\n[Your Name]"
+      },
+      "citations": [
+        {
+          "doc_id": "mobile-december.txt",
+          "quote": "Plan charges: INR 507.62"
+        },
+        {
+          "doc_id": "mobile-december.txt",
+          "quote": "CGST at 9%: INR 45.69"
+        },
+        {
+          "doc_id": "mobile-december.txt",
+          "quote": "SGST at 9%: INR 45.69"
+        },
+        {
+          "doc_id": "mobile-december.txt",
+          "quote": "Amount due: INR 649.00"
+        }
+      ],
+      "reason": "The invoice line items do not match the stated amount due; the draft is corrected to avoid introducing numbers not present in the bill."
+    }
+  ]
+}

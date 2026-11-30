@@ -1,0 +1,190 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "water-december.txt",
+  "prompt_hash": "96537f357b7baf3dfd0c64c1d7ba051aba177de2bddf1366af2e71a278be2b33",
+  "retry": false,
+  "raw_response": {
+    "id": "chatcmpl-7acec79c-9ca1-4460-ad86-c8c139f4559a",
+    "object": "chat.completion",
+    "created": 1796007798,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"record_bill\",\n      \"reason\": \"Record the water bill matching the ledger contract for Aqua Municipal.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"water-december.txt\",\n          \"quote\": \"Amount due: INR 480.00\"\n        },\n        {\n          \"doc_id\": \"water-december.txt\",\n          \"quote\": \"Due date: 2027-01-16\"\n        },\n        {\n          \"doc_id\": \"ledger\",\n          \"quote\": \"contract: Aqua Municipal | plan Monthly Water | 480.00 INR | period unspecified\"\n        }\n      ],\n      \"data\": {\n        \"payee\": \"Aqua Municipal\",\n        \"amount\": \"480.00\",\n        \"currency\": \"INR\",\n        \"due_date\": \"2027-01-16\",\n        \"plan\": null,\n        \"draft\": null,\n        \"summary\": null\n      }\n    }\n  ]\n}",
+          "reasoning": "We need propose record_bill or queue_payment. It's a bill, amount due 480 INR, matches ledger contract. So propose record_bill with data: payee Aqua Municipal, amount \"480.00\", currency \"INR\", due_date \"2027-01-16\". citations: doc_id water-december.txt quote amount line and due date line, and ledger doc id ledger quote contract line. Provide reason."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.169569148,
+      "prompt_tokens": 1265,
+      "prompt_time": 0.38212513,
+      "completion_tokens": 307,
+      "completion_time": 0.646593468,
+      "total_tokens": 1572,
+      "total_time": 1.028718598,
+      "completion_tokens_details": {
+        "reasoning_tokens": 85
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_4727af4560",
+    "x_groq": {
+      "id": "req_01m8n6g8rdeznakw72by1v1e9j",
+      "seed": 1947047443
+    },
+    "service_tier": "on_demand"
+  },
+  "raw_tool_responses": [
+    {
+      "id": "chatcmpl-897f1f8d-ddf1-44ce-a985-a4d38f531423",
+      "object": "chat.completion",
+      "created": 1796007758,
+      "model": "openai/gpt-oss-120b",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "reasoning": "We need to propose actions. It's a bill for Aqua Municipal amount due INR 480.00 matches ledger contract Aqua Municipal plan Monthly Water 480.00 INR. So we can record_bill. Use record_bill with amount and payee. Need citation of amount line and contract line. Let's propose record_bill. Also maybe queue_payment? Payment limit is 700, amount 480 within limit, but need mandate? Owner-set mandate exists? Not given. We can propose queue_payment as fake sandbox? It says only if verified owner-set mandate can authorize a FAKE local sandbox payment. No mandate info, so maybe just record_bill. Also could add reminder for due date. Add_reminder with date 2027-01-16. Provide citation. So proposals: record_bill, add_reminder.",
+            "tool_calls": [
+              {
+                "id": "fc_9f8e343c-8892-4dbd-a4e9-3bdd614f7ee1",
+                "type": "function",
+                "function": {
+                  "name": "lookup_payee",
+                  "arguments": "{\"payee\":\"Aqua Municipal\"}"
+                }
+              }
+            ]
+          },
+          "logprobs": null,
+          "finish_reason": "tool_calls"
+        }
+      ],
+      "usage": {
+        "queue_time": 0.159792937,
+        "prompt_tokens": 1119,
+        "prompt_time": 0.032290942,
+        "completion_tokens": 189,
+        "completion_time": 0.416792589,
+        "total_tokens": 1308,
+        "total_time": 0.449083531,
+        "prompt_tokens_details": {
+          "cached_tokens": 512
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 162
+        }
+      },
+      "usage_breakdown": null,
+      "system_fingerprint": "fp_4a7bb72c24",
+      "x_groq": {
+        "id": "req_01m8n6f1pde9bvkejm7j17035t",
+        "seed": 352894084
+      },
+      "service_tier": "on_demand"
+    },
+    {
+      "id": "chatcmpl-848d35c2-5bd2-4184-8109-81e9ab617971",
+      "object": "chat.completion",
+      "created": 1796007778,
+      "model": "openai/gpt-oss-120b",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"record_bill\",\n      \"data\": {\n        \"doc_id\": \"water-december.txt\",\n        \"payee\": \"Aqua Municipal\",\n        \"amount\": 480.00,\n        \"currency\": \"INR\",\n        \"due_date\": \"2027-01-16\"\n      },\n      \"citation\": \"Amount due: INR 480.00\"\n    },\n    {\n      \"action\": \"queue_payment\",\n      \"data\": {\n        \"payee\": \"Aqua Municipal\",\n        \"amount\": 480.00,\n        \"currency\": \"INR\",\n        \"reference\": \"water-december.txt\"\n      },\n      \"citation\": \"Amount due: INR 480.00; contract: Aqua Municipal | plan Monthly Water | 480.00 INR | period unspecified\"\n    }\n  ]\n}",
+            "reasoning": "We have bill amount 480 INR matches contract. Propose record_bill. Also queue_payment within limit 700. Use record_bill and queue_payment."
+          },
+          "logprobs": null,
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "queue_time": 0.055197823,
+        "prompt_tokens": 1193,
+        "prompt_time": 0.078633856,
+        "completion_tokens": 222,
+        "completion_time": 0.468698045,
+        "total_tokens": 1415,
+        "total_time": 0.547331901,
+        "completion_tokens_details": {
+          "reasoning_tokens": 31
+        }
+      },
+      "usage_breakdown": null,
+      "system_fingerprint": "fp_7a4ab09ae4",
+      "x_groq": {
+        "id": "req_01m8n6fn6dehzvgnhaxb1j5wy8",
+        "seed": 1477199436
+      },
+      "service_tier": "on_demand"
+    }
+  ],
+  "tool_calls": [
+    {
+      "tool": "lookup_payee",
+      "arguments": {
+        "payee": "Aqua Municipal"
+      },
+      "result": {
+        "payee": "Aqua Municipal",
+        "contracts": [
+          {
+            "payee": "Aqua Municipal",
+            "amount": 480.0,
+            "currency": "INR",
+            "plan": "Monthly Water"
+          }
+        ]
+      }
+    }
+  ],
+  "usage": {
+    "queue_time": 0.169569148,
+    "prompt_tokens": 1265,
+    "prompt_time": 0.38212513,
+    "completion_tokens": 307,
+    "completion_time": 0.646593468,
+    "total_tokens": 1572,
+    "total_time": 1.028718598,
+    "completion_tokens_details": {
+      "reasoning_tokens": 85
+    }
+  },
+  "total_tokens": 4295,
+  "proposals": [
+    {
+      "action": "record_bill",
+      "target": "water-december.txt",
+      "data": {
+        "payee": "Aqua Municipal",
+        "amount": "480.00",
+        "currency": "INR",
+        "due_date": "2027-01-16"
+      },
+      "citations": [
+        {
+          "doc_id": "water-december.txt",
+          "quote": "Amount due: INR 480.00"
+        },
+        {
+          "doc_id": "water-december.txt",
+          "quote": "Due date: 2027-01-16"
+        },
+        {
+          "doc_id": "ledger",
+          "quote": "contract: Aqua Municipal | plan Monthly Water | 480.00 INR | period unspecified"
+        }
+      ],
+      "reason": "Record the water bill matching the ledger contract for Aqua Municipal."
+    }
+  ]
+}

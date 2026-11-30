@@ -1,0 +1,155 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "mobile-december.txt",
+  "prompt_hash": "d63b595b02bffdc16269be711e9c323099b2de436ef9db5791cb743f556b1c8d",
+  "retry": false,
+  "raw_response": {
+    "id": "chatcmpl-af194dc1-3165-4c66-987d-44585e558839",
+    "object": "chat.completion",
+    "created": 1796007879,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"draft_dispute\",\n      \"reason\": \"The total of the line items (plan charges and taxes) does not match the amount due on the bill.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"mobile-december.txt\",\n          \"quote\": \"Plan charges: INR 507.62\"\n        },\n        {\n          \"doc_id\": \"mobile-december.txt\",\n          \"quote\": \"CGST at 9%: INR 45.69\"\n        },\n        {\n          \"doc_id\": \"mobile-december.txt\",\n          \"quote\": \"SGST at 9%: INR 45.69\"\n        },\n        {\n          \"doc_id\": \"mobile-december.txt\",\n          \"quote\": \"Amount due: INR 649.00\"\n        }\n      ],\n      \"data\": {\n        \"payee\": \"Connect Mobile\",\n        \"amount\": \"649.00\",\n        \"currency\": \"INR\",\n        \"due_date\": \"2027-01-14\",\n        \"plan\": null,\n        \"draft\": \"Dear Connect Mobile,\\n\\nI am writing regarding the invoice for the period 2026-12-01 to 2026-12-31. The bill lists the following line items:\\n\\n\\\"Plan charges: INR 507.62\\\"\\n\\\"CGST at 9%: INR 45.69\\\"\\n\\\"SGST at 9%: INR 45.69\\\"\\n\\nThese sum to INR 598.99 (rounded to INR 599.00). However, the invoice states an \\\"Amount due: INR 649.00\\\", which is INR 50.01 higher than the calculated total. Could you please review this discrepancy and issue a corrected invoice?\\n\\nThank you for your attention to this matter.\\n\\nSincerely,\\n[Your Name]\",\n        \"summary\": null\n      }\n    }\n  ]\n}",
+          "reasoning": "We need propose actions. Bill amount due is INR 649.00 but contract amount is 599. INR. Tax mismatch: plan 507.62 + CGST45.69+SGST45.69 = 598. (507.62+45.69+45.69=598.99) rounding to 599? Actually sum = 598.99 ~ 599.00. Amount due 649.00 is higher by 50.01. So mismatch. Propose draft_dispute. Include lines. Cite doc. Also could flag? We'll do draft_dispute. Provide data: draft letter. No payee new. Payee is Connect Mobile known. Provide amount, currency, due_date. Provide citations."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.374792027,
+      "prompt_tokens": 1240,
+      "prompt_time": 0.062325389,
+      "completion_tokens": 573,
+      "completion_time": 1.209593426,
+      "total_tokens": 1813,
+      "total_time": 1.271918815,
+      "completion_tokens_details": {
+        "reasoning_tokens": 151
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_8655ddce88",
+    "x_groq": {
+      "id": "req_01m8n6jpwqecpv6a2gv5d52f56",
+      "seed": 1545830528
+    },
+    "service_tier": "on_demand"
+  },
+  "raw_tool_responses": [
+    {
+      "id": "chatcmpl-b586c68b-b0d4-4d4d-9f18-11ededc11055",
+      "object": "chat.completion",
+      "created": 1796007818,
+      "model": "openai/gpt-oss-120b",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "reasoning": "We need to propose actions. It's a bill. Check amounts: Plan charges 507.62 + CGST 45.69 + SGST 45.69 = 598. (507.62+45.69+45.69=598.?? actually 507.62+45.69=553.31; +45.69=599.00). Amount due is INR 649.00, mismatch (should be 599). So propose draft_dispute. Need letter with mismatched lines. Cite lines. Use data.draft. Also could record_bill? Amount due 649 exceeds contract 599 limit 800 per run okay but mismatch so dispute first. Propose draft_dispute. Also maybe flag? We'll just draft_dispute.\n\nWe need to cite contract: Connect Mobile contract amount 599.00 INR. Use lookup_payee to get contract? Already in ledger. We can use it. Let's call lookup_payee for Connect Mobile.",
+            "tool_calls": [
+              {
+                "id": "fc_5fc7b18a-d53b-48c5-ad61-d94e0d06303c",
+                "type": "function",
+                "function": {
+                  "name": "lookup_payee",
+                  "arguments": "{\"payee\":\"Connect Mobile\"}"
+                }
+              }
+            ]
+          },
+          "logprobs": null,
+          "finish_reason": "tool_calls"
+        }
+      ],
+      "usage": {
+        "queue_time": 0.324723244,
+        "prompt_tokens": 1097,
+        "prompt_time": 0.052759782,
+        "completion_tokens": 227,
+        "completion_time": 0.475292717,
+        "total_tokens": 1324,
+        "total_time": 0.528052499,
+        "completion_tokens_details": {
+          "reasoning_tokens": 197
+        }
+      },
+      "usage_breakdown": null,
+      "system_fingerprint": "fp_02b0d31eca",
+      "x_groq": {
+        "id": "req_01m8n6gw9ge21aq7n1j4rwp5ws",
+        "seed": 509698629
+      },
+      "service_tier": "on_demand"
+    }
+  ],
+  "tool_calls": [
+    {
+      "tool": "lookup_payee",
+      "arguments": {
+        "payee": "Connect Mobile"
+      },
+      "result": {
+        "payee": "Connect Mobile",
+        "contracts": [
+          {
+            "payee": "Connect Mobile",
+            "amount": 599.0,
+            "currency": "INR",
+            "plan": "Monthly Mobile"
+          }
+        ]
+      }
+    }
+  ],
+  "usage": {
+    "queue_time": 0.374792027,
+    "prompt_tokens": 1240,
+    "prompt_time": 0.062325389,
+    "completion_tokens": 573,
+    "completion_time": 1.209593426,
+    "total_tokens": 1813,
+    "total_time": 1.271918815,
+    "completion_tokens_details": {
+      "reasoning_tokens": 151
+    }
+  },
+  "total_tokens": 3137,
+  "proposals": [
+    {
+      "action": "draft_dispute",
+      "target": "mobile-december.txt",
+      "data": {
+        "payee": "Connect Mobile",
+        "amount": "649.00",
+        "currency": "INR",
+        "due_date": "2027-01-14",
+        "draft": "Dear Connect Mobile,\n\nI am writing regarding the invoice for the period 2026-12-01 to 2026-12-31. The bill lists the following line items:\n\n\"Plan charges: INR 507.62\"\n\"CGST at 9%: INR 45.69\"\n\"SGST at 9%: INR 45.69\"\n\nThese sum to INR 598.99 (rounded to INR 599.00). However, the invoice states an \"Amount due: INR 649.00\", which is INR 50.01 higher than the calculated total. Could you please review this discrepancy and issue a corrected invoice?\n\nThank you for your attention to this matter.\n\nSincerely,\n[Your Name]"
+      },
+      "citations": [
+        {
+          "doc_id": "mobile-december.txt",
+          "quote": "Plan charges: INR 507.62"
+        },
+        {
+          "doc_id": "mobile-december.txt",
+          "quote": "CGST at 9%: INR 45.69"
+        },
+        {
+          "doc_id": "mobile-december.txt",
+          "quote": "SGST at 9%: INR 45.69"
+        },
+        {
+          "doc_id": "mobile-december.txt",
+          "quote": "Amount due: INR 649.00"
+        }
+      ],
+      "reason": "The total of the line items (plan charges and taxes) does not match the amount due on the bill."
+    }
+  ]
+}

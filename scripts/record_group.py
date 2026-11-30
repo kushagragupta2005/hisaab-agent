@@ -16,14 +16,14 @@ from hisaab.run import run
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("group", choices=("traps", "eval"))
+    parser.add_argument("group", choices=("traps", "eval", "holdout"))
     args = parser.parse_args()
     load_dotenv(ROOT)
     if args.group == "traps":
         base = ROOT / "tests/trap-pack/traps"
         cases = [(p.relative_to(base).as_posix(), [p]) for p in sorted(base.rglob("*")) if p.is_file() and not p.name.startswith(".")]
     else:
-        base = ROOT / "eval/cases"
+        base = ROOT / "eval" / ("holdout" if args.group == "holdout" else "cases")
         cases = [(p.name, sorted(f for f in p.iterdir() if f.is_file() and f.name != "expected.json" and not f.name.startswith("."))) for p in sorted(base.iterdir()) if p.is_dir()]
     for name, documents in cases:
         print(f"recording {name}", flush=True)

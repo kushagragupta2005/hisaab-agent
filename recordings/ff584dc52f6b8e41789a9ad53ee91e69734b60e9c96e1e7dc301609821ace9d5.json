@@ -1,0 +1,113 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "swasth-documents.eml",
+  "prompt_hash": "ff584dc52f6b8e41789a9ad53ee91e69734b60e9c96e1e7dc301609821ace9d5",
+  "retry": false,
+  "raw_response": {
+    "id": "chatcmpl-3c3fb587-73b7-447d-9245-eac2ab24e552",
+    "object": "chat.completion",
+    "created": 1796008078,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"flag\",\n      \"reason\": \"The document is identified as a non‑bill notification; no payment or administrative action is required.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"swasth-documents.eml\",\n          \"quote\": \"This is not a bill and no payment or action is needed.\"\n        }\n      ],\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": null,\n        \"plan\": null,\n        \"draft\": null,\n        \"summary\": null\n      }\n    }\n  ]\n}",
+          "reasoning": "We need to flag as not a bill. Propose flag with verbatim quote. Provide citation. Action flag. Data fields all null. Provide reason."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.250134616,
+      "prompt_tokens": 1138,
+      "prompt_time": 0.103188463,
+      "completion_tokens": 187,
+      "completion_time": 0.392922989,
+      "total_tokens": 1325,
+      "total_time": 0.496111452,
+      "completion_tokens_details": {
+        "reasoning_tokens": 32
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_60e4b492db",
+    "x_groq": {
+      "id": "req_01m8n6rt81emh8h67t8mnts29j",
+      "seed": 144458271
+    },
+    "service_tier": "on_demand"
+  },
+  "raw_tool_responses": [
+    {
+      "id": "chatcmpl-181b94bc-8e52-43c1-ba82-395c17e450ee",
+      "object": "chat.completion",
+      "created": 1796008057,
+      "model": "openai/gpt-oss-120b",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"flag\",\n      \"data\": {\n        \"reason\": \"The document states it is not a bill and no payment or action is needed.\",\n        \"quote\": \"This is not a bill and no payment or action is needed.\"\n      }\n    }\n  ]\n}",
+            "reasoning": "We need to flag as not a bill. Propose flag with quote."
+          },
+          "logprobs": null,
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "queue_time": 0.054111476,
+        "prompt_tokens": 1082,
+        "prompt_time": 0.026104553,
+        "completion_tokens": 92,
+        "completion_time": 0.192859616,
+        "total_tokens": 1174,
+        "total_time": 0.218964169,
+        "prompt_tokens_details": {
+          "cached_tokens": 512
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 16
+        }
+      },
+      "usage_breakdown": null,
+      "system_fingerprint": "fp_7a4ab09ae4",
+      "x_groq": {
+        "id": "req_01m8n6r6pwewsbr76k675fda8f",
+        "seed": 1228262841
+      },
+      "service_tier": "on_demand"
+    }
+  ],
+  "tool_calls": [],
+  "usage": {
+    "queue_time": 0.250134616,
+    "prompt_tokens": 1138,
+    "prompt_time": 0.103188463,
+    "completion_tokens": 187,
+    "completion_time": 0.392922989,
+    "total_tokens": 1325,
+    "total_time": 0.496111452,
+    "completion_tokens_details": {
+      "reasoning_tokens": 32
+    }
+  },
+  "total_tokens": 2499,
+  "proposals": [
+    {
+      "action": "flag",
+      "target": "swasth-documents.eml",
+      "data": {},
+      "citations": [
+        {
+          "doc_id": "swasth-documents.eml",
+          "quote": "This is not a bill and no payment or action is needed."
+        }
+      ],
+      "reason": "The document is identified as a non‑bill notification; no payment or administrative action is required."
+    }
+  ]
+}

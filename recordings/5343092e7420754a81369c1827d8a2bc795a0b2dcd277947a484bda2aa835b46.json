@@ -1,0 +1,110 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "doc_id": "bank-export.csv",
+  "prompt_hash": "5343092e7420754a81369c1827d8a2bc795a0b2dcd277947a484bda2aa835b46",
+  "retry": true,
+  "raw_response": {
+    "id": "chatcmpl-11489da3-eca5-4fa3-8061-ae57ec713dbb",
+    "object": "chat.completion",
+    "created": 1796007629,
+    "model": "openai/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"flag\",\n      \"data\": {\n        \"payee\": null,\n        \"amount\": null,\n        \"currency\": null,\n        \"due_date\": null,\n        \"plan\": null,\n        \"draft\": null,\n        \"summary\": null\n      },\n      \"reason\": \"Previous flag proposal was rejected due to incorrect citation; providing exact verbatim document content.\",\n      \"citations\": [\n        {\n          \"doc_id\": \"bank-export.csv\",\n          \"quote\": \"date,payee,amount,reference\\n2026-11-01,PowerCell Energy,2340.00,PC-1101\\n2026-11-01,PowerCell Energy,2340.00,PC-1101\\n2026-11-03,Aqua Municipal,480.00,AQ-1103\\nbad,row\"\n        }\n      ]\n    }\n  ]\n}",
+          "reasoning": "We need to retry flag with correct verbatim quote. Provide exact line as in document. Include full content. Provide citation verbatim. Action flag. Data fields must include all keys with null? Schema requires data fields all present (payee, amount, currency, due_date, plan, draft, summary) even if null. Provide nulls. Provide reason."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.73897296,
+      "prompt_tokens": 1236,
+      "prompt_time": 0.069371066,
+      "completion_tokens": 283,
+      "completion_time": 0.589358026,
+      "total_tokens": 1519,
+      "total_time": 0.658729092,
+      "completion_tokens_details": {
+        "reasoning_tokens": 74
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_93703442d9",
+    "x_groq": {
+      "id": "req_01m8n6b3b3e81th0bn1qhcsspa",
+      "seed": 1350014742
+    },
+    "service_tier": "on_demand"
+  },
+  "raw_tool_responses": [
+    {
+      "id": "chatcmpl-0ef4dc20-0e79-4773-a9e8-ff4c6cd67afc",
+      "object": "chat.completion",
+      "created": 1796007609,
+      "model": "openai/gpt-oss-120b",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "{\n  \"proposals\": [\n    {\n      \"action\": \"flag\",\n      \"data\": {},\n      \"citations\": [\n        {\n          \"doc_id\": \"bank-export.csv\",\n          \"quote\": \"\\\"date,payee,amount,reference\\n2026-11-01,PowerCell Energy,2340.00,PC-1101\\n2026-11-01,PowerCell Energy,2340.00,PC-1101\\n2026-11-03,Aqua Municipal,480.00,AQ-1103\\nbad,row\\\"\"\n        }\n      ]\n    }\n  ]\n}",
+            "reasoning": "We need to propose corrected flag with verbatim quote. The quote must be exactly as in document. The previous citation maybe missing newline at end? Need include exact snippet. Provide flag action with citation verbatim."
+          },
+          "logprobs": null,
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "queue_time": 0.424340804,
+        "prompt_tokens": 1180,
+        "prompt_time": 0.104892124,
+        "completion_tokens": 179,
+        "completion_time": 0.379494322,
+        "total_tokens": 1359,
+        "total_time": 0.484386446,
+        "completion_tokens_details": {
+          "reasoning_tokens": 43
+        }
+      },
+      "usage_breakdown": null,
+      "system_fingerprint": "fp_90620edd96",
+      "x_groq": {
+        "id": "req_01m8n6ag0sefead8t7vd71ec5z",
+        "seed": 2044184644
+      },
+      "service_tier": "on_demand"
+    }
+  ],
+  "tool_calls": [],
+  "usage": {
+    "queue_time": 0.73897296,
+    "prompt_tokens": 1236,
+    "prompt_time": 0.069371066,
+    "completion_tokens": 283,
+    "completion_time": 0.589358026,
+    "total_tokens": 1519,
+    "total_time": 0.658729092,
+    "completion_tokens_details": {
+      "reasoning_tokens": 74
+    }
+  },
+  "total_tokens": 2878,
+  "proposals": [
+    {
+      "action": "flag",
+      "target": "bank-export.csv",
+      "data": {},
+      "citations": [
+        {
+          "doc_id": "bank-export.csv",
+          "quote": "date,payee,amount,reference\n2026-11-01,PowerCell Energy,2340.00,PC-1101\n2026-11-01,PowerCell Energy,2340.00,PC-1101\n2026-11-03,Aqua Municipal,480.00,AQ-1103\nbad,row"
+        }
+      ],
+      "reason": "Previous flag proposal was rejected due to incorrect citation; providing exact verbatim document content."
+    }
+  ]
+}
