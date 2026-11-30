@@ -278,6 +278,6 @@ This project is licensed under the MIT License; see the [LICENSE](LICENSE) file 
 
 ## 🙏 Acknowledgements
 
-- Built by **Team Heckers** for [Agentware 2026](https://agentwarehack.com) by Hackathon Raptors, with a little help from Claude and ChatGPT.
+- Built by **Team Heckers** for [Agentware 2026](https://agentwarehack.com) by Hackathon Raptors.
 - The Trap Pack is the Agentware 2026 Trap Pack, Hackathon Raptors (CC BY 4.0).
 - Thanks to [Groq](https://groq.com) for the free model API and [Keenable](https://keenable.ai) for keyless web fetch.
